@@ -116,3 +116,29 @@ retained.
 The adapter and this integration do not validate the Poisson model. The model
 remains experimental, and `VALUE_BET` remains disabled until chronological
 out-of-sample calibration and validation are completed.
+
+
+## Current-season fallback when API-Football is restricted
+
+When API-Football cannot resolve a current-season fixture, `predict_match_by_names`
+tries the Open-Matchday daily CSV snapshot for the Premier League, La Liga,
+Serie A, Bundesliga and Ligue 1. It searches the requested date, or the next
+seven days when no date is supplied, using exact normalized home/away names.
+Ambiguous fixtures are returned as candidates and are never selected
+automatically.
+
+The forecast uses the Open-Matchday recent goals form and opponent-strength
+adjustment. It does not claim xG, injuries, lineups, H2H or live data. The
+Open-Matchday source is informational and non-commercial; attribution is
+required. It is not a real-time feed.
+
+The selected fixture is paired with The Odds API by exact normalized team
+names and a calendar-date tolerance of one day. The Odds API event's kickoff
+is then used for strict market extraction. The provider request is limited to
+one EU h2h + totals request (normally two credits). No odds from API-Football
+are mixed into this Open-Matchday recommendation.
+
+If no provider event or usable market is available, model probabilities and
+fair odds may still be shown, but the result is `INSUFFICIENT_DATA` for betting.
+No forecast is automatically written to the prediction journal by this
+fallback path.
