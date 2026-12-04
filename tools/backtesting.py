@@ -108,6 +108,56 @@ def _safe_log(value: float) -> float:
     return math.log(max(1e-12, min(1.0, value)))
 
 
+def _calibration_bins(
+    predicted: list[float],
+    observed: list[int],
+    *,
+    bin_count: int = 10,
+) -> dict[str, Any]:
+    """Summarize reliability by equal-width probability bins (descriptive, not proof)."""
+    if bin_count < 1:
+        raise ValueError("bin_count must be at least 1.")
+    if len(predicted) != len(observed):
+        raise ValueError("predicted and observed must have equal lengths.")
+    buckets: list[list[tuple[float, int]]] = [[] for _ in range(bin_count)]
+    for probability, outcome in zip(predicted, observed):
+        try:
+            p, y = float(probability), int(outcome)
+        except (TypeError, ValueError):
+            continue
+        if not math.isfinite(p) or not 0.0 <= p <= 1.0 or y not in (0, 1):
+            continue
+        index = min(int(p * bin_count), bin_count - 1)
+        buckets[index].append((p, y))
+    valid_count = sum(len(bucket) for bucket in buckets)
+    if not valid_count:
+        return {"count": 0, "expected_calibration_error": None, "bins": []}
+    bins = []
+    weighted_gap = 0.0
+    for index, bucket in enumerate(buckets):
+        if not bucket:
+            continue
+        mean_probability = sum(item[0] for item in bucket) / len(bucket)
+        observed_frequency = sum(item[1] for item in bucket) / len(bucket)
+        gap = abs(mean_probability - observed_frequency)
+        weighted_gap += len(bucket) / valid_count * gap
+        bins.append({
+            "lower_bound": index / bin_count,
+            "upper_bound": (index + 1) / bin_count,
+            "count": len(bucket),
+            "mean_predicted_probability": round(mean_probability, 6),
+            "observed_frequency": round(observed_frequency, 6),
+            "absolute_gap": round(gap, 6),
+        })
+    return {
+        "count": valid_count,
+        "expected_calibration_error": round(weighted_gap, 6),
+        "bins": bins,
+    }
+
+
+
+
 def run_walk_forward_backtest(
     fixtures: list[dict[str, Any]],
     *,
@@ -240,6 +290,33 @@ def run_walk_forward_backtest(
         brier_over.append((p_over - y_over) ** 2)
 
     n = len(predictions)
+    outcome_keys = ("home_win", "draw", "away_win")
+    calibration_1x2 = {
+        key: _calibration_bins(
+            [row["probabilities"][key] for row in predictions],
+            [int(row["actual_result"] == key) for row in predictions],
+        )
+        for key in outcome_keys
+    }
+    calibration_1x2_counts = [
+        item["expected_calibration_error"]
+        for item in calibration_1x2.values()
+        if item["expected_calibration_error"] is not None
+    ]
+    calibration = {
+        "sample_size": n,
+        "1x2_one_vs_rest": calibration_1x2,
+        "1x2_macro_expected_calibration_error": (
+            round(sum(calibration_1x2_counts) / len(calibration_1x2_counts), 6)
+            if calibration_1x2_counts else None
+        ),
+        "over_2_5": _calibration_bins(
+            [row["probabilities"]["over_2_5"] for row in predictions],
+            [int(row["actual_over_2_5"]) for row in predictions],
+        ),
+        "binning": "10 equal-width probability bins; empty bins omitted",
+        "warning": "Descriptive calibration diagnostics only. Small samples and binning noise prevent a validation claim.",
+    }
     market_rows = [row for row in predictions if row.get("market_probabilities")]
     market_comparison = None
     if market_rows:
@@ -295,6 +372,7 @@ def run_walk_forward_backtest(
         "fixtures_received": len(fixtures), "fixtures_evaluated": n,
         "minimum_history": min_history, "history_window": history_window,
         "chronological_walk_forward": True,
+        "calibration": calibration,
         "metrics": {
             "1x2_brier_score": sum(brier_1x2) / n,
             "1x2_log_loss": sum(log_loss_1x2) / n,
