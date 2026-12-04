@@ -90,3 +90,23 @@ def test_historical_provider_maps_all_five_top_leagues():
         78: "D1",
         61: "F1",
     }
+
+
+
+def test_parse_football_data_csv_uses_correct_league_name_for_each_division():
+    expected = {
+        39: "Premier League",
+        140: "La Liga",
+        135: "Serie A",
+        78: "Bundesliga",
+        61: "Ligue 1",
+    }
+    sample = """Date,HomeTeam,AwayTeam,FTHG,FTAG
+01/08/2026,Team A,Team B,1,0
+"""
+    for league_id, league_name in expected.items():
+        fixture = parse_football_data_csv(
+            sample, league_id=league_id,
+            from_date="2026-08-01", to_date="2026-08-31"
+        )[0]
+        assert fixture["league"]["name"] == league_name
