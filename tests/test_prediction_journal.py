@@ -30,6 +30,9 @@ def _sample_report():
                 "fair_odds": 1.923,
                 "odds": 2.05,
                 "bookmaker": "ExampleBook",
+                "odds_source": "The Odds API",
+                "odds_observed_at": "2026-11-20T18:59:30+00:00",
+                "provider_updated_at": "2026-11-20T18:58:00+00:00",
                 "status": "LEAN",
             },
             {
@@ -73,6 +76,25 @@ def test_journal_records_immutable_snapshot_candidates_and_odds(tmp_path, monkey
     assert priced["model_validated"] == 0
     assert priced["initial_odds"] == 2.05
     assert priced["bookmaker"] == "ExampleBook"
+
+    import sqlite3
+    with sqlite3.connect(db_path) as connection:
+        candidate_times = connection.execute(
+            "SELECT odds_observed_at, provider_updated_at FROM prediction_candidates WHERE id = ?",
+            (priced["candidate_id"],),
+        ).fetchone()
+        history_time = connection.execute(
+            "SELECT captured_at, provider_updated_at FROM prediction_odds_history WHERE candidate_id = ?",
+            (priced["candidate_id"],),
+        ).fetchone()
+    assert candidate_times == (
+        "2026-11-20T18:59:30+00:00",
+        "2026-11-20T18:58:00+00:00",
+    )
+    assert history_time == (
+        "2026-11-20T18:59:30+00:00",
+        "2026-11-20T18:58:00+00:00",
+    )
 
     unpriced = next(item for item in rows["items"] if item["selection"] == "Under 2.5")
     assert unpriced["initial_odds"] is None
