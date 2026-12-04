@@ -102,3 +102,16 @@ Intervals are paired percentile bootstrap intervals for match-level model-minus-
 - Use paired match-level bootstrap intervals for market-comparison uncertainty, then assess calibration stability across leagues and time.
 - Verify the production Neon write/read path using the isolated MCP storage-test tool. The ephemeral PostgreSQL CI integration passes, but the production Neon round-trip is still unconfirmed.
 - Only consider enabling calibrated or Dixon-Coles probabilities after they improve multiple untouched holdouts and remain stable against the same-bookmaker market benchmark.
+
+
+## Independent xG benchmark
+
+An additional offline evaluation used the openplay CC-BY 4.0 dataset across the same five leagues. The xG-driven Poisson variant replaced prior goals with prior xG/xGA, while actual goals remained the target. It used the same clean fixtures and the same 2023/24–2024/25 calibration and 2025/26 holdout split as the goals baseline.
+
+On 1,708 holdout matches, the xG variant underperformed the goals baseline:
+- Log Loss difference (xG minus goals): +0.00852; paired bootstrap 95% CI +0.00214 to +0.01488.
+- Brier difference: +0.00623; paired bootstrap 95% CI +0.00166 to +0.01054.
+
+On the 1,324 holdout matches with complete Football-Data.co.uk average closing 1X2 prices, both models also underperformed the no-vig market. The xG variant did not improve the baseline and is not promoted into production. These odds are not PARI prices; no ROI or CLV was evaluated.
+
+Full methodology and results: [OPENPLAY_XG_BACKTEST.md](OPENPLAY_XG_BACKTEST.md).
