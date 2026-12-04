@@ -111,7 +111,7 @@ async def _try_open_matchday_fallback(
             "data_source": "open-matchday",
         }
 
-    prediction = await predict_open_matchday_entry(matches[0])
+    prediction = await predict_open_matchday_entry(matches[0], record_to_journal=True)
     fixture = matches[0].get("fixture") or {}
     league = fixture.get("league") or {}
     teams = fixture.get("teams") or {}
