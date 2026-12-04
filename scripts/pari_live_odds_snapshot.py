@@ -360,9 +360,14 @@ def main() -> int:
                     or any(row["complete"] for row in completeness["totals_full_time"])
                 )
                 recommendation_eligible = (
-                    freshness["status"] == "FRESH"
-                    and provider_freshness["status"] == "FRESH"
+                    detail_status == "FETCHED"
+                    and freshness["status"] == "FRESH"
                     and market_complete
+                )
+                recommendation_eligibility_reason = (
+                    "CURRENT_DETAIL_ENDPOINT_AND_COMPLETE_MARKET"
+                    if recommendation_eligible else
+                    "REQUIRES_CURRENT_DETAIL_AND_COMPLETE_MARKET"
                 )
                 snapshot["matches"].append({
                     "event_id": event_id,
@@ -385,6 +390,7 @@ def main() -> int:
                     "current_odds": quotes,
                     "market_completeness": completeness,
                     "recommendation_eligible": recommendation_eligible,
+                    "recommendation_eligibility_reason": recommendation_eligibility_reason,
                     "source": SOURCE,
                 })
         snapshot["coverage"].append(coverage_item)
