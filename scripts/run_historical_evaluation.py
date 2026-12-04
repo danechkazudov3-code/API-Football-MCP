@@ -168,8 +168,8 @@ def _evaluate_predictions(
                 for key in OUTCOME_KEYS
             )
             market_brier += sum(
-                (market_probs[key] - (1.0 if key == market_key else 0.0)) ** 2
-                for key, market_key in (
+                (market_probs[outcome] - float(actual == result_key)) ** 2
+                for outcome, result_key in (
                     ("home", "home_win"), ("draw", "draw"), ("away", "away_win")
                 )
             )
@@ -322,6 +322,20 @@ async def main() -> None:
         },
         "training_metrics_raw": _evaluate_predictions(training),
         "holdout_metrics_raw": _evaluate_predictions(holdout),
+        "holdout_market_samples": [
+            {
+                "date": row.get("date"),
+                "league_id": row.get("league_id"),
+                "home_team": row.get("home_team"),
+                "away_team": row.get("away_team"),
+                "actual_score": row.get("actual_score"),
+                "actual_result": row.get("actual_result"),
+                "market_probabilities": row.get("market_probabilities"),
+                "historical_odds": row.get("historical_odds"),
+            }
+            for row in holdout[:5]
+            if row.get("market_probabilities")
+        ],
         "holdout_metrics_calibrated": _evaluate_predictions(
             holdout,
             temperature_1x2=temperature_1x2,
