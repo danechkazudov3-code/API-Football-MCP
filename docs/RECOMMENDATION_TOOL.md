@@ -153,3 +153,15 @@ immutable snapshot and candidate rows; bookmaker observations are appended to
 when invoked through the user-facing match-resolution tool. Internal startup
 smoke tests do not write forecast records. Model validation remains false in
 the stored snapshots until chronological out-of-sample validation is complete.
+
+
+## Open-Matchday scanner odds coverage
+
+When API-Football fixture discovery is unavailable, `scan_best_bets` builds
+fallback fixture reports through the Open-Matchday + The Odds API pricing path.
+It fetches one EU h2h + totals response per mapped competition and reuses that
+response across fixtures in the competition, rather than spending two credits
+per fixture. Unmatched or unpriced candidates remain visible as
+`INSUFFICIENT_DATA`; `best_opportunity` is populated only when bookmaker odds
+are available. Full fallback reports are saved to the prediction journal when
+PostgreSQL is configured.
