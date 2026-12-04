@@ -356,6 +356,7 @@ def forecast_from_recent_form(
         "btts_yes": ("Both teams to score", "Yes"),
         "btts_no": ("Both teams to score", "No"),
     }
+    model_family = "Dixon-Coles" if dixon_coles_rho else "Poisson"
     candidates = []
     for key, probability in markets.items():
         market, selection = labels[key]
@@ -364,7 +365,10 @@ def forecast_from_recent_form(
             "model_probability": round(probability, 6),
             "fair_odds": round(1.0 / probability, 3) if probability > 0 else None,
             "odds": None, "status": "WATCHLIST",
-            "reason": "Opponent-adjusted, time-weighted Poisson forecast; probabilities remain uncalibrated and unvalidated.",
+            "reason": (
+                f"Opponent-adjusted, time-weighted {model_family} forecast; "
+                "probabilities remain uncalibrated and unvalidated."
+            ),
         })
     candidates.sort(key=lambda item: item["model_probability"], reverse=True)
     return {
