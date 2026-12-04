@@ -34,6 +34,19 @@ jobs:
       - name: Check Python syntax
         run: python -m compileall -q api_client.py server.py tools tests scripts
 
+
+  sstats-live-readonly:
+    if: github.event_name == 'pull_request' && github.head_ref == 'feat/sstats-pari-readonly-discovery'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Verify live SStats Pari endpoints (read-only)
+        run: python scripts/sstats_live_smoke.py
+        env:
+          SSTATS_API_KEY: ${{ secrets.SSTATS_API_KEY }}
+
   postgres-storage-integration:
     runs-on: ubuntu-latest
     services:

@@ -1,0 +1,25 @@
+name: SStats Pari live smoke check
+
+on:
+  pull_request:
+    branches: [feature/prediction-engine]
+    paths:
+      - "tools/pari_provider.py"
+      - "scripts/sstats_live_smoke.py"
+      - ".github/workflows/sstats-live-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sstats-live-readonly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Verify live SStats Pari endpoints (read-only)
+        run: python scripts/sstats_live_smoke.py
+        env:
+          SSTATS_API_KEY: ${{ secrets.SSTATS_API_KEY }}
