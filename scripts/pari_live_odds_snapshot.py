@@ -261,6 +261,7 @@ def main() -> int:
             "fetched": 0,
             "empty": 0,
             "failed": 0,
+            "skipped_limit": 0,
         },
         "limitations": [
             "Third-party SStats.net Pari.ru feed; not an official PARI API.",
@@ -330,22 +331,23 @@ def main() -> int:
                 detail_info = None
                 quote_observed_at = list_observed_at
                 quote_endpoint = "pari/matches"
-                if (
-                    kickoff <= now + timedelta(hours=DETAIL_LOOKAHEAD_HOURS)
-                    and snapshot["detail_hydration"]["requested"] < MAX_DETAIL_REQUESTS
-                ):
-                    snapshot["detail_hydration"]["requested"] += 1
-                    quotes, detail_info, detail_status, detail_error, detail_observed_at = hydrate_match_detail(
-                        event_id, quotes, descriptors
-                    )
-                    if detail_status == "FETCHED":
-                        snapshot["detail_hydration"]["fetched"] += 1
-                        quote_observed_at = detail_observed_at or list_observed_at
-                        quote_endpoint = "pari/match"
-                    elif detail_status == "EMPTY":
-                        snapshot["detail_hydration"]["empty"] += 1
-                    elif detail_status == "FAILED":
-                        snapshot["detail_hydration"]["failed"] += 1
+                if kickoff <= now + timedelta(hours=DETAIL_LOOKAHEAD_HOURS):
+                    if snapshot["detail_hydration"]["requested"] < MAX_DETAIL_REQUESTS:
+                        snapshot["detail_hydration"]["requested"] += 1
+                        quotes, detail_info, detail_status, detail_error, detail_observed_at = hydrate_match_detail(
+                            event_id, quotes, descriptors
+                        )
+                        if detail_status == "FETCHED":
+                            snapshot["detail_hydration"]["fetched"] += 1
+                            quote_observed_at = detail_observed_at or list_observed_at
+                            quote_endpoint = "pari/match"
+                        elif detail_status == "EMPTY":
+                            snapshot["detail_hydration"]["empty"] += 1
+                        elif detail_status == "FAILED":
+                            snapshot["detail_hydration"]["failed"] += 1
+                    else:
+                        detail_status = "SKIPPED_LIMIT"
+                        snapshot["detail_hydration"]["skipped_limit"] += 1
 
                 metadata_info = detail_info or info
                 provider_last_update = metadata_info.get("lastUpdate")
