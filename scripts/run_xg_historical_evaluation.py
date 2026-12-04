@@ -31,6 +31,7 @@ from run_historical_evaluation import (
     _fit_temperature_over25,
     _paired_bootstrap_mean_ci,
     _temperature_scale_1x2,
+    _temperature_scale_binary,
 )
 from tools.backtesting import _no_vig_1x2, run_walk_forward_backtest
 from tools.football_data_provider import DIVISIONS, fetch_football_data_fixtures
@@ -334,6 +335,8 @@ def _model_pair_differences(
     *,
     xg_temperature: float,
     goals_temperature: float,
+    xg_over_temperature: float,
+    goals_over_temperature: float,
 ) -> dict[str, Any]:
     goals_by_id = {str(row.get("fixture_id")): row for row in goals_rows}
     xg_by_id = {str(row.get("fixture_id")): row for row in xg_rows}
@@ -342,6 +345,8 @@ def _model_pair_differences(
         raise ValueError("Goals and xG models did not evaluate the exact same fixture set.")
     ll_differences = []
     brier_differences = []
+    over_ll_differences = []
+    over_brier_differences = []
     for fixture_id in common:
         xg_row, goals_row = xg_by_id[fixture_id], goals_by_id[fixture_id]
         actual = xg_row["actual_result"]
@@ -360,6 +365,21 @@ def _model_pair_differences(
             (goals_probs[key] - float(actual == key)) ** 2 for key in OUTCOME_KEYS
         )
         brier_differences.append(xg_brier - goals_brier)
+        xg_over = _temperature_scale_binary(
+            xg_row["probabilities"]["over_2_5"], xg_over_temperature
+        )
+        goals_over = _temperature_scale_binary(
+            goals_row["probabilities"]["over_2_5"], goals_over_temperature
+        )
+        actual_over = bool(xg_row["actual_over_2_5"])
+        over_ll_differences.append(
+            -math.log(max(1e-9, xg_over if actual_over else 1.0 - xg_over))
+            + math.log(max(1e-9, goals_over if actual_over else 1.0 - goals_over))
+        )
+        over_brier_differences.append(
+            (xg_over - float(actual_over)) ** 2
+            - (goals_over - float(actual_over)) ** 2
+        )
     return {
         "matches_compared": len(common),
         "interpretation": "Positive xG-minus-goals differences mean the xG model is worse.",
@@ -374,6 +394,18 @@ def _model_pair_differences(
         ),
         "model_minus_goals_brier_paired_bootstrap_95ci": _paired_bootstrap_mean_ci(
             brier_differences, seed=20261207
+        ),
+        "model_minus_goals_over_2_5_log_loss": (
+            sum(over_ll_differences) / len(over_ll_differences) if over_ll_differences else None
+        ),
+        "model_minus_goals_over_2_5_log_loss_paired_bootstrap_95ci": _paired_bootstrap_mean_ci(
+            over_ll_differences, seed=20261208
+        ),
+        "model_minus_goals_over_2_5_brier": (
+            sum(over_brier_differences) / len(over_brier_differences) if over_brier_differences else None
+        ),
+        "model_minus_goals_over_2_5_brier_paired_bootstrap_95ci": _paired_bootstrap_mean_ci(
+            over_brier_differences, seed=20261209
         ),
     }
 
@@ -481,6 +513,8 @@ async def main() -> None:
             holdout_goals,
             xg_temperature=xg_temp,
             goals_temperature=goals_temp,
+            xg_over_temperature=xg_over_temp,
+            goals_over_temperature=goals_over_temp,
         ),
         "profitability_evaluated": False,
         "warning": (
