@@ -184,6 +184,10 @@ async def test_startup_smoke_test_checks_h2h_and_totals_with_two_credits(monkeyp
     assert result["event_count"] == 1
     assert result["bookmaker_keys"] == ["test_book"]
     assert result["market_counts"] == {"h2h": 1, "totals": 1}
+    assert result["h2h_complete_market_count"] == 1
+    assert result["totals_complete_line_count"] == 1
+    assert result["totals_2_5_complete_line_count"] == 1
+    assert result["totals_points"] == [2.5]
     assert calls[0] == ("/sports", None)
     assert calls[1][0] == "/sports/soccer_epl/odds"
     assert calls[1][1]["markets"] == "h2h,totals"
