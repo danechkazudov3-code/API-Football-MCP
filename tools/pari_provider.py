@@ -164,16 +164,24 @@ async def get_pari_match(event_id: int) -> dict[str, Any]:
 
 
 @mcp.tool()
-async def get_pari_odds_history(event_id: int) -> dict[str, Any]:
+async def get_pari_odds_history(
+    event_id: int,
+    odds_type: str | None = None,
+) -> dict[str, Any]:
     """Get read-only price-change history for a Pari.ru event.
 
-    Historical quote snapshots can later support movement and closing-line
-    analysis. They are returned as source data only and are not journaled or
-    used in model recommendations by this tool.
+    Optionally filter by the provider's oddsType value. Historical quote
+    snapshots are source data only; this tool does not journal them or use
+    them in model recommendations.
     """
     if event_id <= 0:
         return _response(success=False, error="event_id must be positive.")
-    return await _get(f"/pari/odds/history/{event_id}")
+    if odds_type is not None and (not odds_type.strip() or len(odds_type) > 80):
+        return _response(success=False, error="odds_type must be 1..80 non-whitespace characters.")
+    return await _get(
+        f"/pari/odds/history/{event_id}",
+        {"oddsType": odds_type.strip() if odds_type else None},
+    )
 
 
 @mcp.tool()
