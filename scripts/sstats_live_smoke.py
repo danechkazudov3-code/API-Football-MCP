@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+from datetime import datetime, timezone
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -115,11 +116,39 @@ def main():
                 "sample_events": redact(upcoming[:2] or events[:2]),
             }, ensure_ascii=False))
             if upcoming:
-                match_info = (upcoming[0].get("matchInfo") or {})
+                def kickoff_key(event):
+                    raw = ((event.get("matchInfo") or {}).get("startDate") or "")
+                    try:
+                        return datetime.fromisoformat(raw.replace("Z", "+00:00")).astimezone(timezone.utc)
+                    except (TypeError, ValueError):
+                        return datetime.max.replace(tzinfo=timezone.utc)
+
+                upcoming.sort(key=kickoff_key)
+                selected = upcoming[0]
+                match_info = selected.get("matchInfo") or {}
                 event_id = match_info.get("eventId")
                 if event_id:
-                    get_json(f"/pari/match/{event_id}")
-                    get_json(f"/pari/odds/history/{event_id}")
+                    detail = get_json(f"/pari/match/{event_id}")
+                    history = get_json(f"/pari/odds/history/{event_id}")
+                    history_rows = history.get("data", []) if isinstance(history, dict) else []
+                    history_rows = sorted(
+                        history_rows,
+                        key=lambda row: row.get("createdAt") or "",
+                        reverse=True,
+                    )
+                    latest = history_rows[0] if history_rows else None
+                    print(json.dumps({
+                        "nearest_upcoming_event": {
+                            "event_id": event_id,
+                            "kickoff": match_info.get("startDate"),
+                            "home": (match_info.get("homeTeam") or {}).get("name"),
+                            "away": (match_info.get("awayTeam") or {}).get("name"),
+                            "match_last_update": match_info.get("lastUpdate"),
+                            "detail_current_odds": (detail.get("data") or {}).get("currentOdds", []),
+                            "latest_history_snapshot": latest,
+                            "history_snapshot_count": len(history_rows),
+                        },
+                    }, ensure_ascii=False))
                 break
 
     if not found_matches:
