@@ -6,7 +6,12 @@ from typing import Any
 
 from api_client import api_request
 from server import mcp
-from tools.recommendation import predict_match_bet
+from tools.recommendation import (
+    _THE_ODDS_API_SPORTS_BY_LEAGUE_ID,
+    predict_match_bet,
+    predict_open_matchday_entry,
+)
+from tools.the_odds_api_provider import get_the_odds_api_soccer_odds
 from tools.open_matchday_provider import fetch_open_matchday_scan
 from tools.poisson_model import forecast_from_recent_form, adjust_recent_form_for_opponents
 from tools.prediction_journal import record_scan_reports
@@ -29,69 +34,68 @@ def _rank_key(entry: dict[str, Any]) -> tuple[int, float, float]:
 
 
 
-def _format_fallback_result(
+async def _format_fallback_result(
     fallback: dict[str, Any], start: date, end: date, timezone_name: str,
     api_error: str | None,
 ) -> dict[str, Any]:
+    """Build odds-aware fallback reports, reusing one provider request per league."""
+    entries = fallback.get("fixtures") or []
+    odds_by_sport_key: dict[str, dict[str, Any]] = {}
+
+    # The Odds API returns all upcoming events for a competition in one request.
+    # Reuse that response across fixtures to protect the 500-credit monthly tier.
+    for entry in entries:
+        fixture = entry.get("fixture") or {}
+        league = fixture.get("league") or {}
+        try:
+            league_id = int(league.get("id"))
+        except (TypeError, ValueError):
+            continue
+        sport_key = _THE_ODDS_API_SPORTS_BY_LEAGUE_ID.get(league_id)
+        if sport_key and sport_key not in odds_by_sport_key:
+            odds_by_sport_key[sport_key] = await get_the_odds_api_soccer_odds(
+                sport_key, regions="eu", markets="h2h,totals"
+            )
+
     fallback_reports = []
-    for entry in fallback.get("fixtures") or []:
-        opponent_strengths = entry.get("opponent_strengths") or {}
-        model_home_form = adjust_recent_form_for_opponents(entry["model_home_form"], opponent_strengths)
-        model_away_form = adjust_recent_form_for_opponents(entry["model_away_form"], opponent_strengths)
-        forecast = forecast_from_recent_form(model_home_form, model_away_form)
-        forecast = dict(forecast)
-        no_odds_reason = "No bookmaker odds are supplied by the fallback source; fair odds are model estimates only."
-        if forecast.get("available"):
-            if forecast.get("primary_forecast"):
-                forecast["primary_forecast"] = {
-                    **forecast["primary_forecast"], "status": "INSUFFICIENT_DATA",
-                    "odds": None, "reason": no_odds_reason,
-                }
-            forecast["candidates"] = [
-                {**candidate, "status": "INSUFFICIENT_DATA", "odds": None,
-                 "reason": no_odds_reason}
-                for candidate in (forecast.get("candidates") or [])
-            ]
-        fallback_reports.append({
-            "fixture": entry["fixture"],
-            "success": bool(forecast.get("available")),
-            "status": "INSUFFICIENT_DATA" if not forecast.get("available") else "NO_BET",
-            "primary_pick": None,
-            "forecast_candidates": [
-                {
-                    **candidate, "status": "INSUFFICIENT_DATA", "odds": None,
-                    "reason": no_odds_reason,
-                }
-                for candidate in (forecast.get("candidates") or [])
-            ],
-            "forecast": forecast,
-            "model_inputs": {
-                "home": model_home_form,
-                "away": model_away_form,
-                "opponent_adjustment_as_of": entry.get("opponent_strengths_as_of"),
-                "opponent_adjustment_available": bool(
-                    model_home_form.get("opponent_adjustment_available")
-                    or model_away_form.get("opponent_adjustment_available")
-                ),
-            },
-            "match_analysis": {
-                "recent_form": {"home": entry["home_form"], "away": entry["away_form"]},
-                "venue_form": {"home": entry["home_venue_form"], "away": entry["away_venue_form"]},
-                "match_statistics": {
-                    "home": (model_home_form or {}).get("statistics"),
-                    "away": (model_away_form or {}).get("statistics"),
-                    "note": "Partial historical match statistics; no xG is supplied by Open-Matchday.",
-                },
-                "head_to_head": {"available": False, "reason": "Not supplied by fallback dataset."},
-                "injuries": {"available": False, "reason": "Not supplied by fallback dataset."},
-                "lineups": {"available": False, "reason": "Not supplied by fallback dataset."},
-            },
-            "odds_available": False,
-            "reason": forecast.get("reason") or "Probability forecast only; no bookmaker prices available.",
-        })
+    for entry in entries:
+        fixture = entry.get("fixture") or {}
+        league = fixture.get("league") or {}
+        try:
+            league_id = int(league.get("id"))
+        except (TypeError, ValueError):
+            league_id = None
+        sport_key = _THE_ODDS_API_SPORTS_BY_LEAGUE_ID.get(league_id)
+        provider_response = odds_by_sport_key.get(sport_key) if sport_key else None
+        prediction = await predict_open_matchday_entry(
+            entry, odds_response=provider_response
+        )
+        report = {
+            **prediction,
+            "fixture": fixture,
+            "forecast_candidates": prediction.get("candidates") or [],
+            "success": prediction.get("success", False),
+            "status": prediction.get("status", "INSUFFICIENT_DATA"),
+            "odds_available": prediction.get("odds_available", False),
+            "model_inputs": (
+                (prediction.get("match_analysis") or {}).get("model_inputs")
+            ),
+        }
+        fallback_reports.append(report)
+
+    ranked = sorted(
+        (entry for entry in fallback_reports if entry.get("primary_pick")),
+        key=_rank_key,
+    )
     journal = record_scan_reports(
         fallback_reports, data_source=fallback.get("source") or "open-matchday"
     )
+    provider_requests = len(odds_by_sport_key)
+    provider_credits = sum(
+        int((response.get("quota") or {}).get("last_cost") or 0)
+        for response in odds_by_sport_key.values()
+    )
+    priced = [entry for entry in fallback_reports if entry.get("odds_available")]
     return {
         "success": True,
         "journal": journal,
@@ -102,13 +106,26 @@ def _format_fallback_result(
         "fixtures_found": fallback.get("fixtures_found_in_window", 0),
         "fixtures_selected": len(fallback_reports),
         "fixtures_analyzed": len(fallback_reports),
-        "ranked_opportunities": [],
+        "fixtures_with_odds": len(priced),
+        "ranked_opportunities": ranked,
         "all_matches": fallback_reports,
-        "best_opportunity": None,
+        "best_opportunity": next(
+            (entry for entry in ranked if entry.get("odds_available")), None
+        ),
+        "odds_provider_usage": {
+            "provider": "The Odds API",
+            "requests": provider_requests,
+            "credits_reported": provider_credits,
+            "strategy": "one h2h + totals request per mapped league, reused across fixtures",
+        },
         "model_validated": False,
         "api_football_error": api_error,
         "data_limitations": fallback.get("data_limitations", []),
-        "warning": "Fallback produces experimental probabilities only. No odds, injuries, lineups, or live data; do not treat any selection as a bet recommendation.",
+        "warning": (
+            "Experimental goals-based Poisson forecast. Open-Matchday is a daily "
+            "snapshot without xG, injuries or confirmed lineups. Odds are shown "
+            "only for deterministically matched events; VALUE_BET remains disabled."
+        ),
     }
 
 @mcp.tool()
@@ -161,7 +178,7 @@ async def scan_best_bets(
                 "fallback_source": fallback.get("source", "open-matchday"),
                 "rate_limit_remaining": fixtures_result.get("rate_limit_remaining"),
             }
-        return _format_fallback_result(
+        return await _format_fallback_result(
             fallback, start, end, timezone_name,
             fixtures_result.get("error", "API-Football returned no fixtures."),
         )
