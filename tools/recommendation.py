@@ -728,7 +728,7 @@ async def predict_match_bet(fixture_id: int) -> dict[str, Any]:
     )
     report = {
         "success": True,
-        "status": primary.get("status" if primary else "INSUFFICIENT_DATA",
+        "status": primary.get("status") if primary else "INSUFFICIENT_DATA",
         "fixture": analysis.get("fixture"),
         "analysis_status": analysis.get("analysis_status"),
         "match_analysis": {
