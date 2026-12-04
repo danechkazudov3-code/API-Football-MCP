@@ -262,3 +262,65 @@ async def test_backtest_rejects_unknown_source_before_fetch(monkeypatch):
 
     assert result["success"] is False
     assert "source must be" in result["error"]
+
+
+
+def test_xg_walk_forward_uses_prior_xg_and_skips_missing_xg(monkeypatch):
+    import tools.backtesting as backtesting
+
+    captured = []
+
+    monkeypatch.setattr(
+        backtesting,
+        "adjust_recent_form_for_opponents",
+        lambda form, _strengths: form,
+    )
+
+    def fake_forecast(home_form, away_form, **kwargs):
+        captured.append({
+            "home_xg_for": home_form["average_goals_scored"],
+            "away_xg_for": away_form["average_goals_scored"],
+            "league_xg_baseline": kwargs["league_baseline"],
+        })
+        return {
+            "available": True,
+            "market_probabilities": {
+                "home_win": 0.4, "draw": 0.3, "away_win": 0.3,
+                "over_2_5": 0.5, "under_2_5": 0.5,
+                "btts_yes": 0.5, "btts_no": 0.5,
+            },
+        }
+
+    monkeypatch.setattr(backtesting, "forecast_from_recent_form", fake_forecast)
+    fixtures = [
+        {
+            **_match(1, 1, 1, 2, 4, 0),
+            "xg_home": 0.5, "xg_away": 1.0,
+        },
+        {
+            **_match(2, 1, 3, 4, 0, 3),
+            "xg_home": 1.5, "xg_away": 0.4,
+        },
+        {
+            **_match(3, 2, 1, 3, 2, 1),
+            "xg_home": 2.2, "xg_away": 0.9,
+        },
+        _match(4, 3, 1, 4, 1, 0),  # No xG: must not enter the history.
+    ]
+
+    report = backtesting.run_walk_forward_backtest(
+        fixtures, min_history=1, history_window=5, history_feature="xg"
+    )
+
+    assert report["history_feature"] == "xg"
+    assert report["fixtures_skipped_missing_feature"] == 1
+    assert report["fixtures_evaluated"] == 1
+    assert captured[0]["home_xg_for"] == pytest.approx(0.5)
+    assert captured[0]["away_xg_for"] == pytest.approx(1.5)
+    assert captured[0]["league_xg_baseline"] == pytest.approx(0.85)
+    assert report["predictions"][0]["actual_score"] == [2, 1]
+
+
+def test_walk_forward_rejects_unknown_history_feature():
+    with pytest.raises(ValueError, match="history_feature"):
+        run_walk_forward_backtest([], history_feature="shots")
