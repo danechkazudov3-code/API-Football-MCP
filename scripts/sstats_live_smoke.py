@@ -46,16 +46,26 @@ def get_json(path, params=None):
     request = urllib.request.Request(
         url, headers={"Accept": "application/json", "User-Agent": "MyAnalytics-SStats-Smoke/1.0"}
     )
-    try:
-        with urllib.request.urlopen(request, timeout=20) as response:
-            status = response.status
-            payload = json.loads(response.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        raise RuntimeError(f"{path}: HTTP {exc.code}") from None
-    except (urllib.error.URLError, TimeoutError):
-        raise RuntimeError(f"{path}: connection failed or timed out") from None
-    except (UnicodeDecodeError, json.JSONDecodeError):
-        raise RuntimeError(f"{path}: response was not valid UTF-8 JSON") from None
+    payload = None
+    status = None
+    last_error = "connection failed or timed out"
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(request, timeout=25) as response:
+                status = response.status
+                payload = json.loads(response.read().decode("utf-8"))
+                break
+        except urllib.error.HTTPError as exc:
+            last_error = f"HTTP {exc.code}"
+            if exc.code not in {408, 425, 429, 500, 502, 503, 504} or attempt == 2:
+                raise RuntimeError(f"{path}: {last_error}") from None
+        except (urllib.error.URLError, TimeoutError):
+            last_error = "connection failed or timed out"
+            if attempt == 2:
+                raise RuntimeError(f"{path}: {last_error}") from None
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            raise RuntimeError(f"{path}: response was not valid UTF-8 JSON") from None
+        time.sleep(2 ** attempt)
     if status != 200:
         raise RuntimeError(f"{path}: unexpected HTTP {status}")
     if isinstance(payload, dict) and str(payload.get("status", "")).casefold() not in {"ok", "success", ""}:
