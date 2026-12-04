@@ -557,7 +557,7 @@ async def get_pitchapi_xg_provider_status() -> dict[str, Any]:
                 "id": row.get("id"),
                 "name": row.get("name"),
                 "country_code": row.get("country_code"),
-                "current_season": row.get("season"),
+                "available_seasons": row.get("seasons") or [],
             }
             for row in leagues
         ],
