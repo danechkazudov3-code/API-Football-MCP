@@ -331,25 +331,24 @@ async def test_live_sstats_schema_maps_current_odds_ids_to_nested_market_outcome
     assert "998" not in by_id
 
 
-def test_pari_quote_freshness_marks_old_or_missing_updates_unusable():
-    from datetime import datetime, timezone
+def test_pari_match_market_map_does_not_mislabel_event_last_update_as_quote_freshness(monkeypatch):
+    async def fake_get(path, params=None):
+        if path == "/pari/match/777":
+            return {
+                "success": True,
+                "retrieved_at": "2026-12-04T14:00:00+00:00",
+                "data": {"matchInfo": {"lastUpdate": "2026-12-04T09:00:00+00:00"}, "currentOdds": []},
+            }
+        if path == "/pari/odds/market-types":
+            return {"success": True, "retrieved_at": "2026-12-04T14:00:01+00:00", "data": []}
+        raise AssertionError(f"Unexpected endpoint: {path}")
 
-    now = datetime(2026, 12, 4, 12, 0, tzinfo=timezone.utc)
-    fresh = pari._quote_freshness(
-        {"matchInfo": {"lastUpdate": "2026-12-04T11:55:00+00:00"}},
-        now=now,
-    )
-    stale = pari._quote_freshness(
-        {"matchInfo": {"lastUpdate": "2026-11-30T09:06:24+03:00"}},
-        now=now,
-    )
-    unknown = pari._quote_freshness({"matchInfo": {}}, now=now)
-
-    assert fresh["status"] == "FRESH"
-    assert fresh["age_seconds"] == 300
-    assert stale["status"] == "STALE"
-    assert stale["age_seconds"] > 900
-    assert unknown["status"] == "UNKNOWN"
+    monkeypatch.setattr(pari, "_get", fake_get)
+    result = await pari.get_pari_match_market_map(777)
+    assert result["data"]["event_last_update"] == "2026-12-04T09:00:00+00:00"
+    assert result["data"]["quotes_observed_at"] == "2026-12-04T14:00:00+00:00"
+    assert result["data"]["quote_timestamp_status"] == "UNVERIFIED"
+    assert any("event-level metadata" in item for item in result["data"]["limitations"])
 
 
 def test_pari_market_completeness_requires_all_outcomes_for_same_market():
