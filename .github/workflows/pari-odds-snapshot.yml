@@ -15,7 +15,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: sstats-pari-snapshot
+  group: sstats-api-readonly
   cancel-in-progress: false
 
 jobs:
