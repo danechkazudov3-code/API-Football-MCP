@@ -165,3 +165,76 @@ async def test_pari_payload_redacts_echoed_credentials_and_error_messages(monkey
     assert result["data"]["data"]["apiKey"] == "[REDACTED]"
     assert api_key not in result["error"]
     assert result["data"]["data"]["safe"] == "visible"
+
+
+
+def test_pari_outcome_normalization_joins_only_exact_ids_and_rejects_bad_prices():
+    descriptors = pari._outcome_descriptor_index({
+        "data": {
+            "101": {"market": "Match result", "period": "Full time"},
+            "102": {"market": "Match result", "period": "Full time"},
+            "103": {"outcomeId": 103, "market": "Totals", "line": 2.5},
+        }
+    })
+    outcomes = pari._extract_pari_outcomes({
+        "data": [
+            {"outcomeId": 101, "value": "1.85"},
+            {"outcomeId": 102, "value": 3.4},
+            {"outcomeId": 103, "value": "nan"},
+            {"outcomeId": 104, "value": 1.0},
+            {"outcomeId": 105, "value": "not-a-price"},
+        ]
+    })
+
+    assert len(outcomes) == 2
+    assert descriptors["101"]["market"] == "Match result"
+    assert descriptors["103"]["market"] == "Totals"
+    assert outcomes[0] == {"outcome_id": "101", "odds": 1.85}
+    assert outcomes[1] == {"outcome_id": "102", "odds": 3.4}
+
+
+@pytest.mark.asyncio
+async def test_pari_match_market_map_attaches_descriptors_without_inference(monkeypatch):
+    async def fake_get(path, params=None):
+        if path == "/pari/match/777":
+            return {
+                "success": True,
+                "retrieved_at": "2026-12-04T10:00:00+00:00",
+                "data": {"odds": [
+                    {"outcomeId": 1, "value": "1.9"},
+                    {"outcomeId": 2, "value": "3.2"},
+                    {"outcomeId": 999, "value": "2.1"},
+                ]},
+            }
+        if path == "/pari/odds/market-types":
+            return {
+                "success": True,
+                "retrieved_at": "2026-12-04T10:00:01+00:00",
+                "data": {"1": {"market": "Match result", "selection": "Home"}},
+            }
+        raise AssertionError(f"Unexpected endpoint: {path}")
+
+    monkeypatch.setattr(pari, "_get", fake_get)
+    result = await pari.get_pari_match_market_map(777)
+
+    assert result["success"] is True
+    assert result["data"]["matched_outcome_count"] == 1
+    assert result["data"]["outcomes"][0]["market_descriptor"]["selection"] == "Home"
+    assert result["data"]["outcomes"][1]["market_descriptor"] is None
+    assert result["data"]["unmatched_outcome_ids"] == ["2", "999"]
+    assert result["data"]["normalization_status"] == "PARTIAL_OR_UNVERIFIED"
+    assert "No-vig probabilities and EV are not calculated." in result["data"]["limitations"]
+
+
+@pytest.mark.asyncio
+async def test_pari_match_market_map_fails_closed_when_dictionary_unavailable(monkeypatch):
+    async def fake_get(path, params=None):
+        if path == "/pari/match/777":
+            return {"success": True, "data": {"odds": []}}
+        return {"success": False, "error": "temporarily unavailable"}
+
+    monkeypatch.setattr(pari, "_get", fake_get)
+    result = await pari.get_pari_match_market_map(777)
+
+    assert result["success"] is False
+    assert "market dictionary" in result["error"].lower()
