@@ -210,8 +210,19 @@ def _outcome_descriptor_index(market_types: Any) -> dict[str, dict[str, Any]]:
             explicit_id = value.get("outcomeId")
             if explicit_id is not None:
                 index[str(explicit_id)] = value
-            elif parent_key is not None and parent_key.isdigit():
-                # Some dictionary responses encode outcomeId as the object key.
+            elif (
+                parent_key is not None
+                and parent_key.isdigit()
+                and any(
+                    str(key).casefold().replace("_", "") in {
+                        "market", "marketname", "period", "periodname",
+                        "parameter", "parametername", "outcome", "outcomename",
+                        "name", "description", "type",
+                    }
+                    for key in value
+                )
+            ):
+                # Accept numeric-keyed entries only when they look like descriptors.
                 index.setdefault(parent_key, value)
             for key, child in value.items():
                 visit(child, str(key))
@@ -290,6 +301,7 @@ async def get_pari_match_market_map(event_id: int) -> dict[str, Any]:
         data={
             "event_id": event_id,
             "source": SOURCE,
+            "match": match_data,
             "outcomes": outcomes,
             "matched_outcome_count": sum(
                 outcome["market_descriptor"] is not None for outcome in outcomes
