@@ -153,3 +153,13 @@ immutable snapshot and candidate rows; bookmaker observations are appended to
 when invoked through the user-facing match-resolution tool. Internal startup
 smoke tests do not write forecast records. Model validation remains false in
 the stored snapshots until chronological out-of-sample validation is complete.
+
+
+## Journal persistence state
+
+The production Neon write/read self-test has passed in the isolated `journal_test_records`
+table. User-requested, sufficiently supported pre-match forecasts are now
+automatically appended to `prediction_snapshots`, `prediction_candidates`
+and `prediction_odds_history`. Internal startup diagnostics do not write
+forecast records. The first real user-requested forecast is still needed to
+confirm this automatic write path end to end.
