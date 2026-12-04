@@ -1,4 +1,4 @@
-from tools.football_data_provider import parse_football_data_csv
+from tools.football_data_provider import DIVISIONS, parse_football_data_csv
 
 
 SAMPLE = """Div,Date,HomeTeam,AwayTeam,FTHG,FTAG,FTR,BbAvH,BbAvD,BbAvA
@@ -79,3 +79,14 @@ def test_odds_fall_back_to_next_complete_market_without_mixing_columns():
     assert odds["source"] == "Football-Data.co.uk bet365_closing odds"
     assert odds["odds_timing"] == "closing"
     assert (odds["home"], odds["draw"], odds["away"]) == (2.25, 3.35, 3.15)
+
+
+
+def test_historical_provider_maps_all_five_top_leagues():
+    assert DIVISIONS == {
+        39: "E0",
+        140: "SP1",
+        135: "I1",
+        78: "D1",
+        61: "F1",
+    }
