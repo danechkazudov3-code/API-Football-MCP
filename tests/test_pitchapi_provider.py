@@ -1,0 +1,161 @@
+import asyncio
+
+import pytest
+
+from tools import pitchapi_provider as provider
+
+
+def test_extract_xg_sums_sides_and_excludes_penalties_from_npxg():
+    data = {
+        "periods": [{
+            "period": "FirstHalf",
+            "shots": [
+                {"team_id": "H", "expected_goals": 0.2, "situation": "RegularPlay", "is_own_goal": False},
+                {"team_id": "H", "expected_goals": 0.4, "situation": "Penalty", "is_own_goal": False},
+                {"team_id": "A", "expected_goals": 0.3, "situation": "FromCorner", "is_own_goal": False},
+                {"team_id": "A", "expected_goals": 0.5, "situation": "RegularPlay", "is_own_goal": True},
+                {"team_id": "OTHER", "expected_goals": 0.1, "situation": "RegularPlay", "is_own_goal": False},
+            ],
+        }]
+    }
+
+    result = provider._extract_xg_from_shots(data, "H", "A")
+
+    assert result["home_xg"] == pytest.approx(0.6)
+    assert result["away_xg"] == pytest.approx(0.3)
+    assert result["home_npxg"] == pytest.approx(0.2)
+    assert result["away_npxg"] == pytest.approx(0.3)
+    assert result["home_shots"] == 2
+    assert result["away_shots"] == 1
+    assert result["own_goals_excluded"] == 1
+    assert result["unassigned_shots"] == 1
+
+
+def _mock_league_matches():
+    matches = []
+    for index in range(5):
+        matches.append({
+            "id": f"ars-{index}",
+            "date": f"2026-10-{index + 1:02d}",
+            "status": "finished",
+            "home_team": {"id": "ars", "name": "Arsenal"},
+            "away_team": {"id": f"opp-{index}", "name": f"Opponent {index}"},
+            "score_home": 2,
+            "score_away": 1,
+        })
+    for index in range(5):
+        matches.append({
+            "id": f"che-{index}",
+            "date": f"2026-10-{index + 6:02d}",
+            "status": "finished",
+            "home_team": {"id": f"opp-che-{index}", "name": f"Opponent Chelsea {index}"},
+            "away_team": {"id": "che", "name": "Chelsea"},
+            "score_home": 0,
+            "score_away": 1,
+        })
+    return matches
+
+
+def _mock_shots(match):
+    home_id = match["home_team"]["id"]
+    away_id = match["away_team"]["id"]
+    return {
+        "periods": [{
+            "period": "FirstHalf",
+            "shots": [
+                {"team_id": home_id, "expected_goals": 0.2, "situation": "RegularPlay", "is_own_goal": False},
+                {"team_id": home_id, "expected_goals": 0.4, "situation": "Penalty", "is_own_goal": False},
+                {"team_id": away_id, "expected_goals": 0.3, "situation": "RegularPlay", "is_own_goal": False},
+            ],
+        }]
+    }
+
+
+def test_pitchapi_provider_returns_disabled_without_api_key(monkeypatch):
+    monkeypatch.delenv("PITCHAPI_API_KEY", raising=False)
+
+    result = asyncio.run(provider._fetch_team_xg_form("Premier League", "Arsenal", "Chelsea"))
+
+    assert result["success"] is False
+    assert result["status"] == "DISABLED"
+    assert "PITCHAPI_API_KEY" in result["error"]
+
+
+def test_pitchapi_provider_builds_xg_form_from_shot_level_data(monkeypatch):
+    monkeypatch.setenv("PITCHAPI_API_KEY", "test-key")
+    matches = _mock_league_matches()
+    by_id = {match["id"]: match for match in matches}
+
+    async def fake_get_json(path, *, params=None, ttl_seconds=0):
+        if path == "/leagues":
+            return {
+                "success": True,
+                "data": {
+                    "leagues": [{
+                        "id": "l_eng",
+                        "name": "Premier League",
+                        "country_code": "ENG",
+                        "seasons": ["2025/2026", "2026/2027"],
+                    }]
+                },
+            }
+        if path == "/leagues/l_eng/matches":
+            assert params == {"season": "2026/2027", "status": "played"}
+            return {"success": True, "data": {"matches": matches}}
+        if path.endswith("/shots"):
+            match_id = path.split("/")[2]
+            return {"success": True, "data": _mock_shots(by_id[match_id])}
+        raise AssertionError(f"Unexpected PitchAPI path: {path}")
+
+    monkeypatch.setattr(provider, "_get_json", fake_get_json)
+
+    result = asyncio.run(provider._fetch_team_xg_form(
+        "Premier League", "Arsenal", "Chelsea",
+        country_code="ENG", history_matches=5,
+    ))
+
+    assert result["success"] is True
+    assert result["status"] == "OK"
+    assert result["league"]["season"] == "2026/2027"
+    assert result["teams"]["home"]["sample_size"] == 5
+    assert result["teams"]["away"]["sample_size"] == 5
+    assert result["teams"]["home"]["xg_for_per_match"] == pytest.approx(0.6)
+    assert result["teams"]["home"]["xg_against_per_match"] == pytest.approx(0.3)
+    assert result["teams"]["home"]["npxg_for_per_match"] == pytest.approx(0.2)
+    assert result["teams"]["away"]["xg_for_per_match"] == pytest.approx(0.3)
+    assert result["teams"]["away"]["xg_against_per_match"] == pytest.approx(0.6)
+    assert result["data_quality"]["matches_with_shots"] == 10
+
+
+def test_missing_shot_data_is_not_replaced_with_zero(monkeypatch):
+    monkeypatch.setenv("PITCHAPI_API_KEY", "test-key")
+    matches = _mock_league_matches()
+    by_id = {match["id"]: match for match in matches}
+
+    async def fake_get_json(path, *, params=None, ttl_seconds=0):
+        if path == "/leagues":
+            return {"success": True, "data": {"leagues": [{
+                "id": "l_eng", "name": "Premier League", "country_code": "ENG",
+                "seasons": ["2025/2026", "2026/2027"],
+            }]}}
+        if path == "/leagues/l_eng/matches":
+            return {"success": True, "data": {"matches": matches}}
+        if path.endswith("/shots"):
+            match_id = path.split("/")[2]
+            if match_id == "ars-0":
+                return {"success": False, "status": "ANALYTICS_UNAVAILABLE", "error": "Not rated"}
+            return {"success": True, "data": _mock_shots(by_id[match_id])}
+        raise AssertionError(f"Unexpected PitchAPI path: {path}")
+
+    monkeypatch.setattr(provider, "_get_json", fake_get_json)
+
+    result = asyncio.run(provider._fetch_team_xg_form(
+        "Premier League", "Arsenal", "Chelsea",
+        country_code="ENG", history_matches=5,
+    ))
+
+    assert result["success"] is False
+    assert result["status"] == "INSUFFICIENT_DATA"
+    assert result["teams"]["home"]["sample_size"] == 4
+    assert result["data_quality"]["matches_missing_xg"] == 1
+    assert result["teams"]["home"]["xg_for_per_match"] == pytest.approx(0.6)
