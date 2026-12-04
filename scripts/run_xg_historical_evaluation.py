@@ -9,13 +9,21 @@ from __future__ import annotations
 import asyncio
 import math
 import re
+import sys
 import unicodedata
+from pathlib import Path
 from collections import defaultdict
 from datetime import date
 from typing import Any
 
 
-from scripts.run_historical_evaluation import (
+ROOT_DIR = Path(__file__).resolve().parents[1]
+SCRIPTS_DIR = ROOT_DIR / "scripts"
+for _path in (str(ROOT_DIR), str(SCRIPTS_DIR)):
+    if _path not in sys.path:
+        sys.path.insert(0, _path)
+
+from run_historical_evaluation import (
     OUTCOME_KEYS,
     SEASONS,
     _evaluate_predictions,
