@@ -42,6 +42,15 @@ async def test_get_odds_with_bet_filter(mock_api):
     assert result["data"][0]["fixture_id"] == 1001
     assert result["data"][0]["odds"][0]["bet_name"] == "Match Winner"
     assert result["data"][0]["odds"][0]["bookmakers"][0]["name"] == "Bet365"
+    # No bookmaker filter means API-Football returns all available providers.
+    assert "bookmaker" not in mock_api.await_args.kwargs["params"]
+
+
+@pytest.mark.asyncio
+async def test_get_odds_can_explicitly_filter_bookmaker(mock_api):
+    mock_api.return_value = mock_httpx_response(data=[])
+    await get_odds(fixture=1001, bookmaker=8, bet=5)
+    assert mock_api.await_args.kwargs["params"]["bookmaker"] == 8
 
 
 @pytest.mark.asyncio
