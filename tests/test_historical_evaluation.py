@@ -1,7 +1,10 @@
 import pytest
 
 from scripts.run_historical_evaluation import (
+    _apply_dixon_coles,
+    _dixon_coles_tau,
     _evaluate_predictions,
+    _fit_dixon_coles_rho,
     _fit_temperature_1x2,
     _fit_temperature_over25,
     _temperature_scale_1x2,
@@ -67,3 +70,47 @@ def test_evaluate_predictions_compares_same_match_market_without_roi_claim():
         "Football-Data.co.uk avg_closing odds": 1
     }
     assert report["odds_coverage_rate"] == 1.0
+
+
+
+def test_dixon_coles_tau_adjusts_only_the_four_low_score_cells():
+    args = (1.4, 1.1, -0.08)
+    assert _dixon_coles_tau(0, 0, *args) > 1.0
+    assert _dixon_coles_tau(0, 1, *args) < 1.0
+    assert _dixon_coles_tau(1, 0, *args) < 1.0
+    assert _dixon_coles_tau(1, 1, *args) > 1.0
+    assert _dixon_coles_tau(2, 1, *args) == 1.0
+
+
+def test_dixon_coles_rho_is_fitted_from_training_results_only():
+    training = [
+        {
+            "goal_rates": {"lambda_home": 1.4, "lambda_away": 1.1},
+            "actual_score": [0, 0],
+        }
+        for _ in range(10)
+    ]
+
+    fit = _fit_dixon_coles_rho(training)
+
+    assert fit["training_matches"] == 10
+    assert -0.15 <= fit["rho"] <= 0.0
+    assert fit["rho"] < 0.0
+
+
+def test_dixon_coles_probabilities_are_rebuilt_from_goal_rates():
+    row = {
+        "goal_rates": {"lambda_home": 1.4, "lambda_away": 1.1},
+        "probabilities": {
+            "home_win": 0.4, "draw": 0.3, "away_win": 0.3,
+            "over_2_5": 0.5,
+        },
+        "actual_result": "home_win",
+        "actual_over_2_5": True,
+    }
+
+    adjusted = _apply_dixon_coles([row], -0.05)[0]
+
+    assert adjusted["model_method"] == "opponent_adjusted_time_weighted_dixon_coles_v1"
+    assert sum(adjusted["probabilities"][key] for key in ("home_win", "draw", "away_win")) == pytest.approx(1.0)
+    assert adjusted["probabilities"] != row["probabilities"]
