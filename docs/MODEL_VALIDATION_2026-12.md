@@ -54,6 +54,17 @@ Calibration improves reliability metrics, especially Over 2.5, but does not clos
 
 The market is better by both Brier Score and Log Loss in all five leagues.
 
+## Incremental-signal test against the market
+
+A separate convex blend experiment fitted the model weight on 2024/25 log loss and evaluated it on the untouched 2025/26 holdout:
+
+- Training sample: 1,512 matches.
+- Fitted model weight: **0.00**.
+- Fitted market weight: **1.00**.
+- The resulting holdout blend exactly matched the no-vig market benchmark.
+
+This means the current model did not add measurable 1X2 information beyond the historical closing market in this test. The blend is not enabled in production.
+
 ## Operational conclusions
 
 1. The model remains experimental. It does not currently beat the historical no-vig market benchmark.
