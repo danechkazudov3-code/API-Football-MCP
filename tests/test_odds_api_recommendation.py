@@ -1,0 +1,189 @@
+from __future__ import annotations
+
+import pytest
+
+import tools.recommendation as recommendation
+
+
+FIXTURE = {
+    "id": 987654,
+    "date": "2026-12-06T16:30:00+00:00",
+    "league": {"id": 39, "name": "Premier League"},
+    "teams": {
+        "home": {"id": 42, "name": "Arsenal"},
+        "away": {"id": 49, "name": "Chelsea"},
+    },
+}
+
+
+def _event(*, commence_time: str = "2026-12-06T16:30:00Z") -> dict:
+    return {
+        "id": "odds-event-1",
+        "sport_key": "soccer_epl",
+        "commence_time": commence_time,
+        "home_team": "Arsenal",
+        "away_team": "Chelsea",
+        "bookmakers": [
+            {
+                "key": "book_a",
+                "title": "Book A",
+                "last_update": "2026-12-06T15:50:00Z",
+                "markets": [
+                    {
+                        "key": "h2h",
+                        "last_update": "2026-12-06T15:50:00Z",
+                        "outcomes": [
+                            {"name": "Arsenal", "price": 2.10},
+                            {"name": "Chelsea", "price": 3.40},
+                            {"name": "Draw", "price": 3.50},
+                        ],
+                    },
+                    {
+                        "key": "totals",
+                        "last_update": "2026-12-06T15:50:00Z",
+                        "outcomes": [
+                            {"name": "Over", "price": 1.90, "point": 2.5},
+                            {"name": "Under", "price": 1.95, "point": 2.5},
+                            {"name": "Over", "price": 2.40, "point": 3.5},
+                            {"name": "Under", "price": 1.55, "point": 3.5},
+                        ],
+                    },
+                ],
+            },
+            {
+                "key": "book_b",
+                "title": "Book B",
+                "markets": [
+                    {
+                        "key": "h2h",
+                        "outcomes": [
+                            {"name": "Arsenal", "price": 2.20},
+                            {"name": "Chelsea", "price": 3.30},
+                        ],
+                    },
+                ],
+            },
+        ],
+    }
+
+
+def test_matches_exact_home_away_and_kickoff_within_tolerance():
+    result = recommendation.match_odds_api_event_to_fixture(_event(), FIXTURE)
+    assert result["status"] == "MATCHED"
+    assert result["fixture_id"] == 987654
+    assert result["time_delta_seconds"] == 0
+
+
+def test_rejects_reversed_or_fuzzy_team_name_match():
+    reversed_event = _event()
+    reversed_event["home_team"], reversed_event["away_team"] = "Chelsea", "Arsenal"
+    assert recommendation.match_odds_api_event_to_fixture(reversed_event, FIXTURE)["status"] == "NOT_FOUND"
+
+    fuzzy_event = _event()
+    fuzzy_event["home_team"] = "Arsenal FC"
+    assert recommendation.match_odds_api_event_to_fixture(fuzzy_event, FIXTURE)["status"] == "NOT_FOUND"
+
+
+def test_rejects_kickoff_outside_fifteen_minutes():
+    result = recommendation.match_odds_api_event_to_fixture(
+        _event(commence_time="2026-12-06T17:00:00Z"), FIXTURE
+    )
+    assert result["status"] == "TIME_MISMATCH"
+
+
+def test_extracts_complete_1x2_and_totals_2_5_from_same_bookmaker():
+    response = {
+        "success": True,
+        "retrieved_at": "2026-12-06T15:55:00+00:00",
+        "data": [_event()],
+    }
+    prices, match = recommendation.extract_the_odds_api_prices(response, FIXTURE)
+
+    assert match["status"] == "MATCHED"
+    assert prices["home_win"]["bookmaker"] == "Book A"
+    assert prices["home_win"]["odds"] == 2.10
+    assert prices["home_win"]["market_complete"] is True
+    assert prices["home_win"]["odds_source"] == "The Odds API"
+    assert prices["home_win"]["provider_event_id"] == "odds-event-1"
+
+    one_x_two_total = sum(
+        prices[key]["no_vig_probability"] for key in ("home_win", "draw", "away_win")
+    )
+    totals_total = prices["over_2_5"]["no_vig_probability"] + prices["under_2_5"]["no_vig_probability"]
+    assert one_x_two_total == pytest.approx(1.0)
+    assert totals_total == pytest.approx(1.0)
+    assert prices["over_2_5"]["odds"] == 1.90
+    assert prices["under_2_5"]["odds"] == 1.95
+    assert prices["over_2_5"]["market_complete"] is True
+    assert prices["home_win"]["bookmaker_policy"] == "BEST_AVAILABLE"
+
+
+def test_event_matching_failure_returns_no_prices():
+    response = {
+        "success": True,
+        "data": [_event(commence_time="2026-12-06T18:00:00Z")],
+    }
+    prices, match = recommendation.extract_the_odds_api_prices(response, FIXTURE)
+    assert prices == {}
+    assert match["status"] == "TIME_MISMATCH"
+
+
+@pytest.mark.asyncio
+async def test_fixture_odds_loader_uses_the_odds_api_first(monkeypatch):
+    async def fake_odds(sport_key, *, regions, markets, bookmakers=None):
+        assert sport_key == "soccer_epl"
+        assert regions == "eu"
+        assert markets == "h2h,totals"
+        return {
+            "success": True,
+            "retrieved_at": "2026-12-06T15:55:00+00:00",
+            "quota": {"remaining": 493, "used": 7, "last_cost": 2},
+            "data": [_event()],
+        }
+
+    async def unexpected_api_football(*args, **kwargs):
+        raise AssertionError("API-Football fallback must not run when Odds API matched.")
+
+    monkeypatch.setattr(recommendation, "get_the_odds_api_soccer_odds", fake_odds)
+    monkeypatch.setattr(recommendation, "api_request", unexpected_api_football)
+
+    result = await recommendation._load_fixture_odds({
+        "fixture": FIXTURE,
+        "rate_limit_remaining": 77,
+    })
+
+    assert result["source"].startswith("The Odds API")
+    assert result["best_prices"]["home_win"]["bookmaker"] == "Book A"
+    assert result["provider_match"]["status"] == "MATCHED"
+    assert result["provider_quota"]["remaining"] == 493
+
+
+@pytest.mark.asyncio
+async def test_fixture_odds_loader_labels_api_football_fallback(monkeypatch):
+    async def fake_odds(sport_key, *, regions, markets, bookmakers=None):
+        return {
+            "success": True,
+            "retrieved_at": "2026-12-06T15:55:00+00:00",
+            "quota": {"remaining": 491, "used": 9, "last_cost": 2},
+            "data": [],
+        }
+
+    async def fake_api_football(endpoint, params):
+        assert endpoint == "/odds"
+        assert params == {"fixture": 987654}
+        return {
+            "success": True,
+            "retrieved_at": "2026-12-06T15:56:00+00:00",
+            "rate_limit_remaining": 76,
+            "data": [],
+        }
+
+    monkeypatch.setattr(recommendation, "get_the_odds_api_soccer_odds", fake_odds)
+    monkeypatch.setattr(recommendation, "api_request", fake_api_football)
+
+    result = await recommendation._load_fixture_odds({"fixture": FIXTURE})
+
+    assert result["source"].startswith("API-Football fallback")
+    assert result["best_prices"] == {}
+    assert result["fallback_reason"] == "No provider event matched teams and kickoff."
+    assert result["provider_match"]["status"] == "NOT_FOUND"
