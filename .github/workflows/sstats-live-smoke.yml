@@ -6,6 +6,7 @@ on:
     paths:
       - "tools/pari_provider.py"
       - "scripts/sstats_live_smoke.py"
+      - "scripts/pari_live_odds_snapshot.py"
       - ".github/workflows/sstats-live-smoke.yml"
   workflow_dispatch:
 
@@ -21,5 +22,9 @@ jobs:
         uses: actions/checkout@v4
       - name: Verify live SStats Pari endpoints (read-only)
         run: python scripts/sstats_live_smoke.py
+        env:
+          SSTATS_API_KEY: ${{ secrets.SSTATS_API_KEY }}
+      - name: Discover top-five-league quote coverage (read-only)
+        run: python scripts/pari_live_odds_snapshot.py --output /tmp/pari-live-odds.json
         env:
           SSTATS_API_KEY: ${{ secrets.SSTATS_API_KEY }}
