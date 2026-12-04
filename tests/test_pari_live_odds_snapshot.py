@@ -3,6 +3,7 @@
 from datetime import datetime, timezone
 
 from scripts import pari_live_odds_snapshot as collector
+from scripts import build_pari_snapshot_index as index_builder
 
 
 def test_snapshot_collector_maps_observed_outcome_ids_and_keeps_source_labels():
@@ -316,3 +317,72 @@ def test_snapshot_collector_marks_outside_detail_window_history_as_skipped():
     ]
     quality = collector.market_update_quality(quotes, descriptors)
     assert quality["one_x_two_full_time"]["status"] == "HISTORY_SKIPPED"
+
+
+
+def test_compact_index_preserves_suspended_and_blocked_history_flags():
+    descriptors = collector.descriptor_index({
+        "data": [{
+            "id": 1,
+            "name": "1X2",
+            "outcomes": [
+                {"id": 8250, "name": "1", "period": "FullTime", "parameter": None},
+                {"id": 8253, "name": "2", "period": "FullTime", "parameter": None},
+                {"id": 8256, "name": "X", "period": "FullTime", "parameter": None},
+            ],
+        }]
+    })
+    quotes = [
+        {"outcome_id": "8250", "odds": 1.95, "market_descriptor": {"market": "1X2", "period": "FullTime", "name": "1"}},
+        {"outcome_id": "8253", "odds": 4.10, "market_descriptor": {"market": "1X2", "period": "FullTime", "name": "2"}},
+        {"outcome_id": "8256", "odds": 3.45, "market_descriptor": {"market": "1X2", "period": "FullTime", "name": "X"}},
+    ]
+    history = {
+        "8250": {
+            "last_change_at": "2026-12-04T13:55:00+00:00",
+            "last_change_age_seconds": 300,
+            "last_change_status": "RECENT_CHANGE",
+            "history_value": 1.95,
+            "is_suspended": True,
+            "is_live": False,
+            "is_blocked": False,
+        },
+        "8253": {
+            "last_change_at": "2026-12-04T13:54:00+00:00",
+            "last_change_age_seconds": 360,
+            "last_change_status": "RECENT_CHANGE",
+            "history_value": 4.10,
+            "is_suspended": False,
+            "is_live": False,
+            "is_blocked": False,
+        },
+        "8256": {
+            "last_change_at": "2026-12-04T13:53:00+00:00",
+            "last_change_age_seconds": 420,
+            "last_change_status": "RECENT_CHANGE",
+            "history_value": 3.45,
+            "is_suspended": False,
+            "is_live": False,
+            "is_blocked": True,
+        },
+    }
+    mapped = collector.attach_history_to_quotes(quotes, history)
+    assert mapped[0]["last_change_suspended"] is True
+    assert mapped[2]["last_change_blocked"] is True
+
+    index = index_builder.build_snapshot_index({
+        "generated_at": "2026-12-04T14:00:00+00:00",
+        "matches": [{
+            "event_id": 123,
+            "kickoff": "2026-12-05T18:00:00+00:00",
+            "quotes_observed_at": "2026-12-04T14:00:00+00:00",
+            "market_completeness": {"one_x_two_full_time": {"complete": True}},
+            "market_update_quality": {"one_x_two_full_time": {"status": "SUSPENDED"}},
+            "current_odds": mapped,
+        }],
+    })
+    market = index["matches"][0]["markets"]["1x2"]
+    assert market["quotes"]["home"]["suspended"] is True
+    assert market["quotes"]["draw"]["blocked"] is True
+    assert market["status"] == "SUSPENDED"
+    assert market["history_consistent"] is False
