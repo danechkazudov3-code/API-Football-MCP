@@ -322,3 +322,13 @@ leagues, paired with The Odds API prices. Event matching is exact and
 fail-closed. Open-Matchday is informational/non-commercial and supplies no xG,
 injuries or lineups. The model remains experimental.
 See [`docs/THE_ODDS_API_PROVIDER.md`](docs/THE_ODDS_API_PROVIDER.md).
+
+
+### Production status (4 Dec 2026)
+
+The Odds API has been live-verified on the free tier, and Open-Matchday provides
+a current-season fallback for five major European leagues when API-Football
+Free cannot access 2026/27. Successful user-requested forecasts are now
+automatically appended to the Neon journal. The model remains experimental:
+historical holdout results show it underperforms the no-vig closing market,
+so `VALUE_BET` is disabled and no profitability claim is made.
