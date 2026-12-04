@@ -142,3 +142,16 @@ If no provider event or usable market is available, model probabilities and
 fair odds may still be shown, but the result is `INSUFFICIENT_DATA` for betting.
 No forecast is automatically written to the prediction journal by this
 fallback path.
+
+
+## Open-Matchday scanner odds coverage
+
+When API-Football fixture discovery is unavailable, `scan_best_bets` now builds
+each fallback fixture report through the same Open-Matchday + The Odds API
+pricing path used by individual match-name predictions. It fetches one EU
+h2h + totals response per mapped competition and reuses that response across
+all fixtures in that competition, rather than spending two credits per fixture.
+Reports keep unmatched or unpriced candidates visible as
+`INSUFFICIENT_DATA`; `best_opportunity` is populated only when at least one
+fixture has matched bookmaker odds. The scan records the full reports in the
+prediction journal when PostgreSQL is configured.
