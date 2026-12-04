@@ -241,7 +241,7 @@ async def scan_best_bets(
             league_id, start.isoformat(), end.isoformat(), max_fixtures
         )
         if fallback.get("success") and fallback.get("fixtures"):
-            return _format_fallback_result(
+            return await _format_fallback_result(
                 fallback, start, end, timezone_name,
                 "API-Football fixture discovery worked, but one or more match analyses failed.",
             )
