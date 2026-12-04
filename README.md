@@ -132,7 +132,7 @@ Use these first to find IDs by name, then pass IDs to other tools.
 | Tool | Description |
 |------|-------------|
 | `get_teams` | Get team info by ID, name, league, country, or search |
-| `get_team_statistics` | Detailed team statistics (form, goals, cards, lineups) |
+| `get_team_statistics` | Detailed team stats for a league and season (form, goals, cards, lineups) |
 | `get_team_seasons` | List available seasons for a team |
 | `get_team_countries` | List all countries with teams |
 
@@ -141,43 +141,89 @@ Use these first to find IDs by name, then pass IDs to other tools.
 | Tool | Description |
 |------|-------------|
 | `get_players` | Get player info and season statistics |
-| `get_player_squads` | Current squad for a team, or find a player's team |
+| `get_player_squads` | Get current squad for a team, or find a player's team |
 | `get_player_seasons` | List available seasons for a player |
-| `get_player_profiles` | Player bios across seasons |
+| `get_player_profiles` | Player bios across all leagues, searchable by last name |
 | `get_player_teams` | Every team a player has played for, with seasons |
-| `get_top_scorers` | Top goal scorers in a league |
-| `get_top_assists` | Top assist providers in a league |
+| `get_top_scorers` | Top goal scorers for a league and season |
+| `get_top_assists` | Top assist providers for a league and season |
+| `get_top_yellow_cards` | Players with most yellow cards in a league and season |
+| `get_top_red_cards` | Players with most red cards in a league and season |
 
-### Fixtures, Standings, and Team Data
-
-The server includes fixture, event, statistics, lineup, standings, injury, transfer,
-coach, venue, and player tools. See the tool descriptions returned by MCP for
-arguments and supported filters.
-
-### Odds and Recommendations
+### Fixtures (Matches)
 
 | Tool | Description |
 |------|-------------|
-| `get_odds` | Pre-match odds from API-Football bookmakers |
-| `get_live_odds` | Live/in-play odds from API-Football bookmakers |
-| `get_odds_mapping` | Fixtures with available API-Football odds |
-| `get_bookmakers` | Available API-Football bookmakers |
-| `get_bet_types` | Available pre-match bet types |
-| `get_the_odds_api_soccer_sports` | Soccer competitions available from The Odds API |
-| `get_the_odds_api_soccer_odds` | Read-only upcoming/live soccer odds from The Odds API |
-| `predict_match_bet` | Experimental pre-match evaluation with fair odds, EV, no-vig edge, and visible candidates |
-| `scan_best_bets` | Scan upcoming fixtures and rank supported betting opportunities |
-| `predict_live_match_bet` | Separate in-play model |
+| `get_fixtures` | Get matches by ID, date, league, team, live status, or date range |
+| `get_rounds` | Get available rounds for a league and season |
+| `get_head_to_head` | Head-to-head history between two teams |
+| `get_fixture_statistics` | Match stats (shots, possession, passes, corners, etc.) |
+| `get_fixture_events` | Match events (goals, cards, substitutions, VAR) |
+| `get_fixture_lineups` | Starting XI, substitutes, formation, and coach |
+| `get_fixture_player_stats` | Detailed per-player stats for a match |
 
-The Odds API adapter is an independent odds source and requires the optional
-`THE_ODDS_API_KEY` environment variable. Its published free plan has 500 credits
-per month. The default request for h2h + totals in one region costs two credits.
-The sports catalogue endpoint does not consume odds credits. Historical odds
-snapshots are not included in the free plan. See
-[`docs/THE_ODDS_API_PROVIDER.md`](docs/THE_ODDS_API_PROVIDER.md). The new adapter
-is read-only and is not connected to production recommendations until live
-bookmaker/league coverage, quote freshness, and deterministic fixture matching
-have been verified.
+### Standings
+
+| Tool | Description |
+|------|-------------|
+| `get_standings` | League table with points, wins, draws, losses, goals, form |
+
+### Coaches
+
+| Tool | Description |
+|------|-------------|
+| `get_coaches` | Get coach info by ID, team, or search (includes career history) |
+
+### Venues
+
+| Tool | Description |
+|------|-------------|
+| `get_venues` | Get stadium info by ID, name, city, country, or search |
+
+### Transfers
+
+| Tool | Description |
+|------|-------------|
+| `get_transfers` | Transfer history for a player or team |
+
+### Trophies
+
+| Tool | Description |
+|------|-------------|
+| `get_trophies` | Trophies won by a player or coach |
+
+### Sidelined
+
+| Tool | Description |
+|------|-------------|
+| `get_sidelined` | Injury/absence history for a player or coach |
+
+### Injuries
+
+| Tool | Description |
+|------|-------------|
+| `get_injuries` | Current injuries filtered by league, team, player, fixture(s), or date |
+
+### Predictions
+
+| Tool | Description |
+|------|-------------|
+| `get_predictions` | API-Football's match prediction with win/draw probabilities, advice, and team comparison |
+| `predict_match_by_names` | Resolve an upcoming fixture from home/away team names, fetch bookmaker odds automatically, and run the experimental forecast; ambiguous matches fail closed |\n| `predict_match_bet` | Experimental automatic pre-match pick using available bookmaker prices, fair odds, EV, no-vig edge, and visible candidate ranking |
+| `scan_best_bets` | Automatically scan upcoming fixtures and rank their primary betting opportunities with a quota-safe fixture cap |
+| `predict_live_match_bet` | Separate in-play model using current score, elapsed time, live shots, red cards, and live odds |
+| `backtest_league` | Chronological walk-forward probability evaluation on historical league fixtures (no ROI without historical odds) |
+
+### Odds
+
+| Tool | Description |
+|------|-------------|
+| `get_odds` | Pre-match betting odds from various bookmakers |
+| `get_live_odds` | Live/in-play betting odds |
+| `get_odds_mapping` | List of fixtures with available odds data |
+| `get_bookmakers` | List or search available bookmakers |
+| `get_bet_types` | List or search available pre-match bet types |
+| `get_live_bet_types` | List or search available in-play bet types |
 
 ## Common League IDs
 
@@ -194,39 +240,82 @@ have been verified.
 ## Testing
 
 ```bash
+# Run unit tests (mocked, no API calls)
 pytest tests/ -v --ignore=tests/test_integration.py
+
+# Run a single test file
+pytest tests/test_teams.py -v
+
+# Run a single test
+pytest tests/test_teams.py::test_get_teams_by_id -v
+
+# Run integration tests (uses live API, counts against daily limit)
+pytest tests/test_integration.py -v
 ```
 
 ## Project Structure
 
 ```
 API-Football/
-├── server.py
-├── api_client.py
-├── tools/
-├── tests/
-├── docs/
-├── .env.example
-├── Dockerfile
-├── docker-compose.yml
-└── requirements.txt
+├── server.py           # MCP server entrypoint (FastMCP instance + CLI)
+├── api_client.py       # Shared async HTTP client, auth, error handling
+├── tools/              # MCP tool modules (one per API domain)
+│   ├── __init__.py     # Bulk-registers all tool modules
+│   ├── search.py       # Name→ID resolution tools
+│   ├── reference.py    # Timezones, countries, seasons, leagues
+│   ├── teams.py        # Team info and statistics
+│   ├── players.py      # Player info, squads, top scorers/assists/cards
+│   ├── fixtures.py     # Matches, H2H, stats, events, lineups
+│   ├── standings.py    # League tables
+│   ├── coaches.py      # Coach info and career history
+│   ├── venues.py       # Stadium info
+│   ├── transfers.py    # Transfer history
+│   ├── trophies.py     # Player/coach trophies
+│   ├── sidelined.py    # Injury/absence history
+│   ├── injuries.py     # Current injuries
+│   ├── predictions.py  # Match predictions
+│   ├── odds.py         # Betting odds, bookmakers, bet types
+│   ├── poisson_model.py # Experimental league-adjusted Poisson model
+│   ├── live_model.py    # Separate remaining-time in-play model
+│   ├── live_recommendation.py # Live MCP recommendation workflow
+│   └── backtesting.py   # Chronological walk-forward backtest
+├── tests/              # Test suite
+│   ├── conftest.py     # Shared fixtures and mock helpers
+│   ├── test_*.py       # Unit tests (mocked)
+│   └── test_integration.py  # Live API integration tests
+├── .env.example        # Environment variable template
+├── Dockerfile          # Container image definition
+├── docker-compose.yml  # Docker compose config
+├── deploy.sh           # Build + deploy + health-check script
+└── requirements.txt    # Python dependencies
 ```
+
+## License
+
+MIT
+
 
 ## Prediction Journal
 
-Pre-match scans can append immutable forecast snapshots, candidates, timestamped
-odds observations and settled outcomes. The journal is disabled by default until
-its PostgreSQL connection is configured. See
-[`docs/PREDICTION_JOURNAL.md`](docs/PREDICTION_JOURNAL.md).
+Pre-match scans can append immutable forecast snapshots, candidates, timestamped odds observations and settled outcomes. The journal is disabled by default until `PREDICTION_JOURNAL_DB_PATH` points to durable storage. See [`docs/PREDICTION_JOURNAL.md`](docs/PREDICTION_JOURNAL.md) before enabling it on Render; the current Free service filesystem is ephemeral.
 
 ## MyAnalytics Prediction Engine
 
-The experimental Poisson baseline uses league goal baselines and home/away team
-scoring and conceding rates when available, with a shrunk recent-form fallback.
-A chronological walk-forward backtest reports probability metrics without
-inventing ROI when historical odds are unavailable. The model is not calibrated
-or backtested: positive point-estimate EV is capped at LEAN, and VALUE_BET
-remains disabled until validation. See
-[`docs/PREDICTION_ENGINE_SPEC.md`](docs/PREDICTION_ENGINE_SPEC.md),
-[`docs/RECOMMENDATION_TOOL.md`](docs/RECOMMENDATION_TOOL.md), and
-[`docs/BACKTESTING_AND_LIVE.md`](docs/BACKTESTING_AND_LIVE.md).
+The prediction engine requirements and implementation roadmap are documented in [`docs/PREDICTION_ENGINE_SPEC.md`](docs/PREDICTION_ENGINE_SPEC.md). The first pure pricing/ranking utilities are in `tools/prediction.py`, with unit tests in `tests/test_prediction.py`. The experimental Poisson baseline now uses league goal baselines and home/away team scoring and conceding rates when available, with a shrunk recent-form fallback. A separate in-play model estimates goals remaining from match time, score, live shots and red cards. A chronological walk-forward backtest reports probability metrics without inventing ROI when historical odds are unavailable. The MCP tool `predict_match_by_names(home_team, away_team, match_date=None)` resolves a unique upcoming fixture from team names and hands it to `predict_match_bet(fixture_id)`, which fetches current odds automatically, prefers PARI when supplied by API-Football, explicitly labels non-PARI fallbacks, and keeps all candidates visible. Ambiguous team or fixture matches return candidate lists instead of guessing. The model is not calibrated or backtested: positive point-estimate EV is capped at LEAN, and VALUE_BET remains disabled until validation. See `docs/RECOMMENDATION_TOOL.md` and `docs/BACKTESTING_AND_LIVE.md`.
+
+
+### Browser Backtest Interface
+
+A small password-protected browser interface is available at `/tester` on the deployed service. Set the Render environment variable `ANALYTICS_DASHBOARD_TOKEN` to a private access code. The page sends it only as a Bearer token to the same service; the API-Football key remains server-side. The `/api/backtest` endpoint runs the same chronological walk-forward evaluator as `backtest_league`. Keep the access code private. Each run consumes API-Football request quota and reports probability metrics only, not ROI.
+
+
+## Optional odds source: The Odds API
+
+A separate read-only adapter is available through `get_the_odds_api_soccer_sports`
+and `get_the_odds_api_soccer_odds`. Configure `THE_ODDS_API_KEY` to use it.
+The provider publishes a free tier with 500 credits/month; a default h2h + totals
+request in one region costs two credits. Historical odds are not included in the
+free tier. The adapter is not connected to production recommendations until
+live coverage, bookmaker availability, quote freshness, and deterministic
+fixture matching are verified. See
+[`docs/THE_ODDS_API_PROVIDER.md`](docs/THE_ODDS_API_PROVIDER.md).
