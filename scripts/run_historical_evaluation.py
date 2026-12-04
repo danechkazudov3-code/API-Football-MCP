@@ -551,6 +551,7 @@ async def main() -> None:
             "league": (fixtures[0].get("league") or {}).get("name"),
             "fixtures": len(fixtures),
             "historical_odds_available": result.get("odds_available", 0),
+            "historical_totals_odds_available": result.get("totals_odds_available", 0),
             "source": result.get("source"),
             "url": result.get("url"),
         }
