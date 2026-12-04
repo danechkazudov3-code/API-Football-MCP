@@ -8,7 +8,7 @@ from typing import Any
 async def run_startup_diagnostics() -> dict[str, Any]:
     """Run provider and isolated journal checks only when explicitly enabled.
 
-    The Odds API check makes at most one EU h2h request (normally one credit).
+    The Odds API check makes at most one EU h2h + totals request (normally two credits).
     The journal check writes only a TEST row in journal_test_records.
     """
     results: dict[str, Any] = {}
