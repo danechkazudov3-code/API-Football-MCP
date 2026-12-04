@@ -277,7 +277,7 @@ def _paired_bootstrap_mean_ci(
         "lower": means[lower_index],
         "upper": means[upper_index],
         "iterations": iterations,
-        "method": "paired percentile bootstrap; resample match-level model-minus-market differences",
+        "method": "paired percentile bootstrap; resample match-level paired differences",
         "seed": seed,
     }
 
