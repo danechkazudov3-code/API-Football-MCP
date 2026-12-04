@@ -6,10 +6,6 @@ on:
   workflow_dispatch:
   push:
     branches: [master]
-  pull_request:
-    branches: [master]
-    paths:
-      - ".github/workflows/pari-odds-snapshot.yml"
 
 permissions:
   contents: write
