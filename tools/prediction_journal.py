@@ -229,7 +229,7 @@ def record_scan_reports(
                     odds = _float_or_none(candidate.get("odds"))
                     bookmaker = candidate.get("bookmaker")
                     odds_source = candidate.get("odds_source") or report.get("odds_source")
-                    observed_at = captured_at if odds is not None else None
+                    observed_at = (candidate.get("odds_observed_at") or captured_at) if odds is not None else None
                     connection.execute(
                         """INSERT INTO prediction_candidates
                         (id,snapshot_id,market,selection,model_probability,fair_odds,status,
@@ -251,7 +251,7 @@ def record_scan_reports(
                             VALUES (?,?,?,?,?,?,?)""",
                             (
                                 str(uuid.uuid4()), candidate_id, str(bookmaker), odds,
-                                str(odds_source or "scan_observation"), captured_at,
+                                str(odds_source or "scan_observation"), observed_at or captured_at,
                                 candidate.get("provider_updated_at"),
                             ),
                         )
