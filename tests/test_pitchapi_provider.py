@@ -99,6 +99,10 @@ def test_pitchapi_provider_builds_xg_form_from_shot_level_data(monkeypatch):
                     }]
                 },
             }
+        if path == "/leagues/l_eng":
+            return {"success": True, "data": {"id": "l_eng", "name": "Premier League", "season": "2026/2027"}}
+        if path == "/leagues/l_eng":
+            return {"success": True, "data": {"id": "l_eng", "name": "Premier League", "season": "2026/2027"}}
         if path == "/leagues/l_eng/matches":
             assert params == {"season": "2026/2027", "status": "played"}
             return {"success": True, "data": {"matches": matches}}
