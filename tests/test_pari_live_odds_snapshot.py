@@ -98,4 +98,4 @@ def test_snapshot_collector_selects_current_target_league_only():
         {"country": "Spain", "country_aliases": ["Spain"], "league_alias": "Primera Division"},
     )
     assert country["id"] == 12
-    assert [row["id"] for row in selected] == [2, 1]
+    assert [row["id"] for row in selected] == [2]
