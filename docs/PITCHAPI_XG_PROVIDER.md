@@ -43,7 +43,7 @@ Tools:
 
 Set `PITCHAPI_API_KEY` as a secret environment variable on the existing Render service. Do not put the key in GitHub, source files, logs or chat.
 
-No new Render service, paid plan or database resource is required. The provider returns `DISABLED` until the key is present. The tool is read-only and does not write prediction journal records.
+No new Render service, paid plan or database resource is required. The provider returns `DISABLED` until the key is present. By default it combines the current and previous season (both covered by the free tier) to build recent form; passing an explicit `season` restricts the query to that season. The tool is read-only and does not write prediction journal records.
 
 ## Validation gate
 
