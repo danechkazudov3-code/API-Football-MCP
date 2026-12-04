@@ -74,3 +74,20 @@ The market outperformed both models on both metrics, with paired bootstrap inter
 ### Decision
 
 **Do not switch the production model to this xG feature.** The independent xG source was useful for testing but did not improve predictive quality in this simple Poisson implementation. Keep it as an offline research benchmark only. No live forecasts, model weights, VALUE_BET rules or journal behavior were changed. No ROI or CLV was calculated.
+
+
+### Over/Under 2.5 market comparison
+
+The same 1,324 holdout matches also have complete two-way average closing over/under 2.5 odds. The parser selects a complete pair from one source and one timing; this run used only `Football-Data.co.uk avg_closing total-goals odds`. No opening/closing or bookmaker/market-average prices were mixed.
+
+| Model | Log Loss | Model minus market (95% CI) | Brier | Model minus market (95% CI) |
+|---|---:|---:|---:|---:|
+| Goals baseline | 0.68788 | +0.01261 (+0.00532, +0.02042) | 0.24742 | +0.00614 (+0.00251, +0.01005) |
+| xG-driven | 0.68408 | +0.00881 (+0.00125, +0.01653) | 0.24553 | +0.00425 (+0.00077, +0.00787) |
+| No-vig closing market | 0.67528 | — | 0.24128 | — |
+
+The market outperformed both models on Over/Under 2.5 as well. The xG variant's paired difference versus the goals baseline was small and inconclusive:
+- Log Loss difference (xG minus goals): -0.00150; paired 95% CI -0.00635 to +0.00337.
+- Brier difference: -0.00075; paired 95% CI -0.00305 to +0.00151.
+
+The intervals include zero. The apparent xG improvement in totals is not statistically clear on this holdout and does not overcome the market.
