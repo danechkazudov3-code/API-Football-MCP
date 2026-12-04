@@ -18,6 +18,28 @@ from server import mcp
 BASE_URL = "https://api.sstats.net"
 TIMEOUT = 20.0
 SOURCE = "SStats.net Pari.ru feed (third-party; experimental)"
+_SENSITIVE_KEYS = {"apikey", "api_key", "token", "access_token", "authorization", "secret"}
+
+
+def _redact_secrets(value: Any, api_key: str = "") -> Any:
+    """Redact credential-shaped fields and literal configured key values."""
+    if isinstance(value, dict):
+        return {
+            key: (
+                "[REDACTED]"
+                if str(key).casefold().replace("-", "") in _SENSITIVE_KEYS
+                or str(key).casefold().replace("-", "").replace("_", "") in {
+                    "apikey", "token", "accesstoken", "authorization", "secret"
+                }
+                else _redact_secrets(item, api_key)
+            )
+            for key, item in value.items()
+        }
+    if isinstance(value, list):
+        return [_redact_secrets(item, api_key) for item in value]
+    if isinstance(value, str) and api_key:
+        return value.replace(api_key, "[REDACTED]")
+    return value
 
 
 def _response(
@@ -76,14 +98,17 @@ async def _get(path: str, params: dict[str, Any] | None = None) -> dict[str, Any
             retrieved_at=retrieved_at,
         )
 
-    if isinstance(payload, dict) and str(payload.get("status", "")).casefold() in {
+    safe_payload = _redact_secrets(payload, api_key)
+    if isinstance(safe_payload, dict) and str(safe_payload.get("status", "")).casefold() in {
         "error", "failed", "fail"
     }:
-        message = payload.get("message")
+        message = safe_payload.get("message")
         safe_message = str(message)[:300] if message else "SStats.net reported an API error."
-        return _response(success=False, data=payload, error=safe_message, retrieved_at=retrieved_at)
+        return _response(
+            success=False, data=safe_payload, error=safe_message, retrieved_at=retrieved_at
+        )
 
-    return _response(success=True, data=payload, retrieved_at=retrieved_at)
+    return _response(success=True, data=safe_payload, retrieved_at=retrieved_at)
 
 
 @mcp.tool()
