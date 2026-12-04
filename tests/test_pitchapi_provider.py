@@ -173,3 +173,10 @@ def test_missing_shot_data_is_not_replaced_with_zero(monkeypatch):
     assert result["teams"]["home"]["sample_size"] == 4
     assert result["data_quality"]["matches_missing_xg"] == 1
     assert result["teams"]["home"]["xg_for_per_match"] == pytest.approx(0.6)
+
+
+
+def test_previous_season_resolution():
+    assert provider._previous_season("2026/2027") == "2025/2026"
+    assert provider._previous_season("2026") == "2025"
+    assert provider._previous_season("unknown") is None
