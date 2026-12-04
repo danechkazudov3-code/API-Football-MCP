@@ -81,23 +81,38 @@ def main():
     leagues_response = get_json("/pari/leagues", {"countryId": spain["id"], "limit": 100, "offset": 0})
     leagues = leagues_response.get("data", []) if isinstance(leagues_response, dict) else []
     found_matches = False
-    for league in leagues[:5]:
+    current_leagues = [x for x in leagues if x.get("isCurrent") is True]
+    candidates = current_leagues[:5] if current_leagues else leagues[:5]
+    for league in candidates:
         league_id = league.get("id")
         if not league_id:
             continue
         matches_response = get_json(
             "/pari/matches",
-            {"leagueId": league_id, "live": "false", "includeOdds": "true", "limit": 20, "offset": 0},
+            {"leagueId": league_id, "live": "false", "includeOdds": "true", "limit": 50, "offset": 0},
         )
         events = matches_response.get("data", []) if isinstance(matches_response, dict) else []
         if events:
             found_matches = True
-            break
+            upcoming = []
+            for event in events:
+                info = event.get("matchInfo", {}) if isinstance(event, dict) else {}
+                if str(info.get("status", "")).casefold() not in {"finished", "ended", "cancelled"}:
+                    upcoming.append(event)
+            print(json.dumps({
+                "endpoint": "event_sample",
+                "league": {"id": league_id, "name": league.get("name"), "isCurrent": league.get("isCurrent")},
+                "event_count": len(events),
+                "not_finished_event_count": len(upcoming),
+                "sample_events": redact(upcoming[:2] or events[:2]),
+            }, ensure_ascii=False))
+            if upcoming:
+                break
 
     if not found_matches:
-        print("No events in first five Spanish leagues; live endpoint schemas verified only for countries/leagues/market-types.")
+        print("No events in selected Spanish leagues; live endpoint schemas verified only for countries/leagues/market-types.")
     else:
-        print("Live event sample returned. Inspect the event/odds envelope above before enabling normalization.")
+        print("Event sample returned. Upcoming-event and odds availability still require inspection before normalization.")
     print("SStats Pari read-only live smoke check: PASS (HTTP + JSON; normalization remains gated)")
     return 0
 
