@@ -57,8 +57,8 @@ def get_json(path: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
             for key, value in errors.items():
                 message = str(value).replace(API_KEY, "[REDACTED]") if API_KEY else str(value)
                 message = re.sub(
-                    r"(?i)(api[_ -]?key|token|authorization)(\\s*[:=]\\s*)[^\\s,;]+",
-                    r"\\1\\2[REDACTED]",
+                    r"(?i)(api[_ -]?key|token|authorization)(\s*[:=]\s*)[^\s,;]+",
+                    r"\1\2[REDACTED]",
                     message,
                 )
                 safe_errors[str(key)[:40]] = message[:180]
