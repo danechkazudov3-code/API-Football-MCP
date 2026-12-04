@@ -648,8 +648,9 @@ async def predict_open_matchday_entry(
     return report
 
 
-@mcp.tool()
-async def predict_match_bet(fixture_id: int) -> dict[str, Any]:
+async def _predict_match_bet(
+    fixture_id: int, *, record_to_journal: bool = True
+) -> dict[str, Any]:
     """Generate a primary pre-match pick and keep all supported candidates visible."""
     analysis = await analyze_match(fixture_id)
     if not analysis.get("success"):
@@ -758,20 +759,33 @@ async def predict_match_bet(fixture_id: int) -> dict[str, Any]:
         "odds_provider_match": odds_result.get("provider_match"),
         "odds_provider_quota": odds_result.get("provider_quota"),
     }
-    try:
-        journal_result = record_scan_reports(
-            [report],
-            data_source=analysis.get("data_source") or "api-football",
-            mode="PREMATCH",
+    if record_to_journal:
+        try:
+            journal_result = record_scan_reports(
+                [report],
+                data_source=analysis.get("data_source") or "api-football",
+                mode="PREMATCH",
+            )
+        except Exception as exc:
+            journal_result = {
+                "enabled": False,
+                "recorded": 0,
+                "reason": f"Journal write raised {type(exc).__name__}: {exc}",
+            }
+        report["journal_recorded"] = bool(
+            journal_result.get("enabled") and journal_result.get("recorded") == 1
         )
-    except Exception as exc:
-        journal_result = {
-            "enabled": False,
-            "recorded": 0,
-            "reason": f"Journal write raised {type(exc).__name__}: {exc}",
+        report["journal_write_status"] = journal_result
+    else:
+        report["journal_recorded"] = False
+        report["journal_write_status"] = {
+            "skipped": True,
+            "reason": "Journal write deferred to the enclosing scan to avoid duplicate snapshots.",
         }
-    report["journal_recorded"] = bool(
-        journal_result.get("enabled") and journal_result.get("recorded") == 1
-    )
-    report["journal_write_status"] = journal_result
     return report
+
+
+@mcp.tool()
+async def predict_match_bet(fixture_id: int) -> dict[str, Any]:
+    """Generate a primary pre-match pick and append one immutable journal snapshot."""
+    return await _predict_match_bet(fixture_id, record_to_journal=True)
