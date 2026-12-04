@@ -120,7 +120,7 @@ history and rate-limits requests to remain below SStats' documented per-IP limit
 ## Current detail hydration
 
 The scheduled collector first reads the match lists for all five target leagues,
-then selects the **12 globally nearest upcoming fixtures within 48 hours** by
+then selects up to **40 globally nearest upcoming fixtures within 48 hours** by
 kickoff time. It requests `GET /pari/match/{eventId}` for those events and
 prefers the detail endpoint's current odds when valid prices are returned.
 This avoids giving England fixtures priority merely because that league is
