@@ -103,3 +103,46 @@ async def test_invalid_date_is_rejected(monkeypatch):
     result = await match_prediction.predict_match_by_names("Home FC", "Away FC", "04-12-2026")
     assert result["success"] is False
     assert result["stage"] == "input_validation"
+
+
+@pytest.mark.asyncio
+async def test_odds_are_returned_even_when_model_has_insufficient_data(monkeypatch):
+    from tools import recommendation
+
+    async def fake_analysis(_fixture_id):
+        return {
+            "success": True,
+            "fixture": {"id": 777},
+            "analysis_status": "INSUFFICIENT_DATA",
+            "forecast": {"available": False, "reason": "Not enough completed matches."},
+        }
+
+    async def fake_odds(_endpoint, _params):
+        return {
+            "success": True,
+            "retrieved_at": "2026-12-04T12:00:00+00:00",
+            "data": [{
+                "update": "2026-12-04T11:59:00+00:00",
+                "bookmakers": [{
+                    "name": "PARI",
+                    "bets": [{
+                        "name": "Match Winner",
+                        "values": [
+                            {"value": "Home", "odd": "2.10"},
+                            {"value": "Draw", "odd": "3.20"},
+                            {"value": "Away", "odd": "3.60"},
+                        ],
+                    }],
+                }],
+            }],
+        }
+
+    monkeypatch.setattr(recommendation, "analyze_match", fake_analysis)
+    monkeypatch.setattr(recommendation, "api_request", fake_odds)
+
+    result = await recommendation.predict_match_bet(777)
+    assert result["status"] == "INSUFFICIENT_DATA"
+    assert result["odds_available"] is True
+    assert len(result["available_odds"]) == 3
+    assert all(item["bookmaker"] == "PARI" for item in result["available_odds"])
+    assert result["available_odds"][0]["odds_observed_at"] == "2026-12-04T12:00:00+00:00"
