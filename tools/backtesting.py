@@ -191,16 +191,39 @@ def run_walk_forward_backtest(
     min_history: int = 5,
     history_window: int = 10,
     home_advantage: float = 1.08,
+    history_feature: str = "goals",
 ) -> dict[str, Any]:
-    """Evaluate a chronological fixture list without using future results."""
+    """Evaluate a chronological fixture list using goals or strictly prior xG form."""
     if min_history < 1 or history_window < min_history:
         raise ValueError("Require 1 <= min_history <= history_window.")
+    if history_feature not in {"goals", "xg"}:
+        raise ValueError("history_feature must be goals or xg.")
+
+    def feature_values(item: dict[str, Any]) -> tuple[float, float] | None:
+        parts = _fixture_parts(item)
+        if parts is None:
+            return None
+        if history_feature == "goals":
+            return float(parts[3]), float(parts[4])
+        try:
+            home_xg = float(item["xg_home"])
+            away_xg = float(item["xg_away"])
+        except (KeyError, TypeError, ValueError):
+            return None
+        if not (math.isfinite(home_xg) and math.isfinite(away_xg)):
+            return None
+        if not (0.0 <= home_xg <= 10.0 and 0.0 <= away_xg <= 10.0):
+            return None
+        return home_xg, away_xg
+
+    valid_items = [item for item in fixtures if _fixture_parts(item)]
+    skipped_missing_feature = sum(feature_values(item) is None for item in valid_items)
     ordered = sorted(
-        (item for item in fixtures if _fixture_parts(item)),
+        (item for item in valid_items if feature_values(item) is not None),
         key=lambda item: _fixture_parts(item)[0],
     )
     team_history: dict[tuple[str, int], list[dict[str, Any]]] = {}
-    league_history: dict[str, list[tuple[int, int]]] = {}
+    league_history: dict[str, list[tuple[float, float]]] = {}
     predictions: list[dict[str, Any]] = []
 
     # Group by calendar day. Football-Data CSVs contain dates but no kickoff
@@ -213,7 +236,7 @@ def run_walk_forward_backtest(
         key=lambda item: (_fixture_parts(item) or ("", 0, 0, 0, 0))[0][:10],
     ):
         day_items = list(day_iter)
-        day_results: list[tuple[str, int, int, int, int, dict[str, Any]]] = []
+        day_results: list[tuple[str, int, int, int, int, dict[str, Any], float, float]] = []
 
         # Generate every forecast for this date using history strictly before it.
         for item in day_items:
@@ -221,6 +244,10 @@ def run_walk_forward_backtest(
             if parts is None:
                 continue
             date_value, home_id, away_id, hg, ag = parts
+            feature_pair = feature_values(item)
+            if feature_pair is None:
+                continue
+            history_home, history_away = feature_pair
             league_id = str((item.get("league") or {}).get("id", "unknown"))
             home_key, away_key = (league_id, home_id), (league_id, away_id)
             home_hist = team_history.get(home_key, [])
@@ -228,8 +255,8 @@ def run_walk_forward_backtest(
             league_hist = league_history.get(league_id, [])
 
             if len(home_hist) >= min_history and len(away_hist) >= min_history and league_hist:
-                total_goals = sum(h + a for h, a in league_hist)
-                league_baseline = total_goals / (2 * len(league_hist))
+                total_feature = sum(h + a for h, a in league_hist)
+                league_baseline = total_feature / (2 * len(league_hist))
                 strengths = _historical_opponent_strengths(team_history, league_id, league_baseline)
                 # Mirror the live analyzer: fetch the last N matches first, then
                 # choose a venue split only when that recent window has >=3 games.
@@ -275,26 +302,29 @@ def run_walk_forward_backtest(
                         "home_team": ((item.get("teams") or {}).get("home") or {}).get("name"),
                         "away_team": ((item.get("teams") or {}).get("away") or {}).get("name"),
                         "historical_odds": item.get("historical_odds"),
+                        "history_feature": history_feature,
                     })
-            day_results.append((league_id, home_id, away_id, hg, ag, item))
+            day_results.append((league_id, home_id, away_id, hg, ag, item, history_home, history_away))
 
         # Only after all forecasts for this date are complete, add that day's results.
-        for league_id, home_id, away_id, hg, ag, _item in day_results:
+        for league_id, home_id, away_id, hg, ag, _item, history_home, history_away in day_results:
             date_value = _fixture_parts(_item)[0]
             team_history.setdefault((league_id, home_id), []).append({
-                "date": date_value, "scored": hg, "conceded": ag,
+                "date": date_value, "scored": history_home, "conceded": history_away,
                 "opponent_id": away_id, "venue": "home",
             })
             team_history.setdefault((league_id, away_id), []).append({
-                "date": date_value, "scored": ag, "conceded": hg,
+                "date": date_value, "scored": history_away, "conceded": history_home,
                 "opponent_id": home_id, "venue": "away",
             })
-            league_history.setdefault(league_id, []).append((hg, ag))
+            league_history.setdefault(league_id, []).append((history_home, history_away))
 
     if not predictions:
         return {
             "success": True, "status": "INSUFFICIENT_SAMPLE",
             "fixtures_received": len(fixtures), "fixtures_evaluated": 0,
+            "fixtures_skipped_missing_feature": skipped_missing_feature,
+            "history_feature": history_feature,
             "minimum_history": min_history,
             "reason": "Not enough earlier matches per team to make leakage-free forecasts.",
             "profitability_evaluated": False,
@@ -397,6 +427,8 @@ def run_walk_forward_backtest(
     return {
         "success": True, "status": "EVALUATED_PROBABILITY_QUALITY_ONLY",
         "fixtures_received": len(fixtures), "fixtures_evaluated": n,
+        "fixtures_skipped_missing_feature": skipped_missing_feature,
+        "history_feature": history_feature,
         "minimum_history": min_history, "history_window": history_window,
         "chronological_walk_forward": True,
         "calibration": calibration,
