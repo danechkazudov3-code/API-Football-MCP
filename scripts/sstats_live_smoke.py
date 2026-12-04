@@ -72,6 +72,14 @@ def get_json(path, params=None):
 def main():
     countries = get_json("/pari/countries")
     market_types = get_json("/pari/odds/market-types")
+    if isinstance(market_types, dict):
+        rows = market_types.get("data", [])
+        selected = [
+            {"market": row.get("name"), "description": row.get("description"),
+             "outcomes": row.get("outcomes", [])}
+            for row in rows if str(row.get("name", "")).casefold() in {"1x2", "total"}
+        ]
+        print(json.dumps({"market_dictionary_detail": selected}, ensure_ascii=False))
     country_rows = countries.get("data", []) if isinstance(countries, dict) else []
     spain = next((x for x in country_rows if str(x.get("name", "")).casefold() == "spain"), None)
     if not spain:
@@ -107,6 +115,11 @@ def main():
                 "sample_events": redact(upcoming[:2] or events[:2]),
             }, ensure_ascii=False))
             if upcoming:
+                match_info = (upcoming[0].get("matchInfo") or {})
+                event_id = match_info.get("eventId")
+                if event_id:
+                    get_json(f"/pari/match/{event_id}")
+                    get_json(f"/pari/odds/history/{event_id}")
                 break
 
     if not found_matches:
