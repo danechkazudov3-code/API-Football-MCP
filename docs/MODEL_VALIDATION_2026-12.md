@@ -6,7 +6,7 @@
 
 This section records the current deployed data and storage state. It does not change the historical holdout results below.
 
-- Render production is live on commit `884ee24555577116c3e3a2963791f263bc049b16`.
+- Render production is live on commit `52352c5190fb2e4bb623ca549ca6edf94e559773` (includes Odds API integration, Open-Matchday fallback, automatic journal persistence and duplicate-write protection for batch scans).
 - The Odds API key was verified by real production requests. The live smoke test returned 40 soccer competitions in the catalogue, 20 EPL events, 24 bookmakers, 410 complete h2h markets, 276 totals markets and 195 complete Over/Under 2.5 lines. The last observed free-tier quota was 489/500 credits remaining (11 used). This is a point-in-time observation, not a coverage guarantee.
 - Open-Matchday loaded 10 upcoming EPL fixtures and 130 current-season historical results for the 7-day window. Three exact fixture matches were found against the Odds API event list.
 - A full experimental forecast smoke test completed with seven candidates, a matched Odds API event and status `LEAN`. It was deliberately not written to the journal.
