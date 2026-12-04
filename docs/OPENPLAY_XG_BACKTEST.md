@@ -44,7 +44,7 @@ This is an independent research benchmark, not a production feature. Even if xG 
 
 ## Results: 2025/26 holdout (run 2026-12-04)
 
-<badge>Research result</badge>
+**Research result**
 
 The successful GitHub Actions run evaluated 5,251 clean xG fixtures across the five leagues, producing 4,898 time-safe forecasts. Separate calibration used 3,190 forecasts from 2023/24–2024/25; the 2025/26 holdout contained 1,708 forecasts. Complete historical closing 1X2 odds were available for 1,324 holdout matches. No dataset download failures occurred; 4 known data-issue matches in the target scope were excluded.
 
