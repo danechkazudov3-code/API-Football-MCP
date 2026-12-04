@@ -143,3 +143,28 @@ async def test_open_matchday_forecast_reuses_supplied_odds_response(monkeypatch)
     assert result["odds_available"] is True
     assert result["odds_provider_match"]["status"] == "MATCHED"
     assert result["journal_recorded"] is False
+
+
+@pytest.mark.asyncio
+async def test_open_matchday_user_prediction_is_saved_when_requested(monkeypatch):
+    calls = []
+
+    def fake_record(reports, *, data_source, mode):
+        calls.append((reports, data_source, mode))
+        return {"enabled": True, "recorded": 1, "captured_at": "2026-12-06T15:00:00Z"}
+
+    async def fake_odds(sport_key, *, regions, markets, bookmakers=None):
+        return _provider_response()
+
+    monkeypatch.setattr(recommendation, "record_scan_reports", fake_record)
+    monkeypatch.setattr(recommendation, "get_the_odds_api_soccer_odds", fake_odds)
+    result = await recommendation.predict_open_matchday_entry(
+        _open_entry(), record_to_journal=True
+    )
+
+    assert result["journal_recorded"] is True
+    assert result["journal_write_status"]["recorded"] == 1
+    assert len(calls) == 1
+    assert calls[0][1:] == ("open-matchday", "PREMATCH")
+    assert calls[0][0][0]["model_validated"] is False
+    assert calls[0][0][0]["fixture"]["id"].startswith("open-matchday:")
