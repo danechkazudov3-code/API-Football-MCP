@@ -19,6 +19,13 @@ DIVISIONS = {
     78: "D1",   # German Bundesliga
     61: "F1",   # French Ligue 1
 }
+LEAGUE_NAMES = {
+    39: "Premier League",
+    140: "La Liga",
+    135: "Serie A",
+    78: "Bundesliga",
+    61: "Ligue 1",
+}
 SOURCE_NAME = "football-data.co.uk"
 
 
@@ -130,7 +137,7 @@ def parse_football_data_csv(
                 "date": datetime.combine(match_date, datetime.min.time()).isoformat() + "Z",
                 "status": {"short": "FT"},
             },
-            "league": {"id": league_id, "name": "La Liga"},
+            "league": {"id": league_id, "name": LEAGUE_NAMES.get(league_id, f"League {league_id}")},
             "teams": {
                 "home": {"id": team_ids[home_name], "name": home_name},
                 "away": {"id": team_ids[away_name], "name": away_name},
