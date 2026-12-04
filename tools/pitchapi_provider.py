@@ -159,6 +159,8 @@ def _extract_xg_from_shots(
         "home_npxg": 0.0,
         "away_npxg": 0.0,
         "shots": 0,
+        "home_shots": 0,
+        "away_shots": 0,
         "shots_without_xg": 0,
         "own_goals_excluded": 0,
         "unassigned_shots": 0,
@@ -187,6 +189,7 @@ def _extract_xg_from_shots(
 
             totals["shots"] += 1
             side = "home" if team_id == home_team_id else "away"
+            totals[f"{side}_shots"] += 1
             totals[f"{side}_xg"] += xg
             if str(shot.get("situation") or "").casefold() != "penalty":
                 totals[f"{side}_npxg"] += xg
@@ -224,7 +227,7 @@ def _team_form(
             "xg_against": round(stats[f"{opp_side}_xg"], 4),
             "npxg_for": round(stats[f"{own_side}_npxg"], 4),
             "npxg_against": round(stats[f"{opp_side}_npxg"], 4),
-            "shots_for": stats["shots"],
+            "shots_for": stats[f"{own_side}_shots"],
         })
     records.sort(key=lambda row: str(row.get("date") or ""), reverse=True)
     if not records:
