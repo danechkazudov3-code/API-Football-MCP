@@ -17,6 +17,7 @@ from server import mcp
 
 BASE_URL = "https://api.sstats.net"
 TIMEOUT = 20.0
+MAX_QUOTE_AGE_SECONDS = 900
 SOURCE = "SStats.net Pari.ru feed (third-party; experimental)"
 _SENSITIVE_KEYS = {"apikey", "api_key", "token", "access_token", "authorization", "secret"}
 
@@ -285,6 +286,111 @@ def _extract_pari_outcomes(match_data: Any) -> list[dict[str, Any]]:
     return outcomes
 
 
+def _quote_freshness(match_data: Any, *, now: datetime | None = None) -> dict[str, Any]:
+    """Evaluate the provider's matchInfo.lastUpdate timestamp conservatively."""
+    match_info = match_data.get("matchInfo", {}) if isinstance(match_data, dict) else {}
+    raw_timestamp = match_info.get("lastUpdate") if isinstance(match_info, dict) else None
+    if not isinstance(raw_timestamp, str) or not raw_timestamp.strip():
+        return {
+            "status": "UNKNOWN",
+            "last_update": None,
+            "age_seconds": None,
+            "max_age_seconds": MAX_QUOTE_AGE_SECONDS,
+            "reason": "SStats did not provide matchInfo.lastUpdate.",
+        }
+    try:
+        parsed = datetime.fromisoformat(raw_timestamp.replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            return {
+                "status": "UNKNOWN",
+                "last_update": raw_timestamp,
+                "age_seconds": None,
+                "max_age_seconds": MAX_QUOTE_AGE_SECONDS,
+                "reason": "SStats lastUpdate has no timezone.",
+            }
+        current = now or datetime.now(timezone.utc)
+        age = int((current.astimezone(timezone.utc) - parsed.astimezone(timezone.utc)).total_seconds())
+    except (TypeError, ValueError, OverflowError):
+        return {
+            "status": "UNKNOWN",
+            "last_update": raw_timestamp,
+            "age_seconds": None,
+            "max_age_seconds": MAX_QUOTE_AGE_SECONDS,
+            "reason": "SStats lastUpdate could not be parsed.",
+        }
+    if age < 0:
+        status = "UNKNOWN"
+        reason = "SStats lastUpdate is in the future; timestamp sanity check failed."
+    elif age > MAX_QUOTE_AGE_SECONDS:
+        status = "STALE"
+        reason = "Quote update is older than the 15-minute freshness threshold."
+    else:
+        status = "FRESH"
+        reason = None
+    return {
+        "status": status,
+        "last_update": parsed.isoformat(),
+        "age_seconds": max(age, 0),
+        "max_age_seconds": MAX_QUOTE_AGE_SECONDS,
+        "reason": reason,
+    }
+
+
+def _market_completeness(
+    descriptors: dict[str, dict[str, Any]],
+    outcomes: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Report exact current quote coverage for FullTime 1X2 and totals markets."""
+    quoted_ids = {row["outcome_id"] for row in outcomes}
+    one_x_two = {
+        outcome_id: descriptor
+        for outcome_id, descriptor in descriptors.items()
+        if str(descriptor.get("market", "")).casefold() == "1x2"
+        and str(descriptor.get("period", "")).casefold() == "fulltime"
+    }
+    one_x_two_ids = set(one_x_two)
+    one_x_two_quoted = one_x_two_ids & quoted_ids
+
+    total_groups: dict[str, dict[str, Any]] = {}
+    for outcome_id, descriptor in descriptors.items():
+        if str(descriptor.get("market", "")).casefold() not in {"total", "totals"}:
+            continue
+        if str(descriptor.get("period", "")).casefold() != "fulltime":
+            continue
+        side = str(descriptor.get("name", "")).casefold()
+        if side not in {"over", "under"} or descriptor.get("parameter") is None:
+            continue
+        line = str(descriptor["parameter"])
+        group = total_groups.setdefault(line, {"line": descriptor["parameter"], "required_ids": set(), "quoted_sides": set()})
+        group["required_ids"].add(outcome_id)
+        if outcome_id in quoted_ids:
+            group["quoted_sides"].add(side)
+
+    totals = []
+    for line, group in sorted(total_groups.items(), key=lambda item: float(item[0])):
+        required = group["required_ids"]
+        quoted = required & quoted_ids
+        if not quoted:
+            continue
+        totals.append({
+            "line": group["line"],
+            "complete": bool(required) and required <= quoted_ids,
+            "quoted_sides": sorted(group["quoted_sides"]),
+            "missing_outcome_ids": sorted(required - quoted_ids, key=lambda x: int(x) if x.isdigit() else x),
+        })
+
+    return {
+        "one_x_two_full_time": {
+            "complete": bool(one_x_two_ids) and one_x_two_ids <= quoted_ids,
+            "quoted_count": len(one_x_two_quoted),
+            "required_count": len(one_x_two_ids),
+            "missing_outcome_ids": sorted(one_x_two_ids - quoted_ids, key=lambda x: int(x) if x.isdigit() else x),
+        },
+        "totals_full_time": totals,
+    }
+
+
+
 @mcp.tool()
 async def get_pari_match_market_map(event_id: int) -> dict[str, Any]:
     """Fetch a Pari feed event and attach dictionary descriptions to its outcome IDs.
@@ -321,6 +427,8 @@ async def get_pari_match_market_map(event_id: int) -> dict[str, Any]:
     outcomes = _extract_pari_outcomes(match_data)
     for outcome in outcomes:
         outcome["market_descriptor"] = descriptors.get(outcome["outcome_id"])
+    freshness = _quote_freshness(match_data)
+    completeness = _market_completeness(descriptors, outcomes)
 
     return _response(
         success=True,
@@ -343,7 +451,12 @@ async def get_pari_match_market_map(event_id: int) -> dict[str, Any]:
                     outcome["market_descriptor"] is not None for outcome in outcomes
                 ) else "PARTIAL_OR_UNVERIFIED"
             ),
+            "quote_freshness": freshness,
+            "market_completeness": completeness,
             "limitations": [
+                "Current quotes are not recommendation-eligible unless quote_freshness.status is FRESH.",
+                "Incomplete markets must not be used for no-vig calculations.",
+
                 "Third-party SStats.net Pari.ru feed; not an official PARI API.",
                 "Market labels and periods are not inferred.",
                 "No-vig probabilities and EV are not calculated.",
