@@ -22,6 +22,7 @@ TO_DATE = "2026-06-30"
 
 def _summary(report: dict[str, Any]) -> dict[str, Any]:
     return {
+        "success": report.get("success"),
         "status": report.get("status"),
         "fixtures_received": report.get("fixtures_received"),
         "fixtures_evaluated": report.get("fixtures_evaluated"),
@@ -52,7 +53,7 @@ async def main() -> None:
     league_summaries: dict[str, Any] = {}
     failures = []
     for league_id, result in zip(league_ids, results):
-        league_name = result.get("source") and str(league_id) or str(league_id)
+        league_name = str(league_id)
         if not result.get("success"):
             failures.append({"league_id": league_id, "error": result.get("error")})
             league_summaries[str(league_id)] = {
