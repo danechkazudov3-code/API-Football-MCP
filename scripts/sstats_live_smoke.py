@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+from datetime import datetime, timezone
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -45,16 +46,26 @@ def get_json(path, params=None):
     request = urllib.request.Request(
         url, headers={"Accept": "application/json", "User-Agent": "MyAnalytics-SStats-Smoke/1.0"}
     )
-    try:
-        with urllib.request.urlopen(request, timeout=20) as response:
-            status = response.status
-            payload = json.loads(response.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        raise RuntimeError(f"{path}: HTTP {exc.code}") from None
-    except (urllib.error.URLError, TimeoutError):
-        raise RuntimeError(f"{path}: connection failed or timed out") from None
-    except (UnicodeDecodeError, json.JSONDecodeError):
-        raise RuntimeError(f"{path}: response was not valid UTF-8 JSON") from None
+    payload = None
+    status = None
+    last_error = "connection failed or timed out"
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(request, timeout=25) as response:
+                status = response.status
+                payload = json.loads(response.read().decode("utf-8"))
+                break
+        except urllib.error.HTTPError as exc:
+            last_error = f"HTTP {exc.code}"
+            if exc.code not in {408, 425, 429, 500, 502, 503, 504} or attempt == 2:
+                raise RuntimeError(f"{path}: {last_error}") from None
+        except (urllib.error.URLError, TimeoutError):
+            last_error = "connection failed or timed out"
+            if attempt == 2:
+                raise RuntimeError(f"{path}: {last_error}") from None
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            raise RuntimeError(f"{path}: response was not valid UTF-8 JSON") from None
+        time.sleep(2 ** attempt)
     if status != 200:
         raise RuntimeError(f"{path}: unexpected HTTP {status}")
     if isinstance(payload, dict) and str(payload.get("status", "")).casefold() not in {"ok", "success", ""}:
@@ -115,11 +126,54 @@ def main():
                 "sample_events": redact(upcoming[:2] or events[:2]),
             }, ensure_ascii=False))
             if upcoming:
-                match_info = (upcoming[0].get("matchInfo") or {})
+                def kickoff_key(event):
+                    raw = ((event.get("matchInfo") or {}).get("startDate") or "")
+                    try:
+                        return datetime.fromisoformat(raw.replace("Z", "+00:00")).astimezone(timezone.utc)
+                    except (TypeError, ValueError):
+                        return datetime.max.replace(tzinfo=timezone.utc)
+
+                upcoming.sort(key=kickoff_key)
+                selected = upcoming[0]
+                match_info = selected.get("matchInfo") or {}
                 event_id = match_info.get("eventId")
                 if event_id:
-                    get_json(f"/pari/match/{event_id}")
-                    get_json(f"/pari/odds/history/{event_id}")
+                    detail = get_json(f"/pari/match/{event_id}")
+                    history = get_json(f"/pari/odds/history/{event_id}")
+                    history_rows = history.get("data", []) if isinstance(history, dict) else []
+                    history_rows = sorted(
+                        history_rows,
+                        key=lambda row: row.get("createdAt") or "",
+                        reverse=True,
+                    )
+                    latest = history_rows[0] if history_rows else None
+                    target_ids = {"8250", "8253", "8256", "217", "292"}
+                    latest_by_outcome = {}
+                    for history_row in history_rows:
+                        created_at = history_row.get("createdAt")
+                        for quote in history_row.get("odds", []) or []:
+                            outcome_id = str(quote.get("id"))
+                            if outcome_id in target_ids and outcome_id not in latest_by_outcome:
+                                latest_by_outcome[outcome_id] = {
+                                    "created_at": created_at,
+                                    "value": quote.get("value"),
+                                    "is_suspended": history_row.get("isSuspended"),
+                                    "is_live": history_row.get("isLive"),
+                                    "is_blocked": quote.get("isBlocked"),
+                                }
+                    print(json.dumps({
+                        "nearest_upcoming_event": {
+                            "event_id": event_id,
+                            "kickoff": match_info.get("startDate"),
+                            "home": (match_info.get("homeTeam") or {}).get("name"),
+                            "away": (match_info.get("awayTeam") or {}).get("name"),
+                            "match_last_update": match_info.get("lastUpdate"),
+                            "detail_current_odds": (detail.get("data") or {}).get("currentOdds", []),
+                            "latest_history_snapshot": latest,
+                            "history_snapshot_count": len(history_rows),
+                            "latest_market_outcome_updates": latest_by_outcome,
+                        },
+                    }, ensure_ascii=False))
                 break
 
     if not found_matches:
