@@ -21,7 +21,8 @@ mcp = FastMCP(
         "For an in-progress fixture, use predict_live_match_bet; the live model is separate from pre-match. "
         "For historical probability-quality evaluation, use backtest_league. "
         "All betting probabilities are experimental and unvalidated: never describe a pick as a proven "
-        "profitable bet or imply VALUE_BET is enabled. Explain missing odds/data and uncertainty."
+        "profitable bet or imply VALUE_BET is enabled. Explain missing odds/data and uncertainty. "
+        "Optional PitchAPI shot-level xG tools require PITCHAPI_API_KEY; missing xG is never replaced with goals or zeros."
     ),
     host="0.0.0.0",
     port=8111,
