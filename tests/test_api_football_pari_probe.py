@@ -85,3 +85,28 @@ def test_probe_does_not_infer_pari_from_other_bookmakers(monkeypatch, capsys):
     result = json.loads(capsys.readouterr().out)
     assert result["status"] == "PARI_NOT_LISTED_BY_API_FOOTBALL"
     assert result["pari_odds"] == []
+
+
+def test_probe_redacts_api_key_from_provider_error(monkeypatch):
+    import pytest
+
+    monkeypatch.setattr(probe, "API_KEY", "never-print-this-key")
+
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return None
+
+        def read(self):
+            return json.dumps({
+                "errors": {"token": "Invalid key never-print-this-key"},
+                "response": [],
+            }).encode("utf-8")
+
+    monkeypatch.setattr(probe.urllib.request, "urlopen", lambda *_args, **_kwargs: Response())
+    with pytest.raises(RuntimeError) as error:
+        probe.get_json("/odds/bookmakers")
+    assert "never-print-this-key" not in str(error.value)
+    assert "[REDACTED]" in str(error.value)
