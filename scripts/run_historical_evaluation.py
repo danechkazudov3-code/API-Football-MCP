@@ -125,7 +125,7 @@ def _fit_market_blend_weight(
         "training_matches": len(usable),
         "training_log_loss": best_loss,
         "fit_metric": "multiclass_log_loss",
-        "fit_scope": "2023/24–2024/25 only; no 2025/26 outcomes used for fitting",
+        "fit_scope": "2023/24–2023/24–2024/25 only; no 2025/26 outcomes used for fitting",
     }
 
 
@@ -474,7 +474,7 @@ async def main() -> None:
             "training_sample_size": len(training),
             "temperature_1x2": temperature_1x2,
             "temperature_over_2_5": temperature_over25,
-            "fit_scope": "2024/25 only; no 2025/26 outcomes used for fitting",
+            "fit_scope": "2023/24–2024/25 only; no 2025/26 outcomes used for fitting",
         },
         "training_metrics_raw": _evaluate_predictions(training),
         "holdout_metrics_raw": _evaluate_predictions(holdout),
@@ -494,7 +494,7 @@ async def main() -> None:
         ],
         "dixon_coles_fit": {
             **dixon_coles_fit,
-            "fit_scope": "2024/25 only; no 2025/26 outcomes used for fitting",
+            "fit_scope": "2023/24–2024/25 only; no 2025/26 outcomes used for fitting",
             "calibration_temperature_1x2": dixon_coles_temperature_1x2,
             "calibration_temperature_over_2_5": dixon_coles_temperature_over25,
         },
