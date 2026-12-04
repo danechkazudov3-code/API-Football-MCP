@@ -1,4 +1,4 @@
-"""Unit tests for the read-only SStats Pari feed tools."""
+""""Unit tests for the read-only SStats Pari feed tools."""
 
 from unittest.mock import AsyncMock
 
@@ -115,3 +115,44 @@ async def test_pari_request_sanitizes_http_and_json_errors(monkeypatch):
     result = await pari._get("/pari/countries")
     assert result["success"] is False
     assert "rate limit" in result["error"].lower()
+
+
+@pytest.mark.asyncio
+async def test_pari_payload_redacts_echoed_credentials_and_error_messages(monkeypatch):
+    api_key = "secret-test-token"
+
+    class FakeResponse:
+        status_code = 200
+
+        def json(self):
+            return {
+                "status": "error",
+                "message": f"Invalid key {api_key}",
+                "requestQuery": {"apikey": api_key},
+                "data": {"apiKey": api_key, "safe": "visible"},
+            }
+
+    class FakeClient:
+        def __init__(self, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return None
+
+        async def get(self, path, params):
+            return FakeResponse()
+
+    monkeypatch.setenv("SSTATS_API_KEY", api_key)
+    monkeypatch.setattr(pari.httpx, "AsyncClient", FakeClient)
+
+    result = await pari._get("/pari/countries")
+    rendered = repr(result)
+    assert result["success"] is False
+    assert api_key not in rendered
+    assert result["data"]["requestQuery"]["apikey"] == "[REDACTED]"
+    assert result["data"]["data"]["apiKey"] == "[REDACTED]"
+    assert api_key not in result["error"]
+    assert result["data"]["data"]["safe"] == "visible"
