@@ -101,8 +101,6 @@ def test_pitchapi_provider_builds_xg_form_from_shot_level_data(monkeypatch):
             }
         if path == "/leagues/l_eng":
             return {"success": True, "data": {"id": "l_eng", "name": "Premier League", "season": "2026/2027"}}
-        if path == "/leagues/l_eng":
-            return {"success": True, "data": {"id": "l_eng", "name": "Premier League", "season": "2026/2027"}}
         if path == "/leagues/l_eng/matches":
             assert params == {"season": "2026/2027", "status": "played"}
             return {"success": True, "data": {"matches": matches}}
@@ -142,6 +140,8 @@ def test_missing_shot_data_is_not_replaced_with_zero(monkeypatch):
                 "id": "l_eng", "name": "Premier League", "country_code": "ENG",
                 "seasons": ["2025/2026", "2026/2027"],
             }]}}
+        if path == "/leagues/l_eng":
+            return {"success": True, "data": {"id": "l_eng", "name": "Premier League", "season": "2026/2027"}}
         if path == "/leagues/l_eng/matches":
             return {"success": True, "data": {"matches": matches}}
         if path.endswith("/shots"):
