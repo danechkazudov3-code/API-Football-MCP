@@ -1,13 +1,14 @@
-"""Run a reproducible, non-commercial 2025/26 walk-forward evaluation.
+"""Run a two-season, chronological calibration/holdout evaluation.
 
-Downloads public Football-Data.co.uk historical CSVs, evaluates only completed
-fixtures in chronological order, and writes a compact JSON report. Historical
-prices are from Football-Data.co.uk and are not represented as PARI odds.
+2024/25 is used only to fit one-parameter temperature scalers. 2025/26 is a
+strictly later holdout. Public Football-Data.co.uk odds are historical market
+references, not PARI prices. The report evaluates probabilities, not ROI.
 """
 from __future__ import annotations
 
 import asyncio
 import json
+import math
 import sys
 from pathlib import Path
 from typing import Any
@@ -16,123 +17,343 @@ ROOT_DIR = Path(__file__).resolve().parents[1]
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-from tools.backtesting import run_walk_forward_backtest
+from tools.backtesting import _calibration_bins, run_walk_forward_backtest
 from tools.football_data_provider import DIVISIONS, fetch_football_data_fixtures
 
 
-SEASON = 2025
-FROM_DATE = "2025-08-01"
-TO_DATE = "2026-06-30"
+SEASONS = {
+    2024: ("2024-08-01", "2025-06-30"),
+    2025: ("2025-08-01", "2026-06-30"),
+}
+OUTCOME_KEYS = ("home_win", "draw", "away_win")
 
 
-def _summary(report: dict[str, Any]) -> dict[str, Any]:
-    predictions = report.get("predictions") or []
-    extreme_over25_misses = sorted(
-        (
-            row for row in predictions
-            if row.get("actual_over_2_5")
-            and (row.get("probabilities") or {}).get("over_2_5", 1.0) < 0.15
-        ),
-        key=lambda row: (row.get("probabilities") or {}).get("over_2_5", 1.0),
-    )[:10]
-    return {
-        "success": report.get("success"),
-        "status": report.get("status"),
-        "fixtures_received": report.get("fixtures_received"),
-        "fixtures_evaluated": report.get("fixtures_evaluated"),
-        "metrics": report.get("metrics"),
-        "calibration": report.get("calibration"),
-        "extreme_over25_underestimates": [
-            {
-                "date": row.get("date"),
-                "league_id": row.get("league_id"),
-                "home_team": row.get("home_team"),
-                "away_team": row.get("away_team"),
-                "actual_score": row.get("actual_score"),
-                "predicted_over_2_5": (row.get("probabilities") or {}).get("over_2_5"),
-                "lambda_home": (row.get("goal_rates") or {}).get("lambda_home"),
-                "lambda_away": (row.get("goal_rates") or {}).get("lambda_away"),
-                "season_rates_available": row.get("season_rates_available"),
-                "model_method": row.get("model_method"),
-            }
-            for row in extreme_over25_misses
-        ],
-        "odds_coverage": report.get("odds_coverage"),
-        "odds_coverage_total": report.get("odds_coverage_total"),
-        "odds_coverage_rate": report.get("odds_coverage_rate"),
-        "market_comparison": report.get("market_comparison"),
-        "profitability_evaluated": report.get("profitability_evaluated"),
-        "warning": report.get("warning"),
+def _safe_probability(value: float) -> float:
+    return min(1.0 - 1e-9, max(1e-9, float(value)))
+
+
+def _temperature_scale_1x2(
+    probabilities: dict[str, float],
+    temperature: float,
+) -> dict[str, float]:
+    if not math.isfinite(temperature) or temperature <= 0:
+        raise ValueError("temperature must be finite and positive.")
+    logits = {
+        key: math.log(_safe_probability(probabilities[key])) / temperature
+        for key in OUTCOME_KEYS
     }
+    maximum = max(logits.values())
+    weights = {key: math.exp(value - maximum) for key, value in logits.items()}
+    total = sum(weights.values())
+    return {key: weights[key] / total for key in OUTCOME_KEYS}
+
+
+def _temperature_scale_binary(probability: float, temperature: float) -> float:
+    if not math.isfinite(temperature) or temperature <= 0:
+        raise ValueError("temperature must be finite and positive.")
+    p = _safe_probability(probability)
+    logit = math.log(p / (1.0 - p)) / temperature
+    if logit >= 0:
+        return 1.0 / (1.0 + math.exp(-logit))
+    exp_value = math.exp(logit)
+    return exp_value / (1.0 + exp_value)
+
+
+def _fit_temperature_1x2(predictions: list[dict[str, Any]]) -> float:
+    if not predictions:
+        raise ValueError("At least one training prediction is required.")
+    best_temperature, best_loss = 1.0, math.inf
+    for step in range(50, 251):
+        temperature = step / 100.0
+        loss = 0.0
+        for row in predictions:
+            scaled = _temperature_scale_1x2(row["probabilities"], temperature)
+            loss -= math.log(_safe_probability(scaled[row["actual_result"]]))
+        loss /= len(predictions)
+        if loss < best_loss:
+            best_temperature, best_loss = temperature, loss
+    return best_temperature
+
+
+def _fit_temperature_over25(predictions: list[dict[str, Any]]) -> float:
+    if not predictions:
+        raise ValueError("At least one training prediction is required.")
+    best_temperature, best_loss = 1.0, math.inf
+    for step in range(50, 251):
+        temperature = step / 100.0
+        loss = 0.0
+        for row in predictions:
+            probability = _temperature_scale_binary(
+                row["probabilities"]["over_2_5"], temperature
+            )
+            target = bool(row["actual_over_2_5"])
+            loss -= math.log(_safe_probability(probability if target else 1.0 - probability))
+        loss /= len(predictions)
+        if loss < best_loss:
+            best_temperature, best_loss = temperature, loss
+    return best_temperature
+
+
+def _evaluate_predictions(
+    predictions: list[dict[str, Any]],
+    *,
+    temperature_1x2: float | None = None,
+    temperature_over25: float | None = None,
+) -> dict[str, Any]:
+    if not predictions:
+        return {"sample_size": 0, "metrics": None, "calibration": None, "market_comparison": None}
+
+    evaluated = []
+    brier_1x2 = []
+    log_loss_1x2 = []
+    correct = 0
+    brier_over25 = []
+    for row in predictions:
+        raw = row["probabilities"]
+        probs = (
+            _temperature_scale_1x2(raw, temperature_1x2)
+            if temperature_1x2 is not None else {key: raw[key] for key in OUTCOME_KEYS}
+        )
+        p_over25 = (
+            _temperature_scale_binary(raw["over_2_5"], temperature_over25)
+            if temperature_over25 is not None else raw["over_2_5"]
+        )
+        actual = row["actual_result"]
+        brier_1x2.append(sum(
+            (probs[key] - (1.0 if key == actual else 0.0)) ** 2
+            for key in OUTCOME_KEYS
+        ))
+        log_loss_1x2.append(-math.log(_safe_probability(probs[actual])))
+        correct += max(OUTCOME_KEYS, key=lambda key: probs[key]) == actual
+        actual_over25 = bool(row["actual_over_2_5"])
+        brier_over25.append((p_over25 - float(actual_over25)) ** 2)
+        evaluated.append({
+            "probabilities": probs,
+            "over_2_5": p_over25,
+            "actual_result": actual,
+            "actual_over_2_5": actual_over25,
+            "market_probabilities": row.get("market_probabilities"),
+        })
+
+    classwise = {
+        key: _calibration_bins(
+            [row["probabilities"][key] for row in evaluated],
+            [int(row["actual_result"] == key) for row in evaluated],
+        )
+        for key in OUTCOME_KEYS
+    }
+    classwise_ece = [
+        item["expected_calibration_error"]
+        for item in classwise.values()
+        if item["expected_calibration_error"] is not None
+    ]
+    over25_calibration = _calibration_bins(
+        [row["over_2_5"] for row in evaluated],
+        [int(row["actual_over_2_5"]) for row in evaluated],
+    )
+
+    market_rows = [row for row in evaluated if row["market_probabilities"]]
+    market_comparison = None
+    if market_rows:
+        model_ll = market_ll = model_brier = market_brier = 0.0
+        for row in market_rows:
+            model_probs = row["probabilities"]
+            market_probs = row["market_probabilities"]
+            actual = row["actual_result"]
+            market_key = {"home_win": "home", "draw": "draw", "away_win": "away"}[actual]
+            model_ll -= math.log(_safe_probability(model_probs[actual]))
+            market_ll -= math.log(_safe_probability(market_probs[market_key]))
+            model_brier += sum(
+                (model_probs[key] - (1.0 if key == actual else 0.0)) ** 2
+                for key in OUTCOME_KEYS
+            )
+            market_brier += sum(
+                (market_probs[key] - (1.0 if key == market_key else 0.0)) ** 2
+                for key, market_key in (
+                    ("home", "home_win"), ("draw", "draw"), ("away", "away_win")
+                )
+            )
+        count = len(market_rows)
+        model_ll /= count
+        market_ll /= count
+        model_brier /= count
+        market_brier /= count
+        market_comparison = {
+            "matches_compared": count,
+            "model_log_loss": model_ll,
+            "market_no_vig_log_loss": market_ll,
+            "model_minus_market_log_loss": model_ll - market_ll,
+            "model_brier": model_brier,
+            "market_no_vig_brier": market_brier,
+            "model_minus_market_brier": model_brier - market_brier,
+            "odds_source_counts": _counts(
+                row.get("historical_odds_source") for row in predictions if row.get("market_probabilities")
+            ),
+            "odds_timing_counts": _counts(
+                row.get("historical_odds_timing") for row in predictions if row.get("market_probabilities")
+            ),
+        }
+
+    count = len(evaluated)
+    return {
+        "sample_size": count,
+        "metrics": {
+            "1x2_brier_score": sum(brier_1x2) / count,
+            "1x2_log_loss": sum(log_loss_1x2) / count,
+            "1x2_accuracy": correct / count,
+            "over_2_5_brier_score": sum(brier_over25) / count,
+        },
+        "calibration": {
+            "1x2_one_vs_rest": classwise,
+            "1x2_macro_expected_calibration_error": (
+                sum(classwise_ece) / len(classwise_ece) if classwise_ece else None
+            ),
+            "over_2_5": over25_calibration,
+            "warning": "Descriptive diagnostics only; not a validation or profitability claim.",
+        },
+        "market_comparison": market_comparison,
+        "odds_coverage": len(market_rows),
+        "odds_coverage_rate": len(market_rows) / count,
+    }
+
+
+def _counts(values: Any) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for value in values:
+        key = str(value or "unknown")
+        counts[key] = counts.get(key, 0) + 1
+    return counts
+
+
+def _assign_stable_team_ids(fixtures: list[dict[str, Any]]) -> None:
+    """Unify team IDs across seasons using league + normalized team name."""
+    identifiers: dict[tuple[str, str], int] = {}
+    for fixture in fixtures:
+        league_id = str((fixture.get("league") or {}).get("id", "unknown"))
+        teams = fixture.get("teams") or {}
+        for side in ("home", "away"):
+            team = teams.get(side) or {}
+            name = " ".join(str(team.get("name") or "").casefold().split())
+            if not name:
+                continue
+            key = (league_id, name)
+            if key not in identifiers:
+                identifiers[key] = len(identifiers) + 1
+            team["id"] = identifiers[key]
 
 
 async def main() -> None:
     league_ids = sorted(DIVISIONS)
+    requests = [
+        (league_id, season, dates)
+        for season, dates in SEASONS.items()
+        for league_id in league_ids
+    ]
     results = await asyncio.gather(*(
         fetch_football_data_fixtures(
             league_id=league_id,
-            season=SEASON,
-            from_date=FROM_DATE,
-            to_date=TO_DATE,
+            season=season,
+            from_date=dates[0],
+            to_date=dates[1],
         )
-        for league_id in league_ids
+        for league_id, season, dates in requests
     ))
 
-    all_fixtures = []
-    league_summaries: dict[str, Any] = {}
+    all_fixtures: list[dict[str, Any]] = []
+    dataset_summaries: dict[str, Any] = {}
     failures = []
-    for league_id, result in zip(league_ids, results):
-        league_name = str(league_id)
-        if not result.get("success"):
-            failures.append({"league_id": league_id, "error": result.get("error")})
-            league_summaries[str(league_id)] = {
-                "success": False,
-                "error": result.get("error"),
+    for (league_id, season, _dates), result in zip(requests, results):
+        key = f"{league_id}:{season}"
+        if not result.get("success") or not result.get("data"):
+            failures.append({
+                "league_id": league_id,
+                "season": season,
+                "error": result.get("error") or "No finished fixtures returned.",
                 "url": result.get("url"),
-            }
+            })
+            dataset_summaries[key] = {"success": False, "error": failures[-1]["error"]}
             continue
-        fixtures = result.get("data") or []
+        fixtures = result["data"]
         all_fixtures.extend(fixtures)
-        league_report = run_walk_forward_backtest(fixtures)
-        league_summaries[str(league_id)] = {
+        dataset_summaries[key] = {
             "success": True,
-            "league": (fixtures[0].get("league") or {}).get("name") if fixtures else league_name,
-            "csv_rows": result.get("csv_rows"),
-            "fixtures_count": len(fixtures),
+            "league": (fixtures[0].get("league") or {}).get("name"),
+            "fixtures": len(fixtures),
             "historical_odds_available": result.get("odds_available", 0),
-            "report": _summary(league_report),
             "source": result.get("source"),
             "url": result.get("url"),
         }
 
+    _assign_stable_team_ids(all_fixtures)
     overall = run_walk_forward_backtest(all_fixtures) if all_fixtures else {
-        "success": False,
-        "status": "NO_DATA",
-        "fixtures_received": 0,
-        "fixtures_evaluated": 0,
-        "profitability_evaluated": False,
+        "success": False, "status": "NO_DATA", "fixtures_evaluated": 0,
     }
+    predictions = overall.get("predictions") or []
+    training = [
+        row for row in predictions
+        if "2024-08-01" <= str(row.get("date", ""))[:10] <= "2025-06-30"
+    ]
+    holdout = [
+        row for row in predictions
+        if "2025-08-01" <= str(row.get("date", ""))[:10] <= "2026-06-30"
+    ]
+    if not training or not holdout:
+        raise SystemExit("Training or holdout sample is empty; refusing to fit calibration.")
+
+    temperature_1x2 = _fit_temperature_1x2(training)
+    temperature_over25 = _fit_temperature_over25(training)
     output = {
-        "evaluation": "chronological_walk_forward",
-        "season_start_year": SEASON,
-        "date_range": {"from": FROM_DATE, "to": TO_DATE},
+        "evaluation": "two_season_chronological_calibration_holdout",
+        "training_season": "2024/25",
+        "holdout_season": "2025/26",
         "data_provider": "Football-Data.co.uk",
         "model": {
             "family": "Poisson",
             "variant": "opponent_adjusted_time_weighted_poisson_v3",
             "validation_status": "experimental_unvalidated",
         },
-        "odds_policy": (
-            "Historical same-source 1X2 prices only; source and timing are preserved. "
-            "These are not PARI prices and are not used to claim betting profitability."
+        "team_identity": "Stable IDs remapped by league and normalized team name across seasons.",
+        "calibration_training": {
+            "method": "one-parameter temperature scaling fitted by training log loss",
+            "training_sample_size": len(training),
+            "temperature_1x2": temperature_1x2,
+            "temperature_over_2_5": temperature_over25,
+            "fit_scope": "2024/25 only; no 2025/26 outcomes used for fitting",
+        },
+        "training_metrics_raw": _evaluate_predictions(training),
+        "holdout_metrics_raw": _evaluate_predictions(holdout),
+        "holdout_metrics_calibrated": _evaluate_predictions(
+            holdout,
+            temperature_1x2=temperature_1x2,
+            temperature_over25=temperature_over25,
         ),
-        "league_summaries": league_summaries,
-        "overall": _summary(overall),
+        "holdout_by_league": {
+            str(league_id): {
+                "raw": _evaluate_predictions([
+                    row for row in holdout if str(row.get("league_id")) == str(league_id)
+                ]),
+                "calibrated": _evaluate_predictions(
+                    [row for row in holdout if str(row.get("league_id")) == str(league_id)],
+                    temperature_1x2=temperature_1x2,
+                    temperature_over25=temperature_over25,
+                ),
+            }
+            for league_id in league_ids
+        },
+        "fixtures_received": len(all_fixtures),
+        "predictions_generated": len(predictions),
+        "training_sample_size": len(training),
+        "holdout_sample_size": len(holdout),
+        "data_sets": dataset_summaries,
         "download_failures": failures,
+        "odds_policy": (
+            "Historical same-source Football-Data.co.uk closing prices are used only "
+            "as no-vig market references. They are not PARI prices."
+        ),
         "profitability_evaluated": False,
         "interpretation": (
-            "Probability-quality diagnostics only. No ROI, CLV, staking result, "
-            "or VALUE_BET validation is claimed."
+            "Calibration is fitted on 2024/25 and assessed on the later 2025/26 holdout. "
+            "No ROI, CLV, staking result, or VALUE_BET validation is claimed."
         ),
     }
     Path("historical_backtest_report.json").write_text(
@@ -140,10 +361,10 @@ async def main() -> None:
         encoding="utf-8",
     )
     print(json.dumps(output, ensure_ascii=False, indent=2, default=str))
-    if not all_fixtures or not overall.get("fixtures_evaluated"):
+    if failures:
+        raise SystemExit(f"Historical evaluation incomplete: {len(failures)} data sets failed.")
+    if not overall.get("fixtures_evaluated"):
         raise SystemExit("No usable historical sample was produced.")
-    if len(failures) == len(league_ids):
-        raise SystemExit("All historical data downloads failed.")
 
 
 if __name__ == "__main__":
