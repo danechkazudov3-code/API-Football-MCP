@@ -126,10 +126,10 @@ async def _get_json(
 
 
 def _previous_season(season: str) -> str | None:
-    league_season = re.fullmatch(r"(\\d{4})/(\\d{4})", str(season))
+    league_season = re.fullmatch(r"(\d{4})/(\d{4})", str(season))
     if league_season:
         return f"{int(league_season.group(1)) - 1}/{int(league_season.group(2)) - 1}"
-    calendar_season = re.fullmatch(r"(\\d{4})", str(season))
+    calendar_season = re.fullmatch(r"(\d{4})", str(season))
     if calendar_season:
         return str(int(calendar_season.group(1)) - 1)
     return None
