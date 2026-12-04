@@ -150,6 +150,17 @@ async def predict_match_bet(fixture_id: int) -> dict[str, Any]:
         }
 
     forecast = analysis.get("forecast") or {}
+
+    # Fetch and expose current prices independently of model-data sufficiency.
+    # This lets the user inspect real quotes even when the model cannot forecast.
+    prices_response = await api_request("/odds", {"fixture": fixture_id})
+    # PARI is preferred; other returned quotes are explicit fallbacks, never silently substituted.
+    best_prices = extract_best_prices(prices_response)
+    available_odds = [
+        {"selection_key": key, **quote}
+        for key, quote in sorted(best_prices.items())
+    ]
+
     if not forecast.get("available"):
         return {
             "success": True,
@@ -165,12 +176,14 @@ async def predict_match_bet(fixture_id: int) -> dict[str, Any]:
             },
             "primary_pick": None,
             "candidates": [],
+            "odds_source": "API-Football; PARI preferred; non-PARI quotes explicitly marked as fallbacks",
+            "odds_available": bool(best_prices),
+            "odds_retrieved_at": prices_response.get("retrieved_at"),
+            "available_odds": available_odds,
+            "odds_error": prices_response.get("error") if not prices_response.get("success") else None,
             "reason": forecast.get("reason", "Not enough recent-form data."),
         }
 
-    prices_response = await api_request("/odds", {"fixture": fixture_id})
-    # PARI is preferred; other returned quotes are explicit fallbacks, never silently substituted.
-    best_prices = extract_best_prices(prices_response)
     candidates = []
 
     for item in forecast.get("candidates") or []:
@@ -216,6 +229,7 @@ async def predict_match_bet(fixture_id: int) -> dict[str, Any]:
         "primary_pick": primary,
         "most_likely_outcome": most_likely,
         "candidates": candidates,
+        "available_odds": available_odds,
         "odds_source": "API-Football; PARI preferred; non-PARI quotes explicitly marked as fallbacks",
         "odds_available": bool(best_prices),
         "odds_retrieved_at": prices_response.get("retrieved_at"),
