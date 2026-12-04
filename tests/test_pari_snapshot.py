@@ -147,6 +147,8 @@ def test_snapshot_tool_filters_team_names_and_preserves_stale_or_quality_flags(m
     assert result["success"] is True
     assert result["data"]["returned_matches"] == 1
     match = result["data"]["matches"][0]
+    assert match["quote_freshness"] == "FRESH"
+    assert match["quote_age_seconds"] is not None
     assert match["markets"]["1x2"]["history_consistent"] is True
     assert match["markets"]["total_2_5"]["status"] == "VALUE_MISMATCH"
 
