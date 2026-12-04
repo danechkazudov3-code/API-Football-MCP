@@ -329,3 +329,64 @@ async def test_live_sstats_schema_maps_current_odds_ids_to_nested_market_outcome
     assert by_id["999999"]["market_descriptor"] is None
     assert "999999" in result["data"]["unmatched_outcome_ids"]
     assert "998" not in by_id
+
+
+def test_pari_quote_freshness_marks_old_or_missing_updates_unusable():
+    from datetime import datetime, timezone
+
+    now = datetime(2026, 12, 4, 12, 0, tzinfo=timezone.utc)
+    fresh = pari._quote_freshness(
+        {"matchInfo": {"lastUpdate": "2026-12-04T11:55:00+00:00"}},
+        now=now,
+    )
+    stale = pari._quote_freshness(
+        {"matchInfo": {"lastUpdate": "2026-11-30T09:06:24+03:00"}},
+        now=now,
+    )
+    unknown = pari._quote_freshness({"matchInfo": {}}, now=now)
+
+    assert fresh["status"] == "FRESH"
+    assert fresh["age_seconds"] == 300
+    assert stale["status"] == "STALE"
+    assert stale["age_seconds"] > 900
+    assert unknown["status"] == "UNKNOWN"
+
+
+def test_pari_market_completeness_requires_all_outcomes_for_same_market():
+    descriptors = pari._outcome_descriptor_index({
+        "data": [
+            {
+                "id": 1,
+                "name": "1X2",
+                "outcomes": [
+                    {"id": 8250, "name": "1", "period": "FullTime", "parameter": None},
+                    {"id": 8253, "name": "2", "period": "FullTime", "parameter": None},
+                    {"id": 8256, "name": "X", "period": "FullTime", "parameter": None},
+                ],
+            },
+            {
+                "id": 3,
+                "name": "Total",
+                "outcomes": [
+                    {"id": 217, "name": "Over", "period": "FullTime", "parameter": 2.5},
+                    {"id": 292, "name": "Under", "period": "FullTime", "parameter": 2.5},
+                ],
+            },
+        ]
+    })
+    partial = pari._market_completeness(
+        descriptors,
+        [{"outcome_id": "8250"}, {"outcome_id": "8253"}, {"outcome_id": "292"}],
+    )
+    complete = pari._market_completeness(
+        descriptors,
+        [{"outcome_id": "8250"}, {"outcome_id": "8253"}, {"outcome_id": "8256"},
+         {"outcome_id": "217"}, {"outcome_id": "292"}],
+    )
+
+    assert partial["one_x_two_full_time"]["complete"] is False
+    assert partial["one_x_two_full_time"]["missing_outcome_ids"] == ["8256"]
+    assert partial["totals_full_time"][0]["complete"] is False
+    assert partial["totals_full_time"][0]["quoted_sides"] == ["under"]
+    assert complete["one_x_two_full_time"]["complete"] is True
+    assert complete["totals_full_time"][0]["complete"] is True

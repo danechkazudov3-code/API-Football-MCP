@@ -89,3 +89,20 @@ outcome must never be used to complete an incomplete current market.
 
 The live smoke workflow is read-only and does not create forecasts, journal
 records, Neon resources, or paid infrastructure.
+
+## Quote quality gates (added after live verification)
+
+The normalizer now returns:
+- `quote_freshness.status`: `FRESH`, `STALE`, or `UNKNOWN`, based on
+  `matchInfo.lastUpdate`;
+- `quote_freshness.age_seconds` and the 900-second (15-minute) threshold;
+- `market_completeness.one_x_two_full_time`, requiring all three exact
+  FullTime outcome IDs;
+- `market_completeness.totals_full_time`, requiring Over and Under at the
+  same exact line and period.
+
+A stale or unknown timestamp is not recommendation-eligible. An incomplete
+market is not eligible for no-vig calculations. The live sample's 2026-11-30
+update timestamp was stale relative to the 2026-12-04 verification date, and
+its current 1X2 quote list contained only two of three outcomes. This is a
+real observed limitation, not a missing value to fill from odds history.
