@@ -125,6 +125,16 @@ async def _get_json(
     return {"success": True, "status": "OK", "data": data, "cached": False}
 
 
+def _previous_season(season: str) -> str | None:
+    league_season = re.fullmatch(r"(\\d{4})/(\\d{4})", str(season))
+    if league_season:
+        return f"{int(league_season.group(1)) - 1}/{int(league_season.group(2)) - 1}"
+    calendar_season = re.fullmatch(r"(\\d{4})", str(season))
+    if calendar_season:
+        return str(int(calendar_season.group(1)) - 1)
+    return None
+
+
 def _league_rows(data: Any) -> list[dict[str, Any]]:
     if isinstance(data, list):
         return [row for row in data if isinstance(row, dict)]
@@ -340,22 +350,39 @@ async def _fetch_team_xg_form(
             "error": "PitchAPI did not provide the league's current season.",
         }
 
-    matches_result = await _get_json(
-        f"/leagues/{league['id']}/matches",
-        params={"season": selected_season, "status": "played"},
-        ttl_seconds=1800,
-    )
-    if not matches_result.get("success"):
-        return {
-            "success": False,
-            "status": matches_result.get("status"),
-            "provider": "PitchAPI",
-            "league": {"id": league.get("id"), "name": league.get("name"), "season": selected_season},
-            "error": matches_result.get("error"),
-        }
+    seasons_queried = [selected_season]
+    if season is None:
+        previous = _previous_season(selected_season)
+        if previous:
+            seasons_queried.append(previous)
+
+    all_matches: list[dict[str, Any]] = []
+    season_warnings = []
+    for season_label in seasons_queried:
+        matches_result = await _get_json(
+            f"/leagues/{league['id']}/matches",
+            params={"season": season_label},
+            ttl_seconds=1800,
+        )
+        if not matches_result.get("success"):
+            if season_label == selected_season:
+                return {
+                    "success": False,
+                    "status": matches_result.get("status"),
+                    "provider": "PitchAPI",
+                    "league": {"id": league.get("id"), "name": league.get("name"), "season": selected_season},
+                    "error": matches_result.get("error"),
+                }
+            season_warnings.append({
+                "season": season_label,
+                "status": matches_result.get("status"),
+                "error": matches_result.get("error"),
+            })
+            continue
+        all_matches.extend(_match_rows(matches_result["data"]))
 
     matches = [
-        row for row in _match_rows(matches_result["data"])
+        row for row in all_matches
         if row.get("score_home") is not None and row.get("score_away") is not None
     ]
     home_key = _normalize_name(home_team)
@@ -475,6 +502,8 @@ async def _fetch_team_xg_form(
             "season": selected_season,
         },
         "history_matches_requested": history_matches,
+        "seasons_queried": seasons_queried,
+        "season_warnings": season_warnings,
         "minimum_matches_required": required_matches,
         "teams": {"home": home_form, "away": away_form},
         "data_quality": {
