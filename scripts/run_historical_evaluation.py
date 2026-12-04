@@ -88,6 +88,11 @@ async def main() -> None:
         "season_start_year": SEASON,
         "date_range": {"from": FROM_DATE, "to": TO_DATE},
         "data_provider": "Football-Data.co.uk",
+        "model": {
+            "family": "Poisson",
+            "variant": "opponent_adjusted_time_weighted_poisson_v3",
+            "validation_status": "experimental_unvalidated",
+        },
         "odds_policy": (
             "Historical same-source 1X2 prices only; source and timing are preserved. "
             "These are not PARI prices and are not used to claim betting profitability."
