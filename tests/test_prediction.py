@@ -95,3 +95,52 @@ def test_positive_ev_with_non_positive_edge_is_no_bet():
     assert result["expected_value"] > 0
     assert result["edge"] < 0
     assert result["status"] == "NO_BET"
+
+
+
+def test_non_finite_odds_are_rejected():
+    import math
+
+    for odds in (math.nan, math.inf, -math.inf):
+        result = evaluate_candidate({
+            "market": "1X2", "selection": "Home", "odds": odds,
+            "model_probability": 0.6, "no_vig_probability": 0.5,
+        })
+        assert result["status"] == "INSUFFICIENT_DATA"
+        assert result["fair_odds"] is None
+        assert result["expected_value"] is None
+
+
+def test_non_finite_model_probability_is_rejected():
+    import math
+
+    for probability in (math.nan, math.inf, -math.inf):
+        result = evaluate_candidate({
+            "market": "1X2", "selection": "Home", "odds": 2.0,
+            "model_probability": probability, "no_vig_probability": 0.5,
+        })
+        assert result["status"] == "INSUFFICIENT_DATA"
+        assert result["expected_value"] is None
+
+
+def test_non_finite_no_vig_probability_does_not_create_edge():
+    import math
+
+    result = evaluate_candidate({
+        "market": "1X2", "selection": "Home", "odds": 2.2,
+        "model_probability": 0.6, "no_vig_probability": math.nan,
+    })
+    assert result["edge"] is None
+    assert result["status"] == "INSUFFICIENT_DATA"
+
+
+def test_non_finite_uncertainty_bound_never_creates_value_bet():
+    import math
+
+    result = evaluate_candidate({
+        "market": "1X2", "selection": "Home", "odds": 2.2,
+        "model_probability": 0.6, "no_vig_probability": 0.5,
+        "probability_lower_bound": math.nan,
+    }, model_validated=True)
+    assert result["status"] == "LEAN"
+    assert "conservative_expected_value" not in result
