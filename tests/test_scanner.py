@@ -23,7 +23,7 @@ async def test_scan_ranks_fixture_recommendations_without_hiding_no_bet(monkeypa
             ],
         }
 
-    async def fake_predict(fixture_id):
+    async def fake_predict(fixture_id, *, record_to_journal=True):
         status = "LEAN" if fixture_id == 11 else "NO_BET"
         return {
             "success": True, "status": status, "odds_available": True,
@@ -37,7 +37,7 @@ async def test_scan_ranks_fixture_recommendations_without_hiding_no_bet(monkeypa
         }
 
     monkeypatch.setattr(scanner, "api_request", fake_api)
-    monkeypatch.setattr(scanner, "predict_match_bet", fake_predict)
+    monkeypatch.setattr(scanner, "_predict_match_bet", fake_predict)
     result = await scan_best_bets(scan_date="2026-11-10", max_fixtures=5)
 
     assert result["success"] is True
@@ -133,7 +133,7 @@ async def test_scan_reports_latest_remaining_quota(monkeypatch):
             ],
         }
 
-    async def fake_predict(_fixture_id):
+    async def fake_predict(_fixture_id, *, record_to_journal=True):
         return {
             "success": True, "rate_limit_remaining": 64,
             "primary_pick": {"status": "NO_BET", "odds_profile": "PREFERRED"},
@@ -568,7 +568,8 @@ async def test_open_matchday_scan_reuses_one_odds_request_per_league(monkeypatch
 
     seen_responses = []
 
-    async def fake_prediction(entry, *, odds_response=None):
+    async def fake_prediction(entry, *, odds_response=None, record_to_journal=True):
+        assert record_to_journal is False
         seen_responses.append(odds_response)
         return {
             "success": True,
