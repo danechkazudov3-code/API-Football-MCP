@@ -8,7 +8,7 @@ from api_client import api_request
 from server import mcp
 from tools.recommendation import (
     _THE_ODDS_API_SPORTS_BY_LEAGUE_ID,
-    predict_match_bet,
+    _predict_match_bet,
     predict_open_matchday_entry,
 )
 from tools.the_odds_api_provider import get_the_odds_api_soccer_odds
@@ -66,7 +66,7 @@ async def _format_fallback_result(
         sport_key = _THE_ODDS_API_SPORTS_BY_LEAGUE_ID.get(league_id)
         provider_response = odds_by_sport_key.get(sport_key) if sport_key else None
         prediction = await predict_open_matchday_entry(
-            entry, odds_response=provider_response
+            entry, odds_response=provider_response, record_to_journal=False
         )
         forecast = dict(prediction.get("forecast") or {})
         if forecast.get("primary_forecast"):
@@ -216,7 +216,7 @@ async def scan_best_bets(
         fixture_id = fixture.get("id")
         if not fixture_id:
             continue
-        result = await predict_match_bet(int(fixture_id))
+        result = await _predict_match_bet(int(fixture_id), record_to_journal=False)
         reports.append({
             "fixture": {
                 "id": fixture_id, "date": fixture.get("date"),
