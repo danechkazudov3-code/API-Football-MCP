@@ -1,4 +1,4 @@
-""""Unit tests for the read-only SStats Pari feed tools."""
+"""Unit tests for the read-only SStats Pari feed tools."""
 
 from unittest.mock import AsyncMock
 
@@ -42,6 +42,10 @@ async def test_pari_discovery_tools_call_documented_read_only_endpoints(monkeypa
     request.assert_awaited_once_with("/pari/match/123456")
 
     request.reset_mock()
+    await pari.get_pari_odds_history(123456)
+    request.assert_awaited_once_with("/pari/odds/history/123456")
+
+    request.reset_mock()
     await pari.get_pari_market_types()
     request.assert_awaited_once_with("/pari/odds/market-types")
 
@@ -53,6 +57,7 @@ async def test_pari_tools_validate_ids_and_pagination():
     assert (await pari.get_pari_matches(league_id=0))["success"] is False
     assert (await pari.get_pari_matches(league_id=1, limit=101))["success"] is False
     assert (await pari.get_pari_match(0))["success"] is False
+    assert (await pari.get_pari_odds_history(0))["success"] is False
 
 
 @pytest.mark.asyncio
