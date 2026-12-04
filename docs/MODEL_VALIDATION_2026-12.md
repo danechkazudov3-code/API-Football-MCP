@@ -63,7 +63,26 @@ This means the current model did not add measurable 1X2 information beyond the h
 | Bundesliga | 0.58901 | 0.56193 | 0.99102 | 0.95138 |
 | Ligue 1 | 0.60959 | 0.58340 | 1.01761 | 0.97735 |
 
-The market is better by both Brier Score and Log Loss in all five leagues. These are point estimates; the next evaluation run will additionally report paired match-level bootstrap confidence intervals for model-minus-market differences.
+The market is better by both Brier Score and Log Loss in all five leagues. The paired match-level percentile bootstrap (2,000 resamples, fixed seeds) estimates the following model-minus-market differences on the same holdout fixtures:
+
+| Metric | Mean difference | Paired bootstrap 95% CI |
+|---|---:|---:|
+| Log Loss | +0.03421 | +0.02334 to +0.04507 |
+| Brier Score | +0.02288 | +0.01523 to +0.03041 |
+
+Positive differences favour the market. Both aggregate intervals are strictly above zero, so the model's worse point estimates are not plausibly explained by sampling noise alone under this bootstrap procedure. This is evidence against the current model adding 1X2 signal on this holdout; it is not an ROI or profitability test.
+
+Per-league paired intervals are less conclusive in the Premier League and La Liga, but favour the market in the other three leagues:
+
+| League | Matches | Log Loss difference (95% CI) | Brier difference (95% CI) |
+|---|---:|---:|---:|
+| Premier League | 370 | +0.02343 (-0.00079, +0.04638) | +0.01409 (-0.00291, +0.03128) |
+| La Liga | 367 | +0.01634 (-0.00586, +0.03825) | +0.01174 (-0.00399, +0.02762) |
+| Serie A | 370 | +0.05336 (+0.03028, +0.07634) | +0.03660 (+0.01984, +0.05248) |
+| Bundesliga | 301 | +0.03964 (+0.01618, +0.06187) | +0.02708 (+0.01083, +0.04309) |
+| Ligue 1 | 301 | +0.04026 (+0.00963, +0.06818) | +0.02619 (+0.00543, +0.04703) |
+
+Intervals are paired percentile bootstrap intervals for match-level model-minus-market differences, with deterministic seeds. They quantify sampling uncertainty only and do not account for every source of model, market, or data-provider uncertainty.
 
 ## Operational conclusions
 
