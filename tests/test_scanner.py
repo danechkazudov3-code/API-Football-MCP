@@ -448,3 +448,74 @@ async def test_fallback_scan_persists_probability_only_reports(monkeypatch):
         candidate.get("odds") is None
         for candidate in reports[0]["forecast_candidates"]
     )
+
+
+@pytest.mark.asyncio
+async def test_scan_writes_real_snapshot_and_odds_to_isolated_sqlite_journal(
+    monkeypatch, tmp_path
+):
+    import tools.scanner as scanner
+    from tools.prediction_journal import (
+        get_prediction_journal_status,
+        list_prediction_journal,
+    )
+
+    monkeypatch.setenv(
+        "PREDICTION_JOURNAL_DB_PATH", str(tmp_path / "scan-journal.sqlite3")
+    )
+    monkeypatch.delenv("PREDICTION_JOURNAL_DATABASE_URL", raising=False)
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+
+    async def fake_api(_endpoint, _params):
+        return {
+            "success": True,
+            "rate_limit_remaining": 80,
+            "data": [{
+                "fixture": {
+                    "id": 902,
+                    "date": "2026-12-11T18:00:00+00:00",
+                    "status": {"short": "NS"},
+                },
+                "league": {"id": 39, "name": "Premier League", "season": 2026},
+                "teams": {
+                    "home": {"name": "Arsenal"},
+                    "away": {"name": "Chelsea"},
+                },
+            }],
+        }
+
+    async def fake_predict(_fixture_id):
+        return {
+            "success": True,
+            "status": "NO_BET",
+            "primary_pick": {"status": "NO_BET"},
+            "candidates": [{
+                "market": "1X2",
+                "selection": "Home win",
+                "model_probability": 0.51,
+                "fair_odds": 1.9608,
+                "odds": 2.10,
+                "bookmaker": "PARI",
+                "odds_source": "API-Football",
+            }],
+        }
+
+    monkeypatch.setattr(scanner, "api_request", fake_api)
+    monkeypatch.setattr(scanner, "predict_match_bet", fake_predict)
+
+    result = await scanner.scan_best_bets(
+        scan_date="2026-12-11", days_ahead=1, max_fixtures=1
+    )
+    status = await get_prediction_journal_status()
+    rows = await list_prediction_journal(limit=10)
+
+    assert result["success"] is True
+    assert result["journal"]["enabled"] is True
+    assert result["journal"]["recorded"] == 1
+    assert status["snapshots"] == 1
+    assert status["candidates"] == 1
+    assert status["odds_observations"] == 1
+    assert rows["count"] == 1
+    assert rows["items"][0]["fixture_id"] == "902"
+    assert rows["items"][0]["bookmaker"] == "PARI"
+    assert rows["items"][0]["initial_odds"] == 2.10
