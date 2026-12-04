@@ -128,7 +128,7 @@ def _build_market_index(fixtures: list[dict[str, Any]]) -> tuple[dict[tuple[int,
         teams = item.get("teams") or {}
         home = teams.get("home") or {}
         away = teams.get("away") or {}
-        league_id = (parts.get("league") or {}).get("id")
+        league_id = (item.get("league") or {}).get("id")
         if league_id is None:
             continue
         key = (
