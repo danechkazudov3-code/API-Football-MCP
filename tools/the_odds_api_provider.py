@@ -129,7 +129,8 @@ async def get_the_odds_api_soccer_sports(include_inactive: bool = False) -> dict
 
     The sports catalogue endpoint does not consume monthly odds credits.
     """
-    result = await _get("/sports", {"all": "true" if include_inactive else None})
+    params = {"all": "true"} if include_inactive else {}
+    result = await _get("/sports", params)
     if not result.get("success"):
         return result
     rows = result.get("data")
