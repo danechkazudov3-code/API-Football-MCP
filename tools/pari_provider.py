@@ -202,30 +202,45 @@ def _iter_dicts(value: Any):
 
 
 def _outcome_descriptor_index(market_types: Any) -> dict[str, dict[str, Any]]:
-    """Index explicit outcomeId descriptors and numeric-keyed descriptor maps."""
+    """Index explicit outcome IDs from the observed SStats market dictionary.
+
+    Live SStats payloads use data=[{id, name, description, outcomes:[{id,
+    name, period, parameter}]}]. Older/alternate explicit-ID envelopes are
+    retained as a compatibility path. No outcome labels are inferred.
+    """
     index: dict[str, dict[str, Any]] = {}
 
-    def visit(value: Any, parent_key: str | None = None) -> None:
+    def visit(value: Any, parent: dict[str, Any] | None = None) -> None:
         if isinstance(value, dict):
+            # Observed production schema: a market row owns a list of outcomes.
+            outcomes = value.get("outcomes")
+            if isinstance(outcomes, list):
+                market_meta = {
+                    "market_id": value.get("id"),
+                    "market": value.get("name"),
+                    "market_description": value.get("description"),
+                    "has_parameter": value.get("hasParameter"),
+                }
+                for outcome in outcomes:
+                    if not isinstance(outcome, dict):
+                        continue
+                    outcome_id = outcome.get("id", outcome.get("outcomeId"))
+                    if outcome_id is not None:
+                        index[str(outcome_id)] = {**market_meta, **outcome}
             explicit_id = value.get("outcomeId")
             if explicit_id is not None:
                 index[str(explicit_id)] = value
-            elif (
-                parent_key is not None
-                and parent_key.isdigit()
-                and any(
-                    str(key).casefold().replace("_", "") in {
-                        "market", "marketname", "period", "periodname",
-                        "parameter", "parametername", "outcome", "outcomename",
-                        "name", "description", "type",
-                    }
-                    for key in value
-                )
-            ):
-                # Accept numeric-keyed entries only when they look like descriptors.
-                index.setdefault(parent_key, value)
+            elif parent and parent.get("key") and str(parent["key"]).isdigit():
+                # Conservative support for older numeric-keyed descriptor maps.
+                descriptor_fields = {
+                    "market", "marketname", "period", "periodname",
+                    "parameter", "parametername", "outcome", "outcomename",
+                    "name", "description", "type",
+                }
+                if any(str(key).casefold().replace("_", "") in descriptor_fields for key in value):
+                    index.setdefault(str(parent["key"]), value)
             for key, child in value.items():
-                visit(child, str(key))
+                visit(child, {"key": str(key)})
         elif isinstance(value, list):
             for child in value:
                 visit(child)
@@ -235,26 +250,32 @@ def _outcome_descriptor_index(market_types: Any) -> dict[str, dict[str, Any]]:
 
 
 def _extract_pari_outcomes(match_data: Any) -> list[dict[str, Any]]:
-    """Extract only explicit outcomeId/value pairs; preserve unknown market semantics."""
+    """Extract explicit SStats odds rows; reject malformed/non-finite prices."""
     import math
 
     outcomes: list[dict[str, Any]] = []
     seen: set[tuple[str, str]] = set()
     for item in _iter_dicts(match_data):
-        if item.get("outcomeId") is None or item.get("value") is None:
+        # Live SStats uses currentOdds:[{id, name, value}]. Keep compatibility
+        # with explicit outcomeId/value pairs, but never infer an ID from a label.
+        raw_id = item.get("outcomeId", item.get("id"))
+        if raw_id is None or item.get("value") is None:
             continue
-        outcome_id = str(item["outcomeId"])
         try:
             price = float(item["value"])
         except (TypeError, ValueError):
             continue
         if not math.isfinite(price) or price <= 1.0:
             continue
+        outcome_id = str(raw_id)
         identity = (outcome_id, str(item["value"]))
         if identity in seen:
             continue
         seen.add(identity)
-        outcomes.append({"outcome_id": outcome_id, "odds": price})
+        row = {"outcome_id": outcome_id, "odds": price}
+        if isinstance(item.get("name"), str):
+            row["source_outcome_name"] = item["name"]
+        outcomes.append(row)
     return outcomes
 
 
