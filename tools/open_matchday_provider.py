@@ -175,7 +175,9 @@ async def fetch_open_matchday_scan(
             },
             "home_form": home_form, "away_form": away_form,
             "home_venue_form": home_venue, "away_venue_form": away_venue,
-            "model_home_form": model_home, "model_away_form": model_away,\n            "opponent_strengths": opponent_strengths,\n            "opponent_strengths_as_of": kickoff,
+            "model_home_form": model_home, "model_away_form": model_away,
+            "opponent_strengths": opponent_strengths,
+            "opponent_strengths_as_of": kickoff,
         })
     return {
         "success": True, "source": SOURCE, "league": league_name,
