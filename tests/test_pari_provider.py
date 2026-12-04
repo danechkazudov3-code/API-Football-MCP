@@ -331,6 +331,7 @@ async def test_live_sstats_schema_maps_current_odds_ids_to_nested_market_outcome
     assert "998" not in by_id
 
 
+@pytest.mark.asyncio
 async def test_pari_match_market_map_does_not_mislabel_event_last_update_as_quote_freshness(monkeypatch):
     async def fake_get(path, params=None):
         if path == "/pari/match/777":
