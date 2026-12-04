@@ -11,6 +11,11 @@ on:
     paths:
       - ".github/workflows/pari-odds-snapshot.yml"
 
+# Serialize all repository SStats traffic to stay below the provider's per-IP rate limit.
+concurrency:
+  group: sstats-api-readonly
+  cancel-in-progress: false
+
 permissions:
   contents: write
 
