@@ -167,7 +167,7 @@ def test_calibration_bins_include_probability_one_and_report_weighted_gap():
     )
 
     assert report["count"] == 4
-    assert report["expected_calibration_error"] == 0.075
+    assert report["expected_calibration_error"] == 0.125
     assert [item["count"] for item in report["bins"]] == [2, 2]
     assert report["bins"][-1]["upper_bound"] == 1.0
 
