@@ -322,14 +322,22 @@ async def _fetch_team_xg_form(
     league = matching[0]
     selected_season = season or league.get("season")
     if not selected_season:
-        seasons = league.get("seasons") or []
-        selected_season = seasons[-1] if seasons else None
+        detail_result = await _get_json(f"/leagues/{league['id']}", ttl_seconds=21600)
+        if not detail_result.get("success"):
+            return {
+                "success": False,
+                "status": detail_result.get("status"),
+                "provider": "PitchAPI",
+                "error": detail_result.get("error"),
+            }
+        detail = detail_result["data"]
+        selected_season = detail.get("season") if isinstance(detail, dict) else None
     if not selected_season:
         return {
             "success": False,
             "status": "SEASON_UNAVAILABLE",
             "provider": "PitchAPI",
-            "error": "The league catalogue did not provide a current season.",
+            "error": "PitchAPI did not provide the league's current season.",
         }
 
     matches_result = await _get_json(
