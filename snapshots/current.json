@@ -1,0 +1,3335 @@
+{
+  "coverage": [
+    {
+      "country": "England",
+      "country_id": 75,
+      "leagues": [
+        {
+          "id": 11918,
+          "name": "England. Premier League. Season 26/27"
+        }
+      ],
+      "status": "OK"
+    },
+    {
+      "country": "Spain",
+      "country_id": 12,
+      "leagues": [
+        {
+          "id": 11922,
+          "name": "Spain. Primera Division. Season 26/27"
+        }
+      ],
+      "status": "OK"
+    },
+    {
+      "country": "Italy",
+      "country_id": 7,
+      "leagues": [
+        {
+          "id": 11924,
+          "name": "Italy. Serie A. Season 26/27"
+        }
+      ],
+      "status": "OK"
+    },
+    {
+      "country": "Germany",
+      "country_id": 3,
+      "leagues": [
+        {
+          "id": 11916,
+          "name": "Germany. Bundesliga. Season 26/27"
+        }
+      ],
+      "status": "OK"
+    },
+    {
+      "country": "France",
+      "country_id": 14,
+      "leagues": [
+        {
+          "id": 11920,
+          "name": "France. Ligue 1. Season 26/27"
+        }
+      ],
+      "status": "OK"
+    }
+  ],
+  "freshness_threshold_seconds": 900,
+  "generated_at": "2026-12-04T14:07:34.041927+00:00",
+  "limitations": [
+    "Third-party SStats.net Pari.ru feed; not an official PARI API.",
+    "Only current top-flight leagues in England, Spain, Italy, Germany, and France are queried.",
+    "Stale/unknown quotes and incomplete markets are retained for visibility but are not recommendation-eligible.",
+    "No-vig, EV, forecasts, or journal writes are performed by this collector."
+  ],
+  "lookahead_days": 14,
+  "matches": [
+    {
+      "away_team": "Paderborn",
+      "away_team_id": 440525,
+      "country": "Germany",
+      "current_odds": [],
+      "event_id": 70186587,
+      "home_team": "Bayern",
+      "home_team_id": 424862,
+      "kickoff": "2026-12-04T22:30:00+03:00",
+      "last_update": "2026-11-23T07:08:44.7158147+03:00",
+      "league": "Germany. Bundesliga. Season 26/27",
+      "league_id": 11916,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 986329,
+        "last_update": "2026-11-23T04:08:44.715814+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Roma",
+      "away_team_id": 443109,
+      "country": "Italy",
+      "current_odds": [],
+      "event_id": 70186527,
+      "home_team": "Bologna",
+      "home_team_id": 474742,
+      "kickoff": "2026-12-04T22:45:00+03:00",
+      "last_update": "2026-11-23T11:17:46.8750792+03:00",
+      "league": "Italy. Serie A. Season 26/27",
+      "league_id": 11924,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 971387,
+        "last_update": "2026-11-23T08:17:46.875079+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "PSG",
+      "away_team_id": 473404,
+      "country": "France",
+      "current_odds": [],
+      "event_id": 70186623,
+      "home_team": "Toulouse",
+      "home_team_id": 425987,
+      "kickoff": "2026-12-04T22:45:00+03:00",
+      "last_update": "2026-12-03T18:18:02.7836219+03:00",
+      "league": "France. Ligue 1. Season 26/27",
+      "league_id": 11920,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 82171,
+        "last_update": "2026-12-03T15:18:02.783621+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Espanyol",
+      "away_team_id": 440280,
+      "country": "Spain",
+      "current_odds": [],
+      "event_id": 70186487,
+      "home_team": "Alaves",
+      "home_team_id": 417252,
+      "kickoff": "2026-12-04T23:00:00+03:00",
+      "last_update": "2026-12-04T12:21:15.8935486+03:00",
+      "league": "Spain. Primera Division. Season 26/27",
+      "league_id": 11922,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 17178,
+        "last_update": "2026-12-04T09:21:15.893548+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Liverpool",
+      "away_team_id": 420644,
+      "country": "England",
+      "current_odds": [],
+      "event_id": 70395507,
+      "home_team": "Chelsea",
+      "home_team_id": 474535,
+      "kickoff": "2026-12-05T15:30:00+03:00",
+      "last_update": "2026-11-30T09:06:42.9699925+03:00",
+      "league": "England. Premier League. Season 26/27",
+      "league_id": 11918,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374451,
+        "last_update": "2026-11-30T06:06:42.969992+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Deportivo La Coruna",
+      "away_team_id": 408714,
+      "country": "Spain",
+      "current_odds": [],
+      "event_id": 70186491,
+      "home_team": "Racing Santander",
+      "home_team_id": 408741,
+      "kickoff": "2026-12-05T16:00:00+03:00",
+      "last_update": "2026-11-23T07:04:43.0853738+03:00",
+      "league": "Spain. Primera Division. Season 26/27",
+      "league_id": 11922,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 986570,
+        "last_update": "2026-11-23T04:04:43.085373+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Como",
+      "away_team_id": 409788,
+      "country": "Italy",
+      "current_odds": [],
+      "event_id": 70186519,
+      "home_team": "Monza",
+      "home_team_id": 422781,
+      "kickoff": "2026-12-05T17:00:00+03:00",
+      "last_update": "2026-11-23T07:05:11.9398864+03:00",
+      "league": "Italy. Serie A. Season 26/27",
+      "league_id": 11924,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 986542,
+        "last_update": "2026-11-23T04:05:11.939886+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Köln",
+      "away_team_id": 422705,
+      "country": "Germany",
+      "current_odds": [],
+      "event_id": 70186599,
+      "home_team": "Augsburg",
+      "home_team_id": 425829,
+      "kickoff": "2026-12-05T17:30:00+03:00",
+      "last_update": "2026-11-23T07:08:44.7158147+03:00",
+      "league": "Germany. Bundesliga. Season 26/27",
+      "league_id": 11916,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 986329,
+        "last_update": "2026-11-23T04:08:44.715814+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Hoffenheim",
+      "away_team_id": 474184,
+      "country": "Germany",
+      "current_odds": [],
+      "event_id": 70186603,
+      "home_team": "Freiburg",
+      "home_team_id": 468023,
+      "kickoff": "2026-12-05T17:30:00+03:00",
+      "last_update": "2026-11-23T07:08:44.7158147+03:00",
+      "league": "Germany. Bundesliga. Season 26/27",
+      "league_id": 11916,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 986329,
+        "last_update": "2026-11-23T04:08:44.715814+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Mainz",
+      "away_team_id": 437166,
+      "country": "Germany",
+      "current_odds": [],
+      "event_id": 70186607,
+      "home_team": "Leipzig",
+      "home_team_id": 449310,
+      "kickoff": "2026-12-05T17:30:00+03:00",
+      "last_update": "2026-11-23T07:08:44.7158147+03:00",
+      "league": "Germany. Bundesliga. Season 26/27",
+      "league_id": 11916,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 986329,
+        "last_update": "2026-11-23T04:08:44.715814+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Borussia Monchengladbach",
+      "away_team_id": 422703,
+      "country": "Germany",
+      "current_odds": [],
+      "event_id": 70186611,
+      "home_team": "Bayer Leverkusen",
+      "home_team_id": 422392,
+      "kickoff": "2026-12-05T17:30:00+03:00",
+      "last_update": "2026-11-23T07:08:44.7158147+03:00",
+      "league": "Germany. Bundesliga. Season 26/27",
+      "league_id": 11916,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 986329,
+        "last_update": "2026-11-23T04:08:44.715814+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Hamburger",
+      "away_team_id": 425728,
+      "country": "Germany",
+      "current_odds": [],
+      "event_id": 70186619,
+      "home_team": "Union Berlin",
+      "home_team_id": 472134,
+      "kickoff": "2026-12-05T17:30:00+03:00",
+      "last_update": "2026-11-23T07:08:44.7158147+03:00",
+      "league": "Germany. Bundesliga. Season 26/27",
+      "league_id": 11916,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 986329,
+        "last_update": "2026-11-23T04:08:44.715814+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Crystal Palace",
+      "away_team_id": 474343,
+      "country": "England",
+      "current_odds": [],
+      "event_id": 70395529,
+      "home_team": "Aston Villa",
+      "home_team_id": 474536,
+      "kickoff": "2026-12-05T18:00:00+03:00",
+      "last_update": "2026-11-30T09:06:42.9699925+03:00",
+      "league": "England. Premier League. Season 26/27",
+      "league_id": 11918,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374451,
+        "last_update": "2026-11-30T06:06:42.969992+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Coventry City",
+      "away_team_id": 422732,
+      "country": "England",
+      "current_odds": [],
+      "event_id": 70395573,
+      "home_team": "Manchester United",
+      "home_team_id": 420645,
+      "kickoff": "2026-12-05T18:00:00+03:00",
+      "last_update": "2026-11-30T09:06:42.9699925+03:00",
+      "league": "England. Premier League. Season 26/27",
+      "league_id": 11918,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374451,
+        "last_update": "2026-11-30T06:06:42.969992+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Ipswich Town",
+      "away_team_id": 411303,
+      "country": "England",
+      "current_odds": [],
+      "event_id": 70395683,
+      "home_team": "Leeds",
+      "home_team_id": 474540,
+      "kickoff": "2026-12-05T18:00:00+03:00",
+      "last_update": "2026-11-30T09:06:42.9699925+03:00",
+      "league": "England. Premier League. Season 26/27",
+      "league_id": 11918,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374451,
+        "last_update": "2026-11-30T06:06:42.969992+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Hull City",
+      "away_team_id": 411310,
+      "country": "England",
+      "current_odds": [],
+      "event_id": 70395705,
+      "home_team": "Bournemouth",
+      "home_team_id": 422748,
+      "kickoff": "2026-12-05T18:00:00+03:00",
+      "last_update": "2026-11-30T09:06:42.9699925+03:00",
+      "league": "England. Premier League. Season 26/27",
+      "league_id": 11918,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374451,
+        "last_update": "2026-11-30T06:06:42.969992+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Levante",
+      "away_team_id": 422673,
+      "country": "Spain",
+      "current_odds": [],
+      "event_id": 70186499,
+      "home_team": "Rayo Vallecano",
+      "home_team_id": 422767,
+      "kickoff": "2026-12-05T18:15:00+03:00",
+      "last_update": "2026-11-23T07:04:43.0853738+03:00",
+      "league": "Spain. Primera Division. Season 26/27",
+      "league_id": 11922,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 986570,
+        "last_update": "2026-11-23T04:04:43.085373+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Auxerre",
+      "away_team_id": 425999,
+      "country": "France",
+      "current_odds": [],
+      "event_id": 70186627,
+      "home_team": "Lille",
+      "home_team_id": 471749,
+      "kickoff": "2026-12-05T19:15:00+03:00",
+      "last_update": "2026-11-23T07:08:54.5603961+03:00",
+      "league": "France. Ligue 1. Season 26/27",
+      "league_id": 11920,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 986319,
+        "last_update": "2026-11-23T04:08:54.560396+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Inter Milan",
+      "away_team_id": 471012,
+      "country": "Italy",
+      "current_odds": [],
+      "event_id": 70186531,
+      "home_team": "Frosinone",
+      "home_team_id": 422779,
+      "kickoff": "2026-12-05T20:00:00+03:00",
+      "last_update": "2026-11-23T07:05:11.9398864+03:00",
+      "league": "Italy. Serie A. Season 26/27",
+      "league_id": 11924,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 986542,
+        "last_update": "2026-11-23T04:05:11.939886+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Brighton",
+      "away_team_id": 474539,
+      "country": "England",
+      "current_odds": [],
+      "event_id": 70395551,
+      "home_team": "Nottingham Forest",
+      "home_team_id": 422739,
+      "kickoff": "2026-12-05T20:30:00+03:00",
+      "last_update": "2026-11-30T09:06:42.9699925+03:00",
+      "league": "England. Premier League. Season 26/27",
+      "league_id": 11918,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374451,
+        "last_update": "2026-11-30T06:06:42.969992+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Real Sociedad",
+      "away_team_id": 474248,
+      "country": "Spain",
+      "current_odds": [],
+      "event_id": 70186483,
+      "home_team": "Villarreal",
+      "home_team_id": 412491,
+      "kickoff": "2026-12-05T20:30:00+03:00",
+      "last_update": "2026-11-23T07:04:43.0853738+03:00",
+      "league": "Spain. Primera Division. Season 26/27",
+      "league_id": 11922,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 986570,
+        "last_update": "2026-11-23T04:04:43.085373+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Werder Bremen",
+      "away_team_id": 440575,
+      "country": "Germany",
+      "current_odds": [],
+      "event_id": 70186595,
+      "home_team": "Eintracht Frankfurt",
+      "home_team_id": 472038,
+      "kickoff": "2026-12-05T20:30:00+03:00",
+      "last_update": "2026-11-23T07:08:44.7158147+03:00",
+      "league": "Germany. Bundesliga. Season 26/27",
+      "league_id": 11916,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 986329,
+        "last_update": "2026-11-23T04:08:44.715814+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Lecce",
+      "away_team_id": 422771,
+      "country": "Italy",
+      "current_odds": [],
+      "event_id": 70186535,
+      "home_team": "Napoli",
+      "home_team_id": 428797,
+      "kickoff": "2026-12-05T22:45:00+03:00",
+      "last_update": "2026-11-23T07:05:11.9398864+03:00",
+      "league": "Italy. Serie A. Season 26/27",
+      "league_id": 11924,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 986542,
+        "last_update": "2026-11-23T04:05:11.939886+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Angers",
+      "away_team_id": 472392,
+      "country": "France",
+      "current_odds": [],
+      "event_id": 70186631,
+      "home_team": "Monaco",
+      "home_team_id": 469835,
+      "kickoff": "2026-12-05T22:45:00+03:00",
+      "last_update": "2026-11-23T07:08:54.5603961+03:00",
+      "league": "France. Ligue 1. Season 26/27",
+      "league_id": 11920,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 986319,
+        "last_update": "2026-11-23T04:08:54.560396+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Lorient",
+      "away_team_id": 443862,
+      "country": "France",
+      "current_odds": [],
+      "event_id": 70186635,
+      "home_team": "Strasbourg",
+      "home_team_id": 471381,
+      "kickoff": "2026-12-05T22:45:00+03:00",
+      "last_update": "2026-11-23T07:08:54.5603961+03:00",
+      "league": "France. Ligue 1. Season 26/27",
+      "league_id": 11920,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 986319,
+        "last_update": "2026-11-23T04:08:54.560396+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Le Mans",
+      "away_team_id": 410427,
+      "country": "France",
+      "current_odds": [],
+      "event_id": 70186643,
+      "home_team": "Paris FC",
+      "home_team_id": 425994,
+      "kickoff": "2026-12-05T22:45:00+03:00",
+      "last_update": "2026-11-23T07:08:54.5603961+03:00",
+      "league": "France. Ligue 1. Season 26/27",
+      "league_id": 11920,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 986319,
+        "last_update": "2026-11-23T04:08:54.560396+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Le Havre",
+      "away_team_id": 426006,
+      "country": "France",
+      "current_odds": [],
+      "event_id": 70186655,
+      "home_team": "Lens",
+      "home_team_id": 470887,
+      "kickoff": "2026-12-05T22:45:00+03:00",
+      "last_update": "2026-11-23T07:08:54.5603961+03:00",
+      "league": "France. Ligue 1. Season 26/27",
+      "league_id": 11920,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 986319,
+        "last_update": "2026-11-23T04:08:54.560396+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Manchester City",
+      "away_team_id": 420450,
+      "country": "England",
+      "current_odds": [],
+      "event_id": 70395661,
+      "home_team": "Brentford",
+      "home_team_id": 422733,
+      "kickoff": "2026-12-05T23:00:00+03:00",
+      "last_update": "2026-11-30T09:06:42.9699925+03:00",
+      "league": "England. Premier League. Season 26/27",
+      "league_id": 11918,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374451,
+        "last_update": "2026-11-30T06:06:42.969992+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Celta",
+      "away_team_id": 474547,
+      "country": "Spain",
+      "current_odds": [],
+      "event_id": 70186479,
+      "home_team": "Barcelona",
+      "home_team_id": 420062,
+      "kickoff": "2026-12-05T23:00:00+03:00",
+      "last_update": "2026-11-26T00:34:11.3610207+03:00",
+      "league": "Spain. Primera Division. Season 26/27",
+      "league_id": 11922,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 750802,
+        "last_update": "2026-11-25T21:34:11.361020+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Torino",
+      "away_team_id": 476362,
+      "country": "Italy",
+      "current_odds": [],
+      "event_id": 70186543,
+      "home_team": "Genoa",
+      "home_team_id": 474360,
+      "kickoff": "2026-12-06T14:30:00+03:00",
+      "last_update": "2026-11-23T07:05:11.9398864+03:00",
+      "league": "Italy. Serie A. Season 26/27",
+      "league_id": 11924,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 986542,
+        "last_update": "2026-11-23T04:05:11.939886+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Elche",
+      "away_team_id": 474364,
+      "country": "Spain",
+      "current_odds": [],
+      "event_id": 70186507,
+      "home_team": "Osasuna",
+      "home_team_id": 437091,
+      "kickoff": "2026-12-06T16:00:00+03:00",
+      "last_update": "2026-11-23T07:04:43.0853738+03:00",
+      "league": "Spain. Primera Division. Season 26/27",
+      "league_id": 11922,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 986570,
+        "last_update": "2026-11-23T04:04:43.085373+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Sunderland",
+      "away_team_id": 411306,
+      "country": "England",
+      "current_odds": [],
+      "event_id": 70395617,
+      "home_team": "Newcastle",
+      "home_team_id": 474538,
+      "kickoff": "2026-12-06T17:00:00+03:00",
+      "last_update": "2026-11-30T09:06:42.9699925+03:00",
+      "league": "England. Premier League. Season 26/27",
+      "league_id": 11918,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374451,
+        "last_update": "2026-11-30T06:06:42.969992+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Fulham",
+      "away_team_id": 471445,
+      "country": "England",
+      "current_odds": [],
+      "event_id": 70395639,
+      "home_team": "Everton",
+      "home_team_id": 474541,
+      "kickoff": "2026-12-06T17:00:00+03:00",
+      "last_update": "2026-11-30T09:06:42.9699925+03:00",
+      "league": "England. Premier League. Season 26/27",
+      "league_id": 11918,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374451,
+        "last_update": "2026-11-30T06:06:42.969992+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Atalanta",
+      "away_team_id": 424656,
+      "country": "Italy",
+      "current_odds": [],
+      "event_id": 70186539,
+      "home_team": "Lazio",
+      "home_team_id": 420066,
+      "kickoff": "2026-12-06T17:00:00+03:00",
+      "last_update": "2026-11-23T07:05:11.9398864+03:00",
+      "league": "Italy. Serie A. Season 26/27",
+      "league_id": 11924,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 986542,
+        "last_update": "2026-11-23T04:05:11.939886+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Lyon",
+      "away_team_id": 427031,
+      "country": "France",
+      "current_odds": [],
+      "event_id": 70186639,
+      "home_team": "Troyes",
+      "home_team_id": 425989,
+      "kickoff": "2026-12-06T17:00:00+03:00",
+      "last_update": "2026-11-23T07:08:54.5603961+03:00",
+      "league": "France. Ligue 1. Season 26/27",
+      "league_id": 11920,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 986319,
+        "last_update": "2026-11-23T04:08:54.560396+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Borussia Dortmund",
+      "away_team_id": 422431,
+      "country": "Germany",
+      "current_odds": [],
+      "event_id": 70186615,
+      "home_team": "Schalke 04",
+      "home_team_id": 467112,
+      "kickoff": "2026-12-06T17:30:00+03:00",
+      "last_update": "2026-11-23T07:08:44.7158147+03:00",
+      "league": "Germany. Bundesliga. Season 26/27",
+      "league_id": 11916,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 986329,
+        "last_update": "2026-11-23T04:08:44.715814+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Real Madrid",
+      "away_team_id": 419907,
+      "country": "Spain",
+      "current_odds": [],
+      "event_id": 70186503,
+      "home_team": "Athletic Bilbao",
+      "home_team_id": 420044,
+      "kickoff": "2026-12-06T18:15:00+03:00",
+      "last_update": "2026-11-23T07:04:43.0853738+03:00",
+      "league": "Spain. Primera Division. Season 26/27",
+      "league_id": 11922,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 986570,
+        "last_update": "2026-11-23T04:04:43.085373+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Stade Brestois 29",
+      "away_team_id": 354339,
+      "country": "France",
+      "current_odds": [],
+      "event_id": 70186647,
+      "home_team": "Rennais",
+      "home_team_id": 472101,
+      "kickoff": "2026-12-06T19:15:00+03:00",
+      "last_update": "2026-11-23T07:08:54.5603961+03:00",
+      "league": "France. Ligue 1. Season 26/27",
+      "league_id": 11920,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 986319,
+        "last_update": "2026-11-23T04:08:54.560396+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Arsenal",
+      "away_team_id": 473276,
+      "country": "England",
+      "current_odds": [],
+      "event_id": 70395595,
+      "home_team": "Tottenham",
+      "home_team_id": 474305,
+      "kickoff": "2026-12-06T19:30:00+03:00",
+      "last_update": "2026-11-30T09:06:42.9699925+03:00",
+      "league": "England. Premier League. Season 26/27",
+      "league_id": 11918,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374451,
+        "last_update": "2026-11-30T06:06:42.969992+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Stuttgart",
+      "away_team_id": 422704,
+      "country": "Germany",
+      "current_odds": [],
+      "event_id": 70186591,
+      "home_team": "Elversberg",
+      "home_team_id": 414777,
+      "kickoff": "2026-12-06T19:30:00+03:00",
+      "last_update": "2026-11-23T07:08:44.7158147+03:00",
+      "league": "Germany. Bundesliga. Season 26/27",
+      "league_id": 11916,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 986329,
+        "last_update": "2026-11-23T04:08:44.715814+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Udinese",
+      "away_team_id": 474514,
+      "country": "Italy",
+      "current_odds": [],
+      "event_id": 70186523,
+      "home_team": "Juventus",
+      "home_team_id": 455588,
+      "kickoff": "2026-12-06T20:00:00+03:00",
+      "last_update": "2026-11-23T07:05:11.9398864+03:00",
+      "league": "Italy. Serie A. Season 26/27",
+      "league_id": 11924,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 986542,
+        "last_update": "2026-11-23T04:05:11.939886+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Valencia",
+      "away_team_id": 438537,
+      "country": "Spain",
+      "current_odds": [],
+      "event_id": 70186511,
+      "home_team": "Getafe",
+      "home_team_id": 474548,
+      "kickoff": "2026-12-06T20:30:00+03:00",
+      "last_update": "2026-11-23T07:04:46.4514046+03:00",
+      "league": "Spain. Primera Division. Season 26/27",
+      "league_id": 11922,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 986567,
+        "last_update": "2026-11-23T04:04:46.451404+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Parma",
+      "away_team_id": 420065,
+      "country": "Italy",
+      "current_odds": [],
+      "event_id": 70186555,
+      "home_team": "Milan",
+      "home_team_id": 428804,
+      "kickoff": "2026-12-06T22:45:00+03:00",
+      "last_update": "2026-11-23T16:04:50.8274796+03:00",
+      "league": "Italy. Serie A. Season 26/27",
+      "league_id": 11924,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 954163,
+        "last_update": "2026-11-23T13:04:50.827479+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Nice",
+      "away_team_id": 474496,
+      "country": "France",
+      "current_odds": [],
+      "event_id": 70186651,
+      "home_team": "Marseille",
+      "home_team_id": 443863,
+      "kickoff": "2026-12-06T22:45:00+03:00",
+      "last_update": "2026-11-23T07:08:54.5603961+03:00",
+      "league": "France. Ligue 1. Season 26/27",
+      "league_id": 11920,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 986319,
+        "last_update": "2026-11-23T04:08:54.560396+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Betis",
+      "away_team_id": 423000,
+      "country": "Spain",
+      "current_odds": [],
+      "event_id": 70186515,
+      "home_team": "Atletico Madrid",
+      "home_team_id": 474549,
+      "kickoff": "2026-12-06T23:00:00+03:00",
+      "last_update": "2026-11-23T07:04:46.4514046+03:00",
+      "league": "Spain. Primera Division. Season 26/27",
+      "league_id": 11922,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 986567,
+        "last_update": "2026-11-23T04:04:46.451404+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Sassuolo",
+      "away_team_id": 476365,
+      "country": "Italy",
+      "current_odds": [],
+      "event_id": 70186551,
+      "home_team": "Venezia",
+      "home_team_id": 422778,
+      "kickoff": "2026-12-07T20:30:00+03:00",
+      "last_update": "2026-11-23T07:05:11.9398864+03:00",
+      "league": "Italy. Serie A. Season 26/27",
+      "league_id": 11924,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 986542,
+        "last_update": "2026-11-23T04:05:11.939886+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Cagliari",
+      "away_team_id": 476364,
+      "country": "Italy",
+      "current_odds": [],
+      "event_id": 70186547,
+      "home_team": "Fiorentina",
+      "home_team_id": 475294,
+      "kickoff": "2026-12-07T22:45:00+03:00",
+      "last_update": "2026-11-23T07:05:11.9398864+03:00",
+      "league": "Italy. Serie A. Season 26/27",
+      "league_id": 11924,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 986542,
+        "last_update": "2026-11-23T04:05:11.939886+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Malaga",
+      "away_team_id": 422763,
+      "country": "Spain",
+      "current_odds": [],
+      "event_id": 70186495,
+      "home_team": "Sevilla",
+      "home_team_id": 474369,
+      "kickoff": "2026-12-07T23:00:00+03:00",
+      "last_update": "2026-11-23T07:04:43.0853738+03:00",
+      "league": "Spain. Primera Division. Season 26/27",
+      "league_id": 11922,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 986570,
+        "last_update": "2026-11-23T04:04:43.085373+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Schalke 04",
+      "away_team_id": 467112,
+      "country": "Germany",
+      "current_odds": [],
+      "event_id": 70395759,
+      "home_team": "Hamburger",
+      "home_team_id": 425728,
+      "kickoff": "2026-12-11T22:30:00+03:00",
+      "last_update": "2026-11-30T09:06:55.3990295+03:00",
+      "league": "Germany. Bundesliga. Season 26/27",
+      "league_id": 11916,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374438,
+        "last_update": "2026-11-30T06:06:55.399029+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Frosinone",
+      "away_team_id": 422779,
+      "country": "Italy",
+      "current_odds": [],
+      "event_id": 70395422,
+      "home_team": "Udinese",
+      "home_team_id": 474514,
+      "kickoff": "2026-12-11T22:45:00+03:00",
+      "last_update": "2026-11-30T09:05:53.3792784+03:00",
+      "league": "Italy. Serie A. Season 26/27",
+      "league_id": 11924,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374500,
+        "last_update": "2026-11-30T06:05:53.379278+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Toulouse",
+      "away_team_id": 425987,
+      "country": "France",
+      "current_odds": [],
+      "event_id": 70395787,
+      "home_team": "Auxerre",
+      "home_team_id": 425999,
+      "kickoff": "2026-12-11T22:45:00+03:00",
+      "last_update": "2026-11-30T09:07:14.7024515+03:00",
+      "league": "France. Ligue 1. Season 26/27",
+      "league_id": 11920,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374419,
+        "last_update": "2026-11-30T06:07:14.702451+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Sevilla",
+      "away_team_id": 474369,
+      "country": "Spain",
+      "current_odds": [],
+      "event_id": 70395491,
+      "home_team": "Elche",
+      "home_team_id": 474364,
+      "kickoff": "2026-12-11T23:00:00+03:00",
+      "last_update": "2026-11-30T09:06:24.3230364+03:00",
+      "league": "Spain. Primera Division. Season 26/27",
+      "league_id": 11922,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374469,
+        "last_update": "2026-11-30T06:06:24.323036+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Alaves",
+      "away_team_id": 417252,
+      "country": "Spain",
+      "current_odds": [],
+      "event_id": 70395495,
+      "home_team": "Levante",
+      "home_team_id": 422673,
+      "kickoff": "2026-12-12T16:00:00+03:00",
+      "last_update": "2026-11-30T09:06:24.3230364+03:00",
+      "league": "Spain. Primera Division. Season 26/27",
+      "league_id": 11922,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374469,
+        "last_update": "2026-11-30T06:06:24.323036+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Venezia",
+      "away_team_id": 422778,
+      "country": "Italy",
+      "current_odds": [],
+      "event_id": 70395442,
+      "home_team": "Cagliari",
+      "home_team_id": 476364,
+      "kickoff": "2026-12-12T17:00:00+03:00",
+      "last_update": "2026-11-30T09:05:56.6676964+03:00",
+      "league": "Italy. Serie A. Season 26/27",
+      "league_id": 11924,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374497,
+        "last_update": "2026-11-30T06:05:56.667696+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Leipzig",
+      "away_team_id": 449310,
+      "country": "Germany",
+      "current_odds": [],
+      "event_id": 70395731,
+      "home_team": "Köln",
+      "home_team_id": 422705,
+      "kickoff": "2026-12-12T17:30:00+03:00",
+      "last_update": "2026-11-30T09:06:55.3990295+03:00",
+      "league": "Germany. Bundesliga. Season 26/27",
+      "league_id": 11916,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374438,
+        "last_update": "2026-11-30T06:06:55.399029+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Union Berlin",
+      "away_team_id": 472134,
+      "country": "Germany",
+      "current_odds": [],
+      "event_id": 70395735,
+      "home_team": "Stuttgart",
+      "home_team_id": 422704,
+      "kickoff": "2026-12-12T17:30:00+03:00",
+      "last_update": "2026-11-30T09:06:55.3990295+03:00",
+      "league": "Germany. Bundesliga. Season 26/27",
+      "league_id": 11916,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374438,
+        "last_update": "2026-11-30T06:06:55.399029+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Augsburg",
+      "away_team_id": 425829,
+      "country": "Germany",
+      "current_odds": [],
+      "event_id": 70395739,
+      "home_team": "Borussia Dortmund",
+      "home_team_id": 422431,
+      "kickoff": "2026-12-12T17:30:00+03:00",
+      "last_update": "2026-11-30T09:06:55.3990295+03:00",
+      "league": "Germany. Bundesliga. Season 26/27",
+      "league_id": 11916,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374438,
+        "last_update": "2026-11-30T06:06:55.399029+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Elversberg",
+      "away_team_id": 414777,
+      "country": "Germany",
+      "current_odds": [],
+      "event_id": 70395747,
+      "home_team": "Paderborn",
+      "home_team_id": 440525,
+      "kickoff": "2026-12-12T17:30:00+03:00",
+      "last_update": "2026-11-30T09:06:55.3990295+03:00",
+      "league": "Germany. Bundesliga. Season 26/27",
+      "league_id": 11916,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374438,
+        "last_update": "2026-11-30T06:06:55.399029+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Brentford",
+      "away_team_id": 422733,
+      "country": "England",
+      "current_odds": [],
+      "event_id": 70478208,
+      "home_team": "Fulham",
+      "home_team_id": 471445,
+      "kickoff": "2026-12-12T18:00:00+03:00",
+      "last_update": "2026-12-03T09:15:48.887681+03:00",
+      "league": "England. Premier League. Season 26/27",
+      "league_id": 11918,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 114705,
+        "last_update": "2026-12-03T06:15:48.887681+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Newcastle",
+      "away_team_id": 474538,
+      "country": "England",
+      "current_odds": [],
+      "event_id": 70478216,
+      "home_team": "Ipswich Town",
+      "home_team_id": 411303,
+      "kickoff": "2026-12-12T18:00:00+03:00",
+      "last_update": "2026-12-03T09:15:48.887681+03:00",
+      "league": "England. Premier League. Season 26/27",
+      "league_id": 11918,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 114705,
+        "last_update": "2026-12-03T06:15:48.887681+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Leeds",
+      "away_team_id": 474540,
+      "country": "England",
+      "current_odds": [],
+      "event_id": 70478220,
+      "home_team": "Liverpool",
+      "home_team_id": 420644,
+      "kickoff": "2026-12-12T18:00:00+03:00",
+      "last_update": "2026-12-03T09:15:48.887681+03:00",
+      "league": "England. Premier League. Season 26/27",
+      "league_id": 11918,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 114705,
+        "last_update": "2026-12-03T06:15:48.887681+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Rayo Vallecano",
+      "away_team_id": 422767,
+      "country": "Spain",
+      "current_odds": [],
+      "event_id": 70395503,
+      "home_team": "Villarreal",
+      "home_team_id": 412491,
+      "kickoff": "2026-12-12T18:15:00+03:00",
+      "last_update": "2026-11-30T09:06:24.3230364+03:00",
+      "league": "Spain. Primera Division. Season 26/27",
+      "league_id": 11922,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374469,
+        "last_update": "2026-11-30T06:06:24.323036+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Paris FC",
+      "away_team_id": 425994,
+      "country": "France",
+      "current_odds": [],
+      "event_id": 70395771,
+      "home_team": "PSG",
+      "home_team_id": 473404,
+      "kickoff": "2026-12-12T19:15:00+03:00",
+      "last_update": "2026-11-30T09:07:14.7024515+03:00",
+      "league": "France. Ligue 1. Season 26/27",
+      "league_id": 11920,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374419,
+        "last_update": "2026-11-30T06:07:14.702451+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Sassuolo",
+      "away_team_id": 476365,
+      "country": "Italy",
+      "current_odds": [],
+      "event_id": 70395438,
+      "home_team": "Lecce",
+      "home_team_id": 422771,
+      "kickoff": "2026-12-12T20:00:00+03:00",
+      "last_update": "2026-11-30T09:05:56.6676964+03:00",
+      "league": "Italy. Serie A. Season 26/27",
+      "league_id": 11924,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374497,
+        "last_update": "2026-11-30T06:05:56.667696+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Chelsea",
+      "away_team_id": 474535,
+      "country": "England",
+      "current_odds": [],
+      "event_id": 70478253,
+      "home_team": "Manchester City",
+      "home_team_id": 420450,
+      "kickoff": "2026-12-12T20:30:00+03:00",
+      "last_update": "2026-12-03T09:15:48.887681+03:00",
+      "league": "England. Premier League. Season 26/27",
+      "league_id": 11918,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 114705,
+        "last_update": "2026-12-03T06:15:48.887681+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Barcelona",
+      "away_team_id": 420062,
+      "country": "Spain",
+      "current_odds": [],
+      "event_id": 70395487,
+      "home_team": "Malaga",
+      "home_team_id": 422763,
+      "kickoff": "2026-12-12T20:30:00+03:00",
+      "last_update": "2026-11-30T09:06:24.3230364+03:00",
+      "league": "Spain. Primera Division. Season 26/27",
+      "league_id": 11922,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374469,
+        "last_update": "2026-11-30T06:06:24.323036+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Eintracht Frankfurt",
+      "away_team_id": 472038,
+      "country": "Germany",
+      "current_odds": [],
+      "event_id": 70395743,
+      "home_team": "Borussia Monchengladbach",
+      "home_team_id": 422703,
+      "kickoff": "2026-12-12T20:30:00+03:00",
+      "last_update": "2026-11-30T09:06:55.3990295+03:00",
+      "league": "Germany. Bundesliga. Season 26/27",
+      "league_id": 11916,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374438,
+        "last_update": "2026-11-30T06:06:55.399029+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Bologna",
+      "away_team_id": 474742,
+      "country": "Italy",
+      "current_odds": [],
+      "event_id": 70395434,
+      "home_team": "Como",
+      "home_team_id": 409788,
+      "kickoff": "2026-12-12T22:45:00+03:00",
+      "last_update": "2026-11-30T09:05:56.6676964+03:00",
+      "league": "Italy. Serie A. Season 26/27",
+      "league_id": 11924,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374497,
+        "last_update": "2026-11-30T06:05:56.667696+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Lens",
+      "away_team_id": 470887,
+      "country": "France",
+      "current_odds": [],
+      "event_id": 70395775,
+      "home_team": "Nice",
+      "home_team_id": 474496,
+      "kickoff": "2026-12-12T22:45:00+03:00",
+      "last_update": "2026-11-30T09:07:14.7024515+03:00",
+      "league": "France. Ligue 1. Season 26/27",
+      "league_id": 11920,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374419,
+        "last_update": "2026-11-30T06:07:14.702451+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Troyes",
+      "away_team_id": 425989,
+      "country": "France",
+      "current_odds": [],
+      "event_id": 70395779,
+      "home_team": "Stade Brestois 29",
+      "home_team_id": 354339,
+      "kickoff": "2026-12-12T22:45:00+03:00",
+      "last_update": "2026-11-30T09:07:14.7024515+03:00",
+      "league": "France. Ligue 1. Season 26/27",
+      "league_id": 11920,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374419,
+        "last_update": "2026-11-30T06:07:14.702451+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Le Mans",
+      "away_team_id": 410427,
+      "country": "France",
+      "current_odds": [],
+      "event_id": 70395783,
+      "home_team": "Le Havre",
+      "home_team_id": 426006,
+      "kickoff": "2026-12-12T22:45:00+03:00",
+      "last_update": "2026-11-30T09:07:14.7024515+03:00",
+      "league": "France. Ligue 1. Season 26/27",
+      "league_id": 11920,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374419,
+        "last_update": "2026-11-30T06:07:14.702451+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Strasbourg",
+      "away_team_id": 471381,
+      "country": "France",
+      "current_odds": [],
+      "event_id": 70395791,
+      "home_team": "Angers",
+      "home_team_id": 472392,
+      "kickoff": "2026-12-12T22:45:00+03:00",
+      "last_update": "2026-11-30T09:07:14.7024515+03:00",
+      "league": "France. Ligue 1. Season 26/27",
+      "league_id": 11920,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374419,
+        "last_update": "2026-11-30T06:07:14.702451+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Racing Santander",
+      "away_team_id": 408741,
+      "country": "Spain",
+      "current_odds": [],
+      "event_id": 70395475,
+      "home_team": "Betis",
+      "home_team_id": 423000,
+      "kickoff": "2026-12-12T23:00:00+03:00",
+      "last_update": "2026-11-30T09:06:24.3230364+03:00",
+      "league": "Spain. Primera Division. Season 26/27",
+      "league_id": 11922,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374469,
+        "last_update": "2026-11-30T06:06:24.323036+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Roma",
+      "away_team_id": 443109,
+      "country": "Italy",
+      "current_odds": [],
+      "event_id": 70395454,
+      "home_team": "Lazio",
+      "home_team_id": 420066,
+      "kickoff": "2026-12-13T14:30:00+03:00",
+      "last_update": "2026-11-30T09:05:56.6676964+03:00",
+      "league": "Italy. Serie A. Season 26/27",
+      "league_id": 11924,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374497,
+        "last_update": "2026-11-30T06:05:56.667696+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Valencia",
+      "away_team_id": 438537,
+      "country": "Spain",
+      "current_odds": [],
+      "event_id": 70395499,
+      "home_team": "Atletico Madrid",
+      "home_team_id": 474549,
+      "kickoff": "2026-12-13T16:00:00+03:00",
+      "last_update": "2026-11-30T09:06:24.3230364+03:00",
+      "league": "Spain. Primera Division. Season 26/27",
+      "league_id": 11922,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374469,
+        "last_update": "2026-11-30T06:06:24.323036+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Nottingham Forest",
+      "away_team_id": 422739,
+      "country": "England",
+      "current_odds": [],
+      "event_id": 70478212,
+      "home_team": "Sunderland",
+      "home_team_id": 411306,
+      "kickoff": "2026-12-13T17:00:00+03:00",
+      "last_update": "2026-12-03T09:15:48.887681+03:00",
+      "league": "England. Premier League. Season 26/27",
+      "league_id": 11918,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 114705,
+        "last_update": "2026-12-03T06:15:48.887681+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Everton",
+      "away_team_id": 474541,
+      "country": "England",
+      "current_odds": [],
+      "event_id": 70478228,
+      "home_team": "Brighton",
+      "home_team_id": 474539,
+      "kickoff": "2026-12-13T17:00:00+03:00",
+      "last_update": "2026-12-03T09:15:48.887681+03:00",
+      "league": "England. Premier League. Season 26/27",
+      "league_id": 11918,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 114705,
+        "last_update": "2026-12-03T06:15:48.887681+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Bournemouth",
+      "away_team_id": 422748,
+      "country": "England",
+      "current_odds": [],
+      "event_id": 70478257,
+      "home_team": "Arsenal",
+      "home_team_id": 473276,
+      "kickoff": "2026-12-13T17:00:00+03:00",
+      "last_update": "2026-12-03T09:15:48.887681+03:00",
+      "league": "England. Premier League. Season 26/27",
+      "league_id": 11918,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 114705,
+        "last_update": "2026-12-03T06:15:48.887681+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Torino",
+      "away_team_id": 476362,
+      "country": "Italy",
+      "current_odds": [],
+      "event_id": 70395430,
+      "home_team": "Inter Milan",
+      "home_team_id": 471012,
+      "kickoff": "2026-12-13T17:00:00+03:00",
+      "last_update": "2026-11-30T09:05:56.6676964+03:00",
+      "league": "Italy. Serie A. Season 26/27",
+      "league_id": 11924,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374497,
+        "last_update": "2026-11-30T06:05:56.667696+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Lille",
+      "away_team_id": 471749,
+      "country": "France",
+      "current_odds": [],
+      "event_id": 70395763,
+      "home_team": "Lorient",
+      "home_team_id": 443862,
+      "kickoff": "2026-12-13T17:00:00+03:00",
+      "last_update": "2026-11-30T09:07:14.7024515+03:00",
+      "league": "France. Ligue 1. Season 26/27",
+      "league_id": 11920,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374419,
+        "last_update": "2026-11-30T06:07:14.702451+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Freiburg",
+      "away_team_id": 468023,
+      "country": "Germany",
+      "current_odds": [],
+      "event_id": 70395751,
+      "home_team": "Mainz",
+      "home_team_id": 437166,
+      "kickoff": "2026-12-13T17:30:00+03:00",
+      "last_update": "2026-11-30T09:06:55.3990295+03:00",
+      "league": "Germany. Bundesliga. Season 26/27",
+      "league_id": 11916,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374438,
+        "last_update": "2026-11-30T06:06:55.399029+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Athletic Bilbao",
+      "away_team_id": 420044,
+      "country": "Spain",
+      "current_odds": [],
+      "event_id": 70395483,
+      "home_team": "Deportivo La Coruna",
+      "home_team_id": 408714,
+      "kickoff": "2026-12-13T18:15:00+03:00",
+      "last_update": "2026-11-30T09:06:24.3230364+03:00",
+      "league": "Spain. Primera Division. Season 26/27",
+      "league_id": 11922,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374469,
+        "last_update": "2026-11-30T06:06:24.323036+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Monaco",
+      "away_team_id": 469835,
+      "country": "France",
+      "current_odds": [],
+      "event_id": 70395767,
+      "home_team": "Rennais",
+      "home_team_id": 472101,
+      "kickoff": "2026-12-13T19:15:00+03:00",
+      "last_update": "2026-11-30T09:07:14.7024515+03:00",
+      "league": "France. Ligue 1. Season 26/27",
+      "league_id": 11920,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374419,
+        "last_update": "2026-11-30T06:07:14.702451+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Aston Villa",
+      "away_team_id": 474536,
+      "country": "England",
+      "current_odds": [],
+      "event_id": 70478224,
+      "home_team": "Coventry City",
+      "home_team_id": 422732,
+      "kickoff": "2026-12-13T19:30:00+03:00",
+      "last_update": "2026-12-03T09:15:48.887681+03:00",
+      "league": "England. Premier League. Season 26/27",
+      "league_id": 11918,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 114705,
+        "last_update": "2026-12-03T06:15:48.887681+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Bayern",
+      "away_team_id": 424862,
+      "country": "Germany",
+      "current_odds": [],
+      "event_id": 70395755,
+      "home_team": "Hoffenheim",
+      "home_team_id": 474184,
+      "kickoff": "2026-12-13T19:30:00+03:00",
+      "last_update": "2026-11-30T09:06:55.3990295+03:00",
+      "league": "Germany. Bundesliga. Season 26/27",
+      "league_id": 11916,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374438,
+        "last_update": "2026-11-30T06:06:55.399029+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Fiorentina",
+      "away_team_id": 475294,
+      "country": "Italy",
+      "current_odds": [],
+      "event_id": 70395446,
+      "home_team": "Parma",
+      "home_team_id": 420065,
+      "kickoff": "2026-12-13T20:00:00+03:00",
+      "last_update": "2026-11-30T09:05:56.6676964+03:00",
+      "league": "Italy. Serie A. Season 26/27",
+      "league_id": 11924,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374497,
+        "last_update": "2026-11-30T06:05:56.667696+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Getafe",
+      "away_team_id": 474548,
+      "country": "Spain",
+      "current_odds": [],
+      "event_id": 70395479,
+      "home_team": "Real Sociedad",
+      "home_team_id": 474248,
+      "kickoff": "2026-12-13T20:30:00+03:00",
+      "last_update": "2026-11-30T09:06:24.3230364+03:00",
+      "league": "Spain. Primera Division. Season 26/27",
+      "league_id": 11922,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374469,
+        "last_update": "2026-11-30T06:06:24.323036+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Bayer Leverkusen",
+      "away_team_id": 422392,
+      "country": "Germany",
+      "current_odds": [],
+      "event_id": 70395727,
+      "home_team": "Werder Bremen",
+      "home_team_id": 440575,
+      "kickoff": "2026-12-13T21:30:00+03:00",
+      "last_update": "2026-11-30T09:06:55.3990295+03:00",
+      "league": "Germany. Bundesliga. Season 26/27",
+      "league_id": 11916,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374438,
+        "last_update": "2026-11-30T06:06:55.399029+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Manchester United",
+      "away_team_id": 420645,
+      "country": "England",
+      "current_odds": [],
+      "event_id": 70478232,
+      "home_team": "Crystal Palace",
+      "home_team_id": 474343,
+      "kickoff": "2026-12-13T22:00:00+03:00",
+      "last_update": "2026-12-03T09:15:48.887681+03:00",
+      "league": "England. Premier League. Season 26/27",
+      "league_id": 11918,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 114705,
+        "last_update": "2026-12-03T06:15:48.887681+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Milan",
+      "away_team_id": 428804,
+      "country": "Italy",
+      "current_odds": [],
+      "event_id": 70395450,
+      "home_team": "Napoli",
+      "home_team_id": 428797,
+      "kickoff": "2026-12-13T22:45:00+03:00",
+      "last_update": "2026-11-30T09:05:56.6676964+03:00",
+      "league": "Italy. Serie A. Season 26/27",
+      "league_id": 11924,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374497,
+        "last_update": "2026-11-30T06:05:56.667696+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Marseille",
+      "away_team_id": 443863,
+      "country": "France",
+      "current_odds": [],
+      "event_id": 70395795,
+      "home_team": "Lyon",
+      "home_team_id": 427031,
+      "kickoff": "2026-12-13T22:45:00+03:00",
+      "last_update": "2026-11-30T09:07:14.7024515+03:00",
+      "league": "France. Ligue 1. Season 26/27",
+      "league_id": 11920,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374419,
+        "last_update": "2026-11-30T06:07:14.702451+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Osasuna",
+      "away_team_id": 437091,
+      "country": "Spain",
+      "current_odds": [],
+      "event_id": 70395467,
+      "home_team": "Real Madrid",
+      "home_team_id": 419907,
+      "kickoff": "2026-12-13T23:00:00+03:00",
+      "last_update": "2026-11-30T09:06:24.3230364+03:00",
+      "league": "Spain. Primera Division. Season 26/27",
+      "league_id": 11922,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374469,
+        "last_update": "2026-11-30T06:06:24.323036+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Genoa",
+      "away_team_id": 474360,
+      "country": "Italy",
+      "current_odds": [],
+      "event_id": 70395418,
+      "home_team": "Atalanta",
+      "home_team_id": 424656,
+      "kickoff": "2026-12-14T20:30:00+03:00",
+      "last_update": "2026-11-30T09:05:53.3792784+03:00",
+      "league": "Italy. Serie A. Season 26/27",
+      "league_id": 11924,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374500,
+        "last_update": "2026-11-30T06:05:53.379278+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Monza",
+      "away_team_id": 422781,
+      "country": "Italy",
+      "current_odds": [],
+      "event_id": 70395426,
+      "home_team": "Juventus",
+      "home_team_id": 455588,
+      "kickoff": "2026-12-14T22:45:00+03:00",
+      "last_update": "2026-11-30T09:05:53.3792784+03:00",
+      "league": "Italy. Serie A. Season 26/27",
+      "league_id": 11924,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374500,
+        "last_update": "2026-11-30T06:05:53.379278+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Tottenham",
+      "away_team_id": 474305,
+      "country": "England",
+      "current_odds": [],
+      "event_id": 70478236,
+      "home_team": "Hull City",
+      "home_team_id": 411310,
+      "kickoff": "2026-12-14T23:00:00+03:00",
+      "last_update": "2026-12-03T09:15:48.887681+03:00",
+      "league": "England. Premier League. Season 26/27",
+      "league_id": 11918,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 114705,
+        "last_update": "2026-12-03T06:15:48.887681+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    },
+    {
+      "away_team": "Celta",
+      "away_team_id": 474547,
+      "country": "Spain",
+      "current_odds": [],
+      "event_id": 70395471,
+      "home_team": "Espanyol",
+      "home_team_id": 440280,
+      "kickoff": "2026-12-14T23:00:00+03:00",
+      "last_update": "2026-11-30T09:06:24.3230364+03:00",
+      "league": "Spain. Primera Division. Season 26/27",
+      "league_id": 11922,
+      "market_completeness": {
+        "one_x_two_full_time": {
+          "complete": false,
+          "missing_outcome_ids": [
+            "8250",
+            "8253",
+            "8256"
+          ],
+          "quoted_count": 0,
+          "required_count": 3
+        },
+        "totals_full_time": []
+      },
+      "quote_freshness": {
+        "age_seconds": 374469,
+        "last_update": "2026-11-30T06:06:24.323036+00:00",
+        "max_age_seconds": 900,
+        "status": "STALE"
+      },
+      "source": "SStats.net Pari.ru feed (third-party; experimental)",
+      "status": "NotStarted"
+    }
+  ],
+  "source": "SStats.net Pari.ru feed (third-party; experimental)"
+}
