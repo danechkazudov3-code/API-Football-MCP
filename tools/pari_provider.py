@@ -324,3 +324,41 @@ async def get_pari_match_market_map(event_id: int) -> dict[str, Any]:
             ],
         },
     )
+
+
+@mcp.tool()
+async def get_pari_league(league_id: int) -> dict[str, Any]:
+    """Get metadata for one league in the third-party Pari.ru feed."""
+    if league_id <= 0:
+        return _response(success=False, error="league_id must be positive.")
+    return await _get(f"/pari/league/{league_id}")
+
+
+@mcp.tool()
+async def get_pari_teams(
+    country_id: int | None = None,
+    limit: int = 100,
+    offset: int = 0,
+) -> dict[str, Any]:
+    """List teams known to the Pari.ru feed, optionally filtered by country."""
+    if not 1 <= limit <= 200 or offset < 0:
+        return _response(success=False, error="limit must be 1..200 and offset must be non-negative.")
+    return await _get("/pari/teams", {
+        "countryId": country_id,
+        "limit": limit,
+        "offset": offset,
+    })
+
+
+@mcp.tool()
+async def get_pari_match_events(event_id: int) -> dict[str, Any]:
+    """Get event timeline (such as goals and cards) for one Pari.ru-feed match."""
+    if event_id <= 0:
+        return _response(success=False, error="event_id must be positive.")
+    return await _get(f"/pari/events/{event_id}")
+
+
+@mcp.tool()
+async def get_pari_event_types() -> dict[str, Any]:
+    """Get the SStats dictionary of event types used by the Pari.ru feed."""
+    return await _get("/pari/events/types")
