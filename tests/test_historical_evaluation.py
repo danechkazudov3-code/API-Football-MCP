@@ -62,6 +62,7 @@ def test_evaluate_predictions_compares_same_match_market_without_roi_claim():
     assert report["sample_size"] == 1
     assert report["metrics"]["1x2_accuracy"] == 1.0
     assert report["market_comparison"]["matches_compared"] == 1
+    assert report["market_comparison"]["market_no_vig_brier"] == pytest.approx(0.54)
     assert report["market_comparison"]["odds_source_counts"] == {
         "Football-Data.co.uk avg_closing odds": 1
     }
