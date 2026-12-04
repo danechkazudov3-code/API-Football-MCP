@@ -269,6 +269,10 @@ async def run_startup_smoke_test() -> dict[str, Any]:
 
     bookmaker_keys: set[str] = set()
     market_counts: dict[str, int] = {"h2h": 0, "totals": 0}
+    h2h_complete_market_count = 0
+    totals_complete_line_count = 0
+    totals_2_5_complete_line_count = 0
+    totals_points: set[float] = set()
     for event in events:
         if not isinstance(event, dict):
             continue
@@ -279,8 +283,36 @@ async def run_startup_smoke_test() -> dict[str, Any]:
             if isinstance(key, str):
                 bookmaker_keys.add(key)
             for market in bookmaker.get("markets") or []:
-                if isinstance(market, dict) and market.get("key") in market_counts:
-                    market_counts[market["key"]] += 1
+                if not isinstance(market, dict) or market.get("key") not in market_counts:
+                    continue
+                market_key = market["key"]
+                market_counts[market_key] += 1
+                outcomes = market.get("outcomes") or []
+                if market_key == "h2h":
+                    names = {
+                        str(item.get("name", "")).casefold()
+                        for item in outcomes if isinstance(item, dict)
+                    }
+                    event_home = str(event.get("home_team", "")).casefold()
+                    event_away = str(event.get("away_team", "")).casefold()
+                    if event_home and event_away and {event_home, event_away, "draw"}.issubset(names):
+                        h2h_complete_market_count += 1
+                elif market_key == "totals":
+                    by_point: dict[float, set[str]] = {}
+                    for item in outcomes:
+                        if not isinstance(item, dict):
+                            continue
+                        try:
+                            point = float(item.get("point"))
+                        except (TypeError, ValueError):
+                            continue
+                        by_point.setdefault(point, set()).add(str(item.get("name", "")).casefold())
+                        totals_points.add(point)
+                    for point, names in by_point.items():
+                        if {"over", "under"}.issubset(names):
+                            totals_complete_line_count += 1
+                            if abs(point - 2.5) < 1e-9:
+                                totals_2_5_complete_line_count += 1
 
     return {
         "success": True,
@@ -291,6 +323,10 @@ async def run_startup_smoke_test() -> dict[str, Any]:
         "bookmaker_count": len(bookmaker_keys),
         "bookmaker_keys": sorted(bookmaker_keys)[:20],
         "market_counts": market_counts,
+        "h2h_complete_market_count": h2h_complete_market_count,
+        "totals_complete_line_count": totals_complete_line_count,
+        "totals_2_5_complete_line_count": totals_2_5_complete_line_count,
+        "totals_points": sorted(totals_points),
         "quota": odds.get("quota"),
-        "note": "One EU h2h odds request was made; this normally costs two credits.",
+        "note": "One EU h2h + totals odds request was made; this normally costs two credits.",
     }
