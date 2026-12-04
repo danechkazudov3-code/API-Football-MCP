@@ -4,12 +4,13 @@
 
 MCP tool: `backtest_league(league_id, season, from_date, to_date, min_history=5)`.
 
-- Fetches completed league fixtures for a bounded date range (maximum 180 days).
+- Fetches completed league fixtures for a bounded date range (maximum 180 days). The free Football-Data.co.uk provider maps five top divisions: Premier League (39/E0), La Liga (140/SP1), Serie A (135/I1), Bundesliga (78/D1), and Ligue 1 (61/F1). Availability depends on the requested season file.
 - Sorts fixtures chronologically.
 - Predicts each fixture using only earlier completed fixtures for the same teams and league.
 - Updates team and league history only after each prediction.
 - Reports 1X2 Brier score, 1X2 log loss, 1X2 accuracy and Over 2.5 Brier score.
-- Does not calculate ROI/yield because the ordinary fixtures endpoint does not provide historical bookmaker odds snapshots.
+- Uses historical odds from Football-Data.co.uk when a complete same-source 1X2 triplet is present, and compares model probabilities with no-vig market probabilities. The API-Football fixtures source does not supply these historical odds.
+- Does not calculate ROI/yield or CLV: this baseline has no timestamped opening/closing odds series and does not model executable prices, stake sizing, pushes, or bookmaker acceptance.
 
 The initial backtest uses the same experimental Poisson family with recent-form shrinkage and league baseline. It is a probability-quality diagnostic, not proof of profitability. A later stage must compare the model to market closing prices and simple baselines on a separate chronological test period.
 
