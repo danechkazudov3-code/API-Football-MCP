@@ -50,3 +50,21 @@ The provider's free tier is a constrained source for a hobby workflow, not a
 guarantee of continuous high-frequency live odds. Do not silently substitute
 another bookmaker or mix bookmakers when computing no-vig market probabilities.
 Do not enable paid billing.
+
+
+## Recommendation integration
+
+The pre-match recommendation workflow uses this provider first for mapped
+competitions (API-Football league IDs 39, 140, 135, 78, 61, 2 and 3). It
+requests EU-region h2h and totals markets, then accepts an event only when
+normalized home/away team names match exactly and kickoff is within 15 minutes
+of the API-Football fixture. Ambiguous or unmatched events are rejected.
+
+The pricing layer extracts 1X2 and the Over/Under 2.5 line. No-vig probabilities
+are computed only from complete markets from the same bookmaker. If The Odds
+API is unavailable, unsupported for the league, has no exact event match, or
+returns no usable market, API-Football odds are used as an explicitly labelled
+fallback. Prices from different providers are not mixed in one recommendation.
+
+The integration does not make the Poisson model validated. `VALUE_BET` remains
+disabled until chronological out-of-sample calibration and validation pass.
