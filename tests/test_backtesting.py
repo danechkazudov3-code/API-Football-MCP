@@ -29,6 +29,9 @@ def test_walk_forward_backtest_uses_only_prior_fixtures():
     assert report["predictions"][-1]["fixture_id"] == 7
     assert 0 <= report["metrics"]["1x2_brier_score"] <= 2
     assert report["profitability_evaluated"] is False
+    assert report["calibration"]["sample_size"] == report["fixtures_evaluated"]
+    assert set(report["calibration"]["1x2_one_vs_rest"]) == {"home_win", "draw", "away_win"}
+    assert report["calibration"]["over_2_5"]["count"] == report["fixtures_evaluated"]
 
 
 def test_backtest_does_not_fabricate_metrics_without_enough_history():
@@ -151,3 +154,33 @@ def test_backtest_venue_split_is_selected_from_last_n_matches_only(monkeypatch):
     )
     assert report["fixtures_evaluated"] == 1
     assert captured == [["2025-01-03", "2025-01-04", "2025-01-05"]]
+
+
+
+def test_calibration_bins_include_probability_one_and_report_weighted_gap():
+    from tools.backtesting import _calibration_bins
+
+    report = _calibration_bins(
+        [0.1, 0.2, 0.8, 1.0],
+        [0, 0, 1, 1],
+        bin_count=2,
+    )
+
+    assert report["count"] == 4
+    assert report["expected_calibration_error"] == 0.125
+    assert [item["count"] for item in report["bins"]] == [2, 2]
+    assert report["bins"][-1]["upper_bound"] == 1.0
+
+
+def test_calibration_bins_reject_invalid_values_and_empty_samples():
+    import pytest
+    from tools.backtesting import _calibration_bins
+
+    report = _calibration_bins([float("nan"), 1.2, 0.5], [0, 1, 0.5])
+    assert report == {
+        "count": 0,
+        "expected_calibration_error": None,
+        "bins": [],
+    }
+    with pytest.raises(ValueError):
+        _calibration_bins([0.5], [0, 1])
