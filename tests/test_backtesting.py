@@ -1,3 +1,5 @@
+import pytest
+
 from tools.backtesting import run_walk_forward_backtest
 
 
@@ -184,3 +186,59 @@ def test_calibration_bins_reject_invalid_values_and_empty_samples():
     }
     with pytest.raises(ValueError):
         _calibration_bins([0.5], [0, 1])
+
+
+
+@pytest.mark.asyncio
+async def test_backtest_allows_full_season_for_football_data(monkeypatch):
+    import pytest
+    import tools.backtesting as backtesting
+
+    async def fake_fetch(**kwargs):
+        assert kwargs["from_date"] == "2025-08-01"
+        assert kwargs["to_date"] == "2026-05-31"
+        return {"success": True, "source": "football-data.co.uk", "data": []}
+
+    monkeypatch.setattr(backtesting, "fetch_football_data_fixtures", fake_fetch)
+    report = await backtesting.backtest_league(
+        league_id=39, season=2025, from_date="2025-08-01",
+        to_date="2026-05-31", source="football_data",
+    )
+
+    assert report["success"] is True
+    assert report["status"] == "INSUFFICIENT_SAMPLE"
+    assert report["date_range"] == {"from": "2025-08-01", "to": "2026-05-31"}
+
+
+@pytest.mark.asyncio
+async def test_api_football_backtest_keeps_180_day_limit(monkeypatch):
+    import tools.backtesting as backtesting
+
+    async def fail_if_called(*_args, **_kwargs):
+        raise AssertionError("API must not be called for an oversized range.")
+
+    monkeypatch.setattr(backtesting, "api_request", fail_if_called)
+    result = await backtesting.backtest_league(
+        league_id=39, season=2025, from_date="2025-01-01",
+        to_date="2025-07-02", source="api_football",
+    )
+
+    assert result["success"] is False
+    assert "180 days" in result["error"]
+
+
+@pytest.mark.asyncio
+async def test_backtest_rejects_unknown_source_before_fetch(monkeypatch):
+    import tools.backtesting as backtesting
+
+    async def fail_if_called(*_args, **_kwargs):
+        raise AssertionError("No provider should be called for an unknown source.")
+
+    monkeypatch.setattr(backtesting, "fetch_football_data_fixtures", fail_if_called)
+    result = await backtesting.backtest_league(
+        league_id=39, season=2025, from_date="2025-08-01",
+        to_date="2025-08-31", source="other",
+    )
+
+    assert result["success"] is False
+    assert "source must be" in result["error"]
