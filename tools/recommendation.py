@@ -496,7 +496,7 @@ async def predict_match_bet(fixture_id: int) -> dict[str, Any]:
         "most_likely_outcome": most_likely,
         "candidates": candidates,
         "available_odds": available_odds,
-        "odds_source": "API-Football; PARI preferred; non-PARI quotes explicitly marked as fallbacks",
+        "odds_source": odds_source,
         "odds_available": bool(best_prices),
         "odds_retrieved_at": prices_response.get("retrieved_at"),
         "odds_error": prices_response.get("error") if not prices_response.get("success") else None,
