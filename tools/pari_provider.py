@@ -164,6 +164,19 @@ async def get_pari_match(event_id: int) -> dict[str, Any]:
 
 
 @mcp.tool()
+async def get_pari_odds_history(event_id: int) -> dict[str, Any]:
+    """Get read-only price-change history for a Pari.ru event.
+
+    Historical quote snapshots can later support movement and closing-line
+    analysis. They are returned as source data only and are not journaled or
+    used in model recommendations by this tool.
+    """
+    if event_id <= 0:
+        return _response(success=False, error="event_id must be positive.")
+    return await _get(f"/pari/odds/history/{event_id}")
+
+
+@mcp.tool()
 async def get_pari_market_types() -> dict[str, Any]:
     """Get the SStats dictionary mapping Pari.ru outcome IDs to market descriptions."""
     return await _get("/pari/odds/market-types")
