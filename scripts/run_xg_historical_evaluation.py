@@ -112,15 +112,19 @@ def _finite_nonnegative(value: Any, *, maximum: float = 10.0) -> float | None:
     return number
 
 
-def _build_market_index(fixtures: list[dict[str, Any]]) -> tuple[dict[tuple[str, str, str], dict[str, Any]], set[tuple[str, str, str]]]:
-    index: dict[tuple[str, str, str], dict[str, Any]] = {}
-    duplicates: set[tuple[str, str, str]] = set()
+def _build_market_index(fixtures: list[dict[str, Any]]) -> tuple[dict[tuple[int, str, str, str], dict[str, Any]], set[tuple[int, str, str, str]]]:
+    index: dict[tuple[int, str, str, str], dict[str, Any]] = {}
+    duplicates: set[tuple[int, str, str, str]] = set()
     for item in fixtures:
         parts = item.get("fixture") or {}
         teams = item.get("teams") or {}
         home = teams.get("home") or {}
         away = teams.get("away") or {}
+        league_id = (parts.get("league") or {}).get("id")
+        if league_id is None:
+            continue
         key = (
+            int(league_id),
             _date_key(parts.get("date")),
             _team_key(home.get("name")),
             _team_key(away.get("name")),
@@ -142,10 +146,13 @@ def build_xg_fixtures(
     market_fixtures: list[dict[str, Any]],
 ) -> dict[str, Any]:
     """Build leakage-safe fixtures; exclude known event issues and invalid xG."""
+    target_season_codes = {f"{year % 100:02d}{(year + 1) % 100:02d}" for year in TARGET_SEASONS}
     issues = {
         (str(row.get("comp") or ""), str(row.get("season") or ""), str(row.get("match_id")))
         for row in issue_rows
         if row.get("match_id") is not None
+        and str(row.get("comp") or "") in OPENPLAY_TO_LEAGUE
+        and str(row.get("season") or "") in target_season_codes
     }
     team_by_match: dict[tuple[str, str, str], dict[str, dict[str, Any]]] = defaultdict(dict)
     for row in team_rows:
@@ -166,6 +173,7 @@ def build_xg_fixtures(
         "missing_team_stats": 0,
         "invalid_xg": 0,
         "score_mismatch": 0,
+        "market_score_mismatch": 0,
         "duplicate_market_key": 0,
     }
     coverage: dict[str, int] = defaultdict(int)
@@ -233,7 +241,7 @@ def build_xg_fixtures(
                 stable_ids[key] = len(stable_ids) + 1
 
         match_date = _date_key(row.get("date"))
-        market_key = (match_date, _team_key(home_name), _team_key(away_name))
+        market_key = (league_id, match_date, _team_key(home_name), _team_key(away_name))
         historical_odds = None
         market_match = market_index.get(market_key)
         if market_key in duplicate_market_keys:
@@ -250,7 +258,7 @@ def build_xg_fixtures(
                     if _no_vig_1x2(historical_odds):
                         odds_complete += 1
             else:
-                skipped["score_mismatch"] += 1
+                skipped["market_score_mismatch"] += 1
 
         coverage[f"{league_id}:{season_code}"] += 1
         output.append({
