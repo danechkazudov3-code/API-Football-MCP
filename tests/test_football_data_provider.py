@@ -110,3 +110,46 @@ def test_parse_football_data_csv_uses_correct_league_name_for_each_division():
             from_date="2026-08-01", to_date="2026-08-31"
         )[0]
         assert fixture["league"]["name"] == league_name
+
+
+
+def test_total_odds_prefer_complete_average_closing_pair():
+    sample = """Date,HomeTeam,AwayTeam,FTHG,FTAG,AvgC>2.5,AvgC<2.5,B365C>2.5,B365C<2.5,Avg>2.5,Avg<2.5
+01/08/2026,Team A,Team B,2,1,1.90,1.95,1.92,1.93,1.85,2.00
+"""
+    fixture = parse_football_data_csv(
+        sample, league_id=39, from_date="2026-08-01", to_date="2026-08-31"
+    )[0]
+    totals = fixture["historical_odds"]["totals_2_5"]
+
+    assert totals["source"] == "Football-Data.co.uk avg_closing total-goals odds"
+    assert totals["odds_timing"] == "closing"
+    assert totals["source_columns"] == {
+        "over": "AvgC>2.5", "under": "AvgC<2.5"
+    }
+    assert (totals["over"], totals["under"]) == (1.90, 1.95)
+
+
+def test_total_odds_fall_back_to_complete_bet365_closing_pair_without_mixing():
+    sample = """Date,HomeTeam,AwayTeam,FTHG,FTAG,AvgC>2.5,AvgC<2.5,B365C>2.5,B365C<2.5,Avg>2.5,Avg<2.5
+01/08/2026,Team A,Team B,2,1,1.90,,1.92,1.93,1.85,2.00
+"""
+    fixture = parse_football_data_csv(
+        sample, league_id=39, from_date="2026-08-01", to_date="2026-08-31"
+    )[0]
+    totals = fixture["historical_odds"]["totals_2_5"]
+
+    assert totals["source"] == "Football-Data.co.uk bet365_closing total-goals odds"
+    assert totals["odds_timing"] == "closing"
+    assert (totals["over"], totals["under"]) == (1.92, 1.93)
+
+
+def test_total_odds_are_omitted_when_no_complete_same_source_pair_exists():
+    sample = """Date,HomeTeam,AwayTeam,FTHG,FTAG,AvgC>2.5,AvgC<2.5,B365C>2.5,B365C<2.5,Avg>2.5,Avg<2.5
+01/08/2026,Team A,Team B,2,1,1.90,,1.92,,1.85,
+"""
+    fixture = parse_football_data_csv(
+        sample, league_id=39, from_date="2026-08-01", to_date="2026-08-31"
+    )[0]
+
+    assert "totals_2_5" not in fixture["historical_odds"]

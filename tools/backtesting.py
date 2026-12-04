@@ -109,6 +109,29 @@ def _historical_opponent_strengths(
     return strengths
 
 
+def _no_vig_total_2_5(odds: dict[str, Any] | None) -> dict[str, float] | None:
+    """Remove overround from a complete, single-source O/U 2.5 market."""
+    totals = (odds or {}).get("totals_2_5") or {}
+    try:
+        over = float(totals["over"])
+        under = float(totals["under"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    if not (
+        math.isfinite(over) and math.isfinite(under)
+        and over > 1.0 and under > 1.0
+    ):
+        return None
+    implied_over, implied_under = 1.0 / over, 1.0 / under
+    total = implied_over + implied_under
+    if not math.isfinite(total) or total <= 0.0:
+        return None
+    return {
+        "over_2_5": implied_over / total,
+        "under_2_5": implied_under / total,
+    }
+
+
 def _no_vig_1x2(odds: dict[str, Any] | None) -> dict[str, float] | None:
     """Normalize a complete same-source 1X2 price triplet to no-vig probabilities."""
     if not odds:
@@ -286,11 +309,16 @@ def run_walk_forward_backtest(
                     actual_result = "home_win" if hg > ag else "away_win" if hg < ag else "draw"
                     historical_odds = item.get("historical_odds") or {}
                     market_probabilities = _no_vig_1x2(historical_odds)
+                    market_total_probabilities = _no_vig_total_2_5(historical_odds)
+                    total_odds = historical_odds.get("totals_2_5") or {}
                     predictions.append({
                         "fixture_id": (item.get("fixture") or {}).get("id"),
                         "date": date_value, "league_id": league_id,
                         "probabilities": probabilities,
                         "market_probabilities": market_probabilities,
+                        "market_total_probabilities": market_total_probabilities,
+                        "historical_total_odds_source": total_odds.get("source"),
+                        "historical_total_odds_timing": total_odds.get("odds_timing"),
                         "historical_odds_source": historical_odds.get("source"),
                         "historical_odds_timing": historical_odds.get("odds_timing"),
                         "model_method": forecast.get("method") or (forecast.get("goal_rates") or {}).get("method"),

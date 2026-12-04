@@ -213,3 +213,50 @@ def test_paired_bootstrap_ci_rejects_invalid_values_and_settings():
         _paired_bootstrap_mean_ci([0.1], confidence=1.0)
     with pytest.raises(ValueError):
         _paired_bootstrap_mean_ci([0.1], iterations=0)
+
+
+
+def test_evaluate_predictions_compares_over_under_market_with_paired_uncertainty():
+    predictions = [{
+        "probabilities": {
+            "home_win": 0.5, "draw": 0.3, "away_win": 0.2,
+            "over_2_5": 0.6,
+        },
+        "actual_result": "home_win",
+        "actual_over_2_5": True,
+        "market_probabilities": None,
+        "market_total_probabilities": {
+            "over_2_5": 0.5, "under_2_5": 0.5,
+        },
+        "historical_total_odds_source": "Football-Data.co.uk avg_closing total-goals odds",
+        "historical_total_odds_timing": "closing",
+    }]
+
+    report = _evaluate_predictions(predictions)
+
+    comparison = report["market_total_comparison"]
+    assert comparison["matches_compared"] == 1
+    assert comparison["model_minus_market_log_loss"] < 0
+    assert comparison["model_minus_market_brier"] < 0
+    assert comparison["model_minus_market_log_loss_paired_bootstrap_95ci"]["sample_size"] == 1
+    assert comparison["odds_source_counts"] == {
+        "Football-Data.co.uk avg_closing total-goals odds": 1
+    }
+    assert report["total_odds_coverage"] == 1
+
+
+def test_evaluate_predictions_does_not_invent_total_market_comparison_without_odds():
+    predictions = [{
+        "probabilities": {
+            "home_win": 0.5, "draw": 0.3, "away_win": 0.2,
+            "over_2_5": 0.6,
+        },
+        "actual_result": "home_win",
+        "actual_over_2_5": True,
+        "market_probabilities": None,
+    }]
+
+    report = _evaluate_predictions(predictions)
+
+    assert report["market_total_comparison"] is None
+    assert report["total_odds_coverage"] == 0
