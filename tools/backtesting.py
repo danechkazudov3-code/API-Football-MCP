@@ -122,13 +122,16 @@ def _calibration_bins(
     buckets: list[list[tuple[float, int]]] = [[] for _ in range(bin_count)]
     for probability, outcome in zip(predicted, observed):
         try:
-            p, y = float(probability), int(outcome)
+            p, y_value = float(probability), float(outcome)
         except (TypeError, ValueError):
             continue
-        if not math.isfinite(p) or not 0.0 <= p <= 1.0 or y not in (0, 1):
+        if (
+            not math.isfinite(p) or not 0.0 <= p <= 1.0
+            or not math.isfinite(y_value) or y_value not in (0.0, 1.0)
+        ):
             continue
         index = min(int(p * bin_count), bin_count - 1)
-        buckets[index].append((p, y))
+        buckets[index].append((p, int(y_value)))
     valid_count = sum(len(bucket) for bucket in buckets)
     if not valid_count:
         return {"count": 0, "expected_calibration_error": None, "bins": []}
