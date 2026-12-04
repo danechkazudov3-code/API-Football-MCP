@@ -43,24 +43,48 @@ def _form(
     }
 
 
-def _season_team_rates(history: list[dict[str, Any]]) -> dict[str, Any]:
-    """Build season-to-date venue rates using only matches already in history."""
+def _season_team_rates(
+    history: list[dict[str, Any]],
+    *,
+    league_baseline: float | None = None,
+    prior_matches: float = 5.0,
+    min_venue_matches: int = 3,
+) -> dict[str, Any]:
+    """Build leakage-free, venue-specific rates with a league-prior shrinkage."""
     home_rows = [row for row in history if row.get("venue") == "home"]
     away_rows = [row for row in history if row.get("venue") == "away"]
-    if not home_rows or not away_rows:
-        return {"available": False, "home_matches": len(home_rows), "away_matches": len(away_rows)}
+    if prior_matches < 0 or min_venue_matches < 1:
+        raise ValueError("prior_matches must be non-negative and min_venue_matches positive.")
+    try:
+        baseline = float(league_baseline)
+    except (TypeError, ValueError):
+        baseline = 1.35
+    if not math.isfinite(baseline) or not 0.5 <= baseline <= 2.5:
+        baseline = 1.35
+    if len(home_rows) < min_venue_matches or len(away_rows) < min_venue_matches:
+        return {
+            "available": False,
+            "home_matches": len(home_rows),
+            "away_matches": len(away_rows),
+            "minimum_venue_matches": min_venue_matches,
+            "prior_goals_per_team_match": baseline,
+        }
 
-    def average(rows: list[dict[str, Any]], key: str) -> float:
-        return sum(float(row[key]) for row in rows) / len(rows)
+    def shrunk_average(rows: list[dict[str, Any]], key: str) -> float:
+        observed_total = sum(float(row[key]) for row in rows)
+        return (observed_total + baseline * prior_matches) / (len(rows) + prior_matches)
 
     return {
         "available": True,
-        "scored_home": average(home_rows, "scored"),
-        "conceded_home": average(home_rows, "conceded"),
-        "scored_away": average(away_rows, "scored"),
-        "conceded_away": average(away_rows, "conceded"),
+        "scored_home": shrunk_average(home_rows, "scored"),
+        "conceded_home": shrunk_average(home_rows, "conceded"),
+        "scored_away": shrunk_average(away_rows, "scored"),
+        "conceded_away": shrunk_average(away_rows, "conceded"),
         "home_matches": len(home_rows),
         "away_matches": len(away_rows),
+        "prior_matches": prior_matches,
+        "prior_goals_per_team_match": baseline,
+        "minimum_venue_matches": min_venue_matches,
     }
 
 
@@ -221,8 +245,8 @@ def run_walk_forward_backtest(
                 away_form = adjust_recent_form_for_opponents(
                     _form(away_source, "away", history_window), strengths
                 )
-                home_season_rates = _season_team_rates(home_hist)
-                away_season_rates = _season_team_rates(away_hist)
+                home_season_rates = _season_team_rates(home_hist, league_baseline=league_baseline)
+                away_season_rates = _season_team_rates(away_hist, league_baseline=league_baseline)
                 forecast = forecast_from_recent_form(
                     home_form, away_form,
                     home_team_rates=home_season_rates,

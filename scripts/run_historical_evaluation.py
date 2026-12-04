@@ -26,6 +26,15 @@ TO_DATE = "2026-06-30"
 
 
 def _summary(report: dict[str, Any]) -> dict[str, Any]:
+    predictions = report.get("predictions") or []
+    extreme_over25_misses = sorted(
+        (
+            row for row in predictions
+            if row.get("actual_over_2_5")
+            and (row.get("probabilities") or {}).get("over_2_5", 1.0) < 0.15
+        ),
+        key=lambda row: (row.get("probabilities") or {}).get("over_2_5", 1.0),
+    )[:10]
     return {
         "success": report.get("success"),
         "status": report.get("status"),
@@ -33,6 +42,21 @@ def _summary(report: dict[str, Any]) -> dict[str, Any]:
         "fixtures_evaluated": report.get("fixtures_evaluated"),
         "metrics": report.get("metrics"),
         "calibration": report.get("calibration"),
+        "extreme_over25_underestimates": [
+            {
+                "date": row.get("date"),
+                "league_id": row.get("league_id"),
+                "home_team": row.get("home_team"),
+                "away_team": row.get("away_team"),
+                "actual_score": row.get("actual_score"),
+                "predicted_over_2_5": (row.get("probabilities") or {}).get("over_2_5"),
+                "lambda_home": (row.get("goal_rates") or {}).get("lambda_home"),
+                "lambda_away": (row.get("goal_rates") or {}).get("lambda_away"),
+                "season_rates_available": row.get("season_rates_available"),
+                "model_method": row.get("model_method"),
+            }
+            for row in extreme_over25_misses
+        ],
         "odds_coverage": report.get("odds_coverage"),
         "odds_coverage_total": report.get("odds_coverage_total"),
         "odds_coverage_rate": report.get("odds_coverage_rate"),

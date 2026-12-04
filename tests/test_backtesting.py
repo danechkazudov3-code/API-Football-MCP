@@ -84,22 +84,42 @@ def test_same_day_results_do_not_leak_into_other_same_day_forecasts(monkeypatch)
     assert all(rows[0]["date"].startswith("2025-01-01") for rows in observed_home_matches)
 
 
-def test_season_team_rates_use_only_available_prior_venue_history():
+def test_season_team_rates_require_three_prior_matches_at_each_venue():
     from tools.backtesting import _season_team_rates
 
     history = [
         {"venue": "home", "scored": 2, "conceded": 1},
         {"venue": "home", "scored": 0, "conceded": 2},
+        {"venue": "home", "scored": 1, "conceded": 1},
         {"venue": "away", "scored": 1, "conceded": 1},
         {"venue": "away", "scored": 3, "conceded": 0},
+        {"venue": "away", "scored": 0, "conceded": 2},
     ]
-    rates = _season_team_rates(history)
+    rates = _season_team_rates(history, league_baseline=1.35)
     assert rates["available"] is True
-    assert rates["scored_home"] == 1.0
-    assert rates["conceded_home"] == 1.5
-    assert rates["scored_away"] == 2.0
-    assert rates["conceded_away"] == 0.5
-    assert _season_team_rates(history[:2])["available"] is False
+    assert rates["scored_home"] == pytest.approx(1.21875)
+    assert rates["conceded_home"] == pytest.approx(1.34375)
+    assert rates["scored_away"] == pytest.approx(1.34375)
+    assert rates["conceded_away"] == pytest.approx(1.21875)
+    assert rates["prior_matches"] == 5.0
+    assert _season_team_rates(history[:4])["available"] is False
+
+
+def test_zero_venue_rates_are_shrunk_toward_the_league_prior():
+    from tools.backtesting import _season_team_rates
+
+    history = [
+        {"venue": venue, "scored": 0, "conceded": 0}
+        for venue in ("home", "away")
+        for _ in range(3)
+    ]
+    rates = _season_team_rates(history, league_baseline=1.4)
+
+    assert rates["available"] is True
+    assert rates["scored_home"] == pytest.approx(0.875)
+    assert rates["conceded_home"] == pytest.approx(0.875)
+    assert rates["scored_away"] == pytest.approx(0.875)
+    assert rates["conceded_away"] == pytest.approx(0.875)
 
 
 def test_backtest_compares_model_with_same_match_no_vig_market():
