@@ -519,3 +519,84 @@ async def test_scan_writes_real_snapshot_and_odds_to_isolated_sqlite_journal(
     assert rows["items"][0]["fixture_id"] == "902"
     assert rows["items"][0]["bookmaker"] == "PARI"
     assert rows["items"][0]["initial_odds"] == 2.10
+
+
+@pytest.mark.asyncio
+async def test_open_matchday_scan_reuses_one_odds_request_per_league(monkeypatch):
+    import tools.scanner as scanner
+
+    form = {
+        "available": True, "matches_played": 8,
+        "average_goals_scored": 1.5, "average_goals_conceded": 1.0,
+        "form": "WWDLW", "matches": [],
+    }
+    entries = []
+    for home, away in (("Arsenal", "Chelsea"), ("Liverpool", "Everton")):
+        entries.append({
+            "fixture": {
+                "id": f"open-matchday:39:{home}:{away}",
+                "date": "2026-12-06T16:30:00",
+                "league": {"id": 39, "name": "Premier League"},
+                "teams": {"home": {"name": home}, "away": {"name": away}},
+            },
+            "home_form": form, "away_form": form,
+            "home_venue_form": form, "away_venue_form": form,
+            "model_home_form": form, "model_away_form": form,
+        })
+
+    async def fake_api(_endpoint, _params):
+        return {"success": False, "error": "API-Football unavailable", "data": []}
+
+    async def fake_fallback(*_args, **_kwargs):
+        return {
+            "success": True, "source": "open-matchday",
+            "fixtures_found_in_window": 2, "fixtures": entries,
+            "data_limitations": ["Daily snapshot; no xG."],
+        }
+
+    provider_calls = []
+    shared_response = {
+        "success": True,
+        "retrieved_at": "2026-12-04T12:00:00+00:00",
+        "quota": {"remaining": 498, "used": 2, "last_cost": 2},
+        "data": [],
+    }
+
+    async def fake_provider(sport_key, *, regions, markets):
+        provider_calls.append((sport_key, regions, markets))
+        return shared_response
+
+    seen_responses = []
+
+    async def fake_prediction(entry, *, odds_response=None):
+        seen_responses.append(odds_response)
+        return {
+            "success": True,
+            "status": "INSUFFICIENT_DATA",
+            "fixture": entry["fixture"],
+            "forecast": {"available": True, "candidates": []},
+            "primary_pick": None,
+            "candidates": [],
+            "odds_available": False,
+            "match_analysis": {"model_inputs": {}},
+        }
+
+    monkeypatch.setattr(scanner, "api_request", fake_api)
+    monkeypatch.setattr(scanner, "fetch_open_matchday_scan", fake_fallback)
+    monkeypatch.setattr(scanner, "get_the_odds_api_soccer_odds", fake_provider)
+    monkeypatch.setattr(scanner, "predict_open_matchday_entry", fake_prediction)
+    monkeypatch.setattr(scanner, "record_scan_reports", lambda *_args, **_kwargs: {
+        "enabled": False, "recorded": 0
+    })
+
+    result = await scan_best_bets(
+        scan_date="2026-12-06", days_ahead=1, league_id=39, max_fixtures=2
+    )
+
+    assert result["success"] is True
+    assert result["fixtures_analyzed"] == 2
+    assert result["odds_provider_usage"]["requests"] == 1
+    assert result["odds_provider_usage"]["credits_reported"] == 2
+    assert provider_calls == [("soccer_epl", "eu", "h2h,totals")]
+    assert seen_responses == [shared_response, shared_response]
+    assert result["best_opportunity"] is None
