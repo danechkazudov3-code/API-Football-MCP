@@ -188,3 +188,127 @@ async def get_pari_odds_history(
 async def get_pari_market_types() -> dict[str, Any]:
     """Get the SStats dictionary mapping Pari.ru outcome IDs to market descriptions."""
     return await _get("/pari/odds/market-types")
+
+
+def _iter_dicts(value: Any):
+    """Yield dictionaries recursively without assuming one provider envelope."""
+    if isinstance(value, dict):
+        yield value
+        for child in value.values():
+            yield from _iter_dicts(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from _iter_dicts(child)
+
+
+def _outcome_descriptor_index(market_types: Any) -> dict[str, dict[str, Any]]:
+    """Index explicit outcomeId descriptors and numeric-keyed descriptor maps."""
+    index: dict[str, dict[str, Any]] = {}
+
+    def visit(value: Any, parent_key: str | None = None) -> None:
+        if isinstance(value, dict):
+            explicit_id = value.get("outcomeId")
+            if explicit_id is not None:
+                index[str(explicit_id)] = value
+            elif parent_key is not None and parent_key.isdigit():
+                # Some dictionary responses encode outcomeId as the object key.
+                index.setdefault(parent_key, value)
+            for key, child in value.items():
+                visit(child, str(key))
+        elif isinstance(value, list):
+            for child in value:
+                visit(child)
+
+    visit(market_types)
+    return index
+
+
+def _extract_pari_outcomes(match_data: Any) -> list[dict[str, Any]]:
+    """Extract only explicit outcomeId/value pairs; preserve unknown market semantics."""
+    import math
+
+    outcomes: list[dict[str, Any]] = []
+    seen: set[tuple[str, str]] = set()
+    for item in _iter_dicts(match_data):
+        if item.get("outcomeId") is None or item.get("value") is None:
+            continue
+        outcome_id = str(item["outcomeId"])
+        try:
+            price = float(item["value"])
+        except (TypeError, ValueError):
+            continue
+        if not math.isfinite(price) or price <= 1.0:
+            continue
+        identity = (outcome_id, str(item["value"]))
+        if identity in seen:
+            continue
+        seen.add(identity)
+        outcomes.append({"outcome_id": outcome_id, "odds": price})
+    return outcomes
+
+
+@mcp.tool()
+async def get_pari_match_market_map(event_id: int) -> dict[str, Any]:
+    """Fetch a Pari feed event and attach dictionary descriptions to its outcome IDs.
+
+    This is a conservative normalization layer: it only joins exact outcomeId
+    matches. It does not infer 1X2/totals labels, calculate no-vig probabilities,
+    or send these third-party prices into prediction recommendations.
+    """
+    if event_id <= 0:
+        return _response(success=False, error="event_id must be positive.")
+
+    import asyncio
+
+    match_response, types_response = await asyncio.gather(
+        _get(f"/pari/match/{event_id}"),
+        _get("/pari/odds/market-types"),
+    )
+    if not match_response.get("success"):
+        return _response(
+            success=False,
+            error="Could not retrieve the Pari event.",
+            data={"match_error": match_response.get("error")},
+        )
+    if not types_response.get("success"):
+        return _response(
+            success=False,
+            error="Could not retrieve the Pari market dictionary.",
+            data={"market_types_error": types_response.get("error")},
+        )
+
+    match_data = match_response.get("data")
+    market_types = types_response.get("data")
+    descriptors = _outcome_descriptor_index(market_types)
+    outcomes = _extract_pari_outcomes(match_data)
+    for outcome in outcomes:
+        outcome["market_descriptor"] = descriptors.get(outcome["outcome_id"])
+
+    return _response(
+        success=True,
+        retrieved_at=match_response.get("retrieved_at"),
+        data={
+            "event_id": event_id,
+            "source": SOURCE,
+            "outcomes": outcomes,
+            "matched_outcome_count": sum(
+                outcome["market_descriptor"] is not None for outcome in outcomes
+            ),
+            "unmatched_outcome_ids": sorted({
+                outcome["outcome_id"] for outcome in outcomes
+                if outcome["market_descriptor"] is None
+            }),
+            "market_types_raw": market_types,
+            "normalization_status": (
+                "DESCRIPTORS_ATTACHED" if outcomes and all(
+                    outcome["market_descriptor"] is not None for outcome in outcomes
+                ) else "PARTIAL_OR_UNVERIFIED"
+            ),
+            "limitations": [
+                "Third-party SStats.net Pari.ru feed; not an official PARI API.",
+                "Market labels and periods are not inferred.",
+                "No-vig probabilities and EV are not calculated.",
+                "Not connected to production prediction recommendations or journal.",
+            ],
+        },
+    )
