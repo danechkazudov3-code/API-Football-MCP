@@ -159,10 +159,10 @@ async def get_odds(
     date: str | None = None,
     timezone: str | None = None,
     page: int | None = None,
-    bookmaker: int = 8,
+    bookmaker: int | None = None,
     bet: int | None = None,
 ) -> dict:
-    """Get pre-match betting odds. Defaults to Bet365 only.
+    """Get pre-match betting odds from all providers unless bookmaker is specified.
 
     When 'bet' is provided: returns full odds for that bet type.
     When 'bet' is omitted: returns a summary listing available bet types and their IDs,
@@ -180,7 +180,7 @@ async def get_odds(
         date: Date (YYYY-MM-DD)
         timezone: Timezone
         page: Page number (results are paginated)
-        bookmaker: Bookmaker ID (default: 8 = Bet365). Common: 1=10Bet, 2=888sport, 6=Bwin, 11=Betway. Use get_bookmakers to find others.
+        bookmaker: Optional bookmaker ID. Omit to receive all available providers; use get_bookmakers to find IDs.
         bet: Bet type ID filter — pass this to get actual odds values
 
     Returns odds grouped by bet type, or a summary of available bet types if no bet filter is set.
@@ -257,7 +257,7 @@ async def get_bookmakers(
         search: Search bookmaker by name (min 3 chars)
 
     Returns list of bookmakers with ID and name.
-    Use the returned ID as the 'bookmaker' param in get_odds (default is 8 = Bet365).
+    Use the returned ID as the optional 'bookmaker' param in get_odds. Without it, all available providers are returned.
     """
     return await api_request("/odds/bookmakers", {"id": id, "search": search})
 
