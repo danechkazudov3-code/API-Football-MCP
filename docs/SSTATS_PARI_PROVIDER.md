@@ -58,7 +58,7 @@ whether a current quote is available.
 - `matchInfo.eventId` identifies the event.
 - `matchInfo.startDate`, `status`, `homeTeam`, `awayTeam`, and
   `tournament` describe the fixture.
-- `matchInfo.lastUpdate` is the source's update timestamp.
+- `matchInfo.lastUpdate` is event-level metadata; it is not a per-quote refresh timestamp.
 - `currentOdds` is a list of quote rows. The list endpoint was observed to
   return `{id, value}`; the detail endpoint may additionally return `name`.
 
@@ -73,7 +73,10 @@ contains `createdAt`, `isLive`, `isSuspended`, and `odds`, where each odds
 row has `id`, `name`, and `value`.
 
 Historical prices must remain separate from current quotes. A historical
-outcome must never be used to complete an incomplete current market.
+outcome must never be used to complete an incomplete current market. The
+history feed is a change log: `createdAt` records when an outcome price last
+changed, not a heartbeat confirming that the current quote remains available.
+
 
 ## Safety gates before production use
 
@@ -91,24 +94,25 @@ outcome must never be used to complete an incomplete current market.
 The live smoke workflow is read-only and does not create forecasts, journal
 records, Neon resources, or paid infrastructure.
 
-## Quote quality gates (added after live verification)
+## Quote-history audit
 
-The normalizer now returns:
-- `quote_freshness.status`: `FRESH`, `STALE`, or `UNKNOWN`, based on
-  `matchInfo.lastUpdate`;
-- `quote_freshness.age_seconds` and the 900-second (15-minute) threshold;
-- `market_completeness.one_x_two_full_time`, requiring all three exact
-  FullTime outcome IDs;
-- `market_completeness.totals_full_time`, requiring Over and Under at the
-  same exact line and period.
+The snapshot collector now requests odds history for each upcoming event and
+joins the latest recorded change to each current quote by exact outcome ID.
+It exposes:
+- the time the current quote was observed by the collector;
+- the last recorded price-change time and age per outcome;
+- whether the history value matches the current quote value;
+- whether the latest change snapshot marked the outcome suspended or blocked;
+- market-level change-quality status for FullTime 1X2 and totals.
 
-A stale or unknown timestamp is not recommendation-eligible. An incomplete
-market is not eligible for no-vig calculations. The live sample's 2026-11-30
-update timestamp was stale relative to the 2026-12-04 verification date, and
-its current 1X2 quote list contained only two of three outcomes. This is a
-real observed limitation, not a missing value to fill from odds history.
+A recent price change is not proof of quote availability. An old price-change
+timestamp is not proof that the quote is invalid; it only means the price has
+not changed recently. The feed does not provide a confirmed per-quote heartbeat,
+so the collector never labels a quote "fresh" based only on `matchInfo.lastUpdate`.
+Markets with mismatched values, blocked/suspended outcomes, incomplete prices,
+or unavailable history are flagged for inspection and are not promoted to
+production recommendations.
 
-
-The top-five-league snapshot collector accepts both observed current-odds row
-shapes. When `name` is absent, it uses only the exact market dictionary
-descriptor joined by outcome ID; it does not infer a label from the price row.
+The fast PR smoke workflow uses `--skip-history` to validate endpoint coverage
+without issuing one history request per event. The scheduled collector includes
+history and rate-limits requests to remain below SStats' documented per-IP limit.

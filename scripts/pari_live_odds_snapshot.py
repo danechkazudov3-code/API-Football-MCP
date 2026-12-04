@@ -21,7 +21,9 @@ from typing import Any
 BASE = "https://api.sstats.net"
 API_KEY = os.getenv("SSTATS_API_KEY", "").strip()
 SOURCE = "SStats.net Pari.ru feed (third-party; experimental)"
-MAX_AGE_SECONDS = 900
+MAX_CHANGE_AGE_SECONDS = 900
+REQUEST_INTERVAL_SECONDS = 2.05
+_LAST_REQUEST_AT: float | None = None
 LOOKAHEAD_DAYS = 14
 TARGET_LEAGUES = [
     {"country": "England", "country_aliases": ["England", "United Kingdom"], "league_alias": "Premier League"},
@@ -44,6 +46,12 @@ def get_json(path: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
     )
     last_error = "request failed"
     for attempt in range(3):
+        global _LAST_REQUEST_AT
+        if _LAST_REQUEST_AT is not None:
+            wait = REQUEST_INTERVAL_SECONDS - (time.monotonic() - _LAST_REQUEST_AT)
+            if wait > 0:
+                time.sleep(wait)
+        _LAST_REQUEST_AT = time.monotonic()
         try:
             with urllib.request.urlopen(request, timeout=20) as response:
                 if response.status != 200:
@@ -78,22 +86,153 @@ def parse_time(value: Any) -> datetime | None:
         return None
 
 
-def quote_freshness(last_update: Any, now: datetime) -> dict[str, Any]:
-    parsed = parse_time(last_update)
-    if parsed is None:
-        return {"status": "UNKNOWN", "last_update": last_update, "age_seconds": None}
-    age = int((now - parsed).total_seconds())
-    if age < 0:
-        status = "UNKNOWN"
-    elif age > MAX_AGE_SECONDS:
-        status = "STALE"
-    else:
-        status = "FRESH"
+def history_index(history_payload: dict[str, Any], now: datetime) -> dict[str, dict[str, Any]]:
+    """Index the latest recorded change per exact outcome ID.
+
+    SStats history is a change log, not a quote heartbeat. Its timestamp is
+    retained as last_change_at and is never mislabelled as a quote refresh time.
+    """
+    latest: dict[str, dict[str, Any]] = {}
+    for snapshot in history_payload.get("data", []) or []:
+        if not isinstance(snapshot, dict):
+            continue
+        created = parse_time(snapshot.get("createdAt"))
+        if created is None:
+            continue
+        for quote in snapshot.get("odds", []) or []:
+            if not isinstance(quote, dict) or quote.get("id") is None:
+                continue
+            outcome_id = str(quote["id"])
+            existing = latest.get(outcome_id)
+            if existing and existing["_created"] >= created:
+                continue
+            try:
+                history_value = float(quote.get("value"))
+            except (TypeError, ValueError):
+                history_value = None
+            age = int((now - created).total_seconds())
+            latest[outcome_id] = {
+                "_created": created,
+                "last_change_at": created.isoformat(),
+                "last_change_age_seconds": max(age, 0) if age >= 0 else None,
+                "last_change_status": (
+                    "UNKNOWN" if age < 0 else
+                    "RECENT_CHANGE" if age <= MAX_CHANGE_AGE_SECONDS else
+                    "NO_RECENT_CHANGE"
+                ),
+                "history_value": history_value,
+                "is_suspended": bool(snapshot.get("isSuspended")),
+                "is_live": bool(snapshot.get("isLive")),
+                "is_blocked": bool(quote.get("isBlocked")),
+            }
+    for value in latest.values():
+        value.pop("_created", None)
+    return latest
+
+
+def attach_history_to_quotes(
+    quotes: list[dict[str, Any]],
+    history_by_outcome: dict[str, dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Attach last-change metadata and compare history price with currentOdds."""
+    for quote in quotes:
+        history = history_by_outcome.get(quote["outcome_id"])
+        if not history:
+            quote["history_status"] = "UNKNOWN"
+            quote["history_value_matches_current"] = None
+            continue
+        quote.update({
+            "last_change_at": history["last_change_at"],
+            "last_change_age_seconds": history["last_change_age_seconds"],
+            "last_change_status": history["last_change_status"],
+            "last_change_suspended": history["is_suspended"],
+            "last_change_live": history["is_live"],
+            "last_change_blocked": history["is_blocked"],
+        })
+        history_value = history.get("history_value")
+        matches = (
+            history_value is not None
+            and math.isclose(float(quote["odds"]), history_value, rel_tol=0.0, abs_tol=1e-9)
+        )
+        quote["history_value_matches_current"] = matches
+        quote["history_status"] = (
+            "VALUE_MISMATCH" if history_value is not None and not matches
+            else history["last_change_status"]
+        )
+    return quotes
+
+
+def market_update_quality(
+    quotes: list[dict[str, Any]],
+    descriptors: dict[str, dict[str, Any]],
+) -> dict[str, Any]:
+    """Summarize last-change evidence without treating it as a quote heartbeat."""
+    by_id = {row["outcome_id"]: row for row in quotes}
+
+    def quality_for(required_ids: set[str]) -> dict[str, Any]:
+        if not required_ids:
+            return {"status": "UNMAPPED"}
+        if not required_ids <= set(by_id):
+            return {
+                "status": "INCOMPLETE",
+                "quoted_count": len(required_ids & set(by_id)),
+                "required_count": len(required_ids),
+            }
+        rows = [by_id[oid] for oid in required_ids]
+        if any(row.get("history_status") in {"UNKNOWN", "SKIPPED"} for row in rows):
+            status = "HISTORY_UNKNOWN" if any(row.get("history_status") == "UNKNOWN" for row in rows) else "HISTORY_SKIPPED"
+        elif any(row.get("history_status") == "VALUE_MISMATCH" for row in rows):
+            status = "VALUE_MISMATCH"
+        elif any(row.get("last_change_suspended") for row in rows):
+            status = "SUSPENDED"
+        elif any(row.get("last_change_blocked") for row in rows):
+            status = "BLOCKED"
+        elif any(row.get("last_change_status") == "UNKNOWN" for row in rows):
+            status = "UNKNOWN"
+        else:
+            ages = [row["last_change_age_seconds"] for row in rows if row.get("last_change_age_seconds") is not None]
+            status = "RECENT_CHANGE" if len(ages) == len(rows) and max(ages) <= MAX_CHANGE_AGE_SECONDS else "NO_RECENT_CHANGE"
+        timestamps = [row.get("last_change_at") for row in rows if row.get("last_change_at")]
+        ages = [row.get("last_change_age_seconds") for row in rows if row.get("last_change_age_seconds") is not None]
+        return {
+            "status": status,
+            "oldest_outcome_last_change_at": min(timestamps) if timestamps else None,
+            "oldest_outcome_change_age_seconds": max(ages) if ages else None,
+            "outcome_last_changes": {
+                row["outcome_id"]: {
+                    "last_change_at": row.get("last_change_at"),
+                    "last_change_age_seconds": row.get("last_change_age_seconds"),
+                    "history_status": row.get("history_status"),
+                }
+                for row in rows
+            },
+        }
+
+    one_x_two_ids = {
+        oid for oid, desc in descriptors.items()
+        if str(desc.get("market", "")).casefold() == "1x2"
+        and str(desc.get("period", "")).casefold() == "fulltime"
+    }
+    totals: dict[str, set[str]] = {}
+    for oid, desc in descriptors.items():
+        if str(desc.get("market", "")).casefold() not in {"total", "totals"}:
+            continue
+        if str(desc.get("period", "")).casefold() != "fulltime" or desc.get("parameter") is None:
+            continue
+        if str(desc.get("name", "")).casefold() in {"over", "under"}:
+            totals.setdefault(str(desc["parameter"]), set()).add(oid)
+
     return {
-        "status": status,
-        "last_update": parsed.isoformat(),
-        "age_seconds": max(age, 0),
-        "max_age_seconds": MAX_AGE_SECONDS,
+        "one_x_two_full_time": quality_for(one_x_two_ids),
+        "totals_full_time": [
+            {"line": descriptors[next(iter(ids))].get("parameter"), **quality_for(ids)}
+            for _, ids in sorted(totals.items(), key=lambda item: float(item[0]))
+            if ids & set(by_id)
+        ],
+        "interpretation": (
+            "last_change_at is the latest recorded price change, not a provider heartbeat "
+            "or proof that a bookmaker still accepts the quote"
+        ),
     }
 
 
@@ -214,6 +353,7 @@ def select_leagues(country_payload: dict[str, Any], league_payload: dict[str, An
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", help="Write the JSON snapshot to this path; omit for stdout.")
+    parser.add_argument("--skip-history", action="store_true", help="Skip per-event odds history calls for fast smoke checks.")
     args = parser.parse_args()
 
     now = datetime.now(timezone.utc)
@@ -223,14 +363,15 @@ def main() -> int:
     snapshot = {
         "generated_at": now.isoformat(),
         "source": SOURCE,
-        "freshness_threshold_seconds": MAX_AGE_SECONDS,
+        "last_change_recency_threshold_seconds": MAX_CHANGE_AGE_SECONDS,
         "lookahead_days": LOOKAHEAD_DAYS,
         "coverage": [],
         "matches": [],
         "limitations": [
             "Third-party SStats.net Pari.ru feed; not an official PARI API.",
             "Only current top-flight leagues in England, Spain, Italy, Germany, and France are queried.",
-            "Stale/unknown quotes and incomplete markets are retained for visibility but are not recommendation-eligible.",
+            "matchInfo.lastUpdate is event-level metadata, not a per-quote refresh timestamp.",
+            "Odds history timestamps represent last recorded price changes, not quote heartbeats or proof of book availability.",
             "No-vig, EV, forecasts, or journal writes are performed by this collector.",
         ],
     }
@@ -288,7 +429,14 @@ def main() -> int:
                 if kickoff is None or kickoff < now - timedelta(hours=1) or kickoff > now + timedelta(days=LOOKAHEAD_DAYS):
                     continue
                 quotes = map_quotes(event.get("currentOdds"), descriptors)
-                freshness = quote_freshness(info.get("lastUpdate"), now)
+                if not args.skip_history and info.get("eventId") and quotes:
+                    history_payload = get_json(f"/pari/odds/history/{info['eventId']}")
+                    history_by_outcome = history_index(history_payload, now)
+                    quotes = attach_history_to_quotes(quotes, history_by_outcome)
+                else:
+                    for quote in quotes:
+                        quote["history_status"] = "SKIPPED" if args.skip_history else "UNKNOWN"
+                        quote["history_value_matches_current"] = None
                 snapshot["matches"].append({
                     "event_id": info.get("eventId"),
                     "kickoff": info.get("startDate"),
@@ -300,10 +448,11 @@ def main() -> int:
                     "away_team": (info.get("awayTeam") or {}).get("name"),
                     "home_team_id": (info.get("homeTeam") or {}).get("id"),
                     "away_team_id": (info.get("awayTeam") or {}).get("id"),
-                    "last_update": info.get("lastUpdate"),
-                    "quote_freshness": freshness,
+                    "event_last_update": info.get("lastUpdate"),
+                    "quotes_observed_at": now.isoformat(),
                     "current_odds": quotes,
                     "market_completeness": market_completeness(quotes, descriptors),
+                    "market_update_quality": market_update_quality(quotes, descriptors),
                     "source": SOURCE,
                 })
         snapshot["coverage"].append(coverage_item)

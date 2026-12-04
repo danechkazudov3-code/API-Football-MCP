@@ -36,16 +36,80 @@ def test_snapshot_collector_maps_observed_outcome_ids_and_keeps_source_labels():
     assert quotes[2]["descriptor_matched"] is False
 
 
-def test_snapshot_collector_rejects_stale_unknown_and_future_quote_timestamps():
-    now = datetime(2026, 12, 4, 12, 0, tzinfo=timezone.utc)
-    fresh = collector.quote_freshness("2026-12-04T11:55:00+00:00", now)
-    stale = collector.quote_freshness("2026-11-30T09:06:24+03:00", now)
-    unknown = collector.quote_freshness(None, now)
-    future = collector.quote_freshness("2026-12-04T12:05:00+00:00", now)
-    assert fresh["status"] == "FRESH"
-    assert stale["status"] == "STALE"
-    assert unknown["status"] == "UNKNOWN"
-    assert future["status"] == "UNKNOWN"
+def test_snapshot_collector_indexes_latest_history_change_per_outcome():
+    now = datetime(2026, 12, 4, 14, 0, tzinfo=timezone.utc)
+    indexed = collector.history_index({
+        "data": [
+            {
+                "createdAt": "2026-12-04T13:00:00+00:00",
+                "isSuspended": False,
+                "isLive": False,
+                "odds": [{"id": 8250, "value": 2.0}],
+            },
+            {
+                "createdAt": "2026-12-04T13:55:00+00:00",
+                "isSuspended": False,
+                "isLive": False,
+                "odds": [{"id": 8250, "value": 1.95}, {"id": 8253, "value": 4.1}],
+            },
+        ]
+    }, now)
+    assert indexed["8250"]["last_change_at"] == "2026-12-04T13:55:00+00:00"
+    assert indexed["8250"]["history_value"] == 1.95
+    assert indexed["8250"]["last_change_status"] == "RECENT_CHANGE"
+    assert indexed["8253"]["last_change_age_seconds"] == 300
+
+
+def test_snapshot_collector_compares_current_quotes_with_latest_history():
+    quotes = [{"outcome_id": "8250", "odds": 1.95}, {"outcome_id": "8253", "odds": 4.15}]
+    history = {
+        "8250": {
+            "last_change_at": "2026-12-04T13:55:00+00:00",
+            "last_change_age_seconds": 300,
+            "last_change_status": "RECENT_CHANGE",
+            "history_value": 1.95,
+            "is_suspended": False,
+            "is_live": False,
+            "is_blocked": False,
+        },
+        "8253": {
+            "last_change_at": "2026-12-04T13:50:00+00:00",
+            "last_change_age_seconds": 600,
+            "last_change_status": "RECENT_CHANGE",
+            "history_value": 4.10,
+            "is_suspended": False,
+            "is_live": False,
+            "is_blocked": False,
+        },
+    }
+    mapped = collector.attach_history_to_quotes(quotes, history)
+    assert mapped[0]["history_value_matches_current"] is True
+    assert mapped[1]["history_value_matches_current"] is False
+    assert mapped[1]["history_status"] == "VALUE_MISMATCH"
+
+
+def test_snapshot_collector_reports_market_last_change_quality():
+    descriptors = collector.descriptor_index({
+        "data": [{
+            "id": 1,
+            "name": "1X2",
+            "outcomes": [
+                {"id": 8250, "name": "1", "period": "FullTime", "parameter": None},
+                {"id": 8253, "name": "2", "period": "FullTime", "parameter": None},
+                {"id": 8256, "name": "X", "period": "FullTime", "parameter": None},
+            ],
+        }]
+    })
+    recent = [
+        {"outcome_id": oid, "history_status": "RECENT_CHANGE", "last_change_status": "RECENT_CHANGE",
+         "last_change_age_seconds": age, "last_change_at": f"2026-12-04T13:{55-i:02d}:00+00:00",
+         "last_change_suspended": False, "last_change_blocked": False}
+        for i, (oid, age) in enumerate((("8250", 300), ("8253", 600), ("8256", 800)))
+    ]
+    old = [dict(row, history_status="NO_RECENT_CHANGE", last_change_status="NO_RECENT_CHANGE",
+                last_change_age_seconds=3600) for row in recent]
+    assert collector.market_update_quality(recent, descriptors)["one_x_two_full_time"]["status"] == "RECENT_CHANGE"
+    assert collector.market_update_quality(old, descriptors)["one_x_two_full_time"]["status"] == "NO_RECENT_CHANGE"
 
 
 def test_snapshot_collector_requires_complete_market_coverage():
