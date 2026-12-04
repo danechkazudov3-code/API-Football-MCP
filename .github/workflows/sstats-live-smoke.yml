@@ -8,6 +8,11 @@ on:
       - "scripts/sstats_live_smoke.py"
   workflow_dispatch:
 
+# Share a repository-wide lock with the scheduled snapshot collector.
+concurrency:
+  group: sstats-api-readonly
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
