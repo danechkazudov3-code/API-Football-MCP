@@ -48,11 +48,13 @@ def extract_best_prices(
     odds_response: dict[str, Any],
     *,
     allowed_bookmakers: set[str] | None = None,
+    preferred_bookmaker: str = "PARI",
 ) -> dict[str, dict[str, Any]]:
-    """Extract best prices; calculate no-vig only within a complete single-book market.
+    """Prefer the configured bookmaker; explicitly label other-book fallback prices.
 
     An optional allowlist can restrict providers, using exact normalized names.
-    By default all bookmakers returned by the odds provider are eligible.
+    PARI is preferred by default. If it has no quote for a selection, the best
+    available non-PARI quote is returned with an explicit fallback marker.
     No-vig probabilities are never synthesized across bookmakers.
     """
     best: dict[str, dict[str, Any]] = {}
@@ -63,6 +65,7 @@ def extract_best_prices(
         {_normalize_bookmaker_name(name) for name in allowed_bookmakers}
         if allowed_bookmakers is not None else None
     )
+    preferred_name = _normalize_bookmaker_name(preferred_bookmaker)
     observed_at = odds_response.get("retrieved_at")
     for fixture in odds_response.get("data") or []:
         provider_updated_at = fixture.get("update")
@@ -98,9 +101,19 @@ def extract_best_prices(
                     overround = None
 
                 for key, price in selections.items():
+                    is_preferred = bool(preferred_name) and (
+                        _normalize_bookmaker_name(book_name) == preferred_name
+                    )
                     quote = {
                         "odds": price,
                         "bookmaker": book_name,
+                        "preferred_bookmaker": preferred_bookmaker,
+                        "bookmaker_policy": "PREFERRED" if is_preferred else "NON_PREFERRED_FALLBACK",
+                        "bookmaker_fallback": not is_preferred,
+                        "bookmaker_fallback_reason": (
+                            None if is_preferred else
+                            f"{preferred_bookmaker} quote unavailable for this selection"
+                        ),
                         "implied_probability": round(1.0 / price, 6),
                         "no_vig_probability": (
                             round(implied[key] / overround, 6)
@@ -112,7 +125,15 @@ def extract_best_prices(
                         "odds_observed_at": observed_at,
                         "odds_source": "API-Football",
                     }
-                    if key not in best or price > best[key]["odds"]:
+                    current = best.get(key)
+                    if (
+                        current is None
+                        or (current.get("bookmaker_fallback") and not quote["bookmaker_fallback"])
+                        or (
+                            current.get("bookmaker_fallback") == quote["bookmaker_fallback"]
+                            and price > current["odds"]
+                        )
+                    ):
                         best[key] = quote
     return best
 
@@ -148,7 +169,7 @@ async def predict_match_bet(fixture_id: int) -> dict[str, Any]:
         }
 
     prices_response = await api_request("/odds", {"fixture": fixture_id})
-    # Use the best quotes returned by the configured odds provider; no bookmaker is hard-coded.
+    # PARI is preferred; other returned quotes are explicit fallbacks, never silently substituted.
     best_prices = extract_best_prices(prices_response)
     candidates = []
 
@@ -195,7 +216,7 @@ async def predict_match_bet(fixture_id: int) -> dict[str, Any]:
         "primary_pick": primary,
         "most_likely_outcome": most_likely,
         "candidates": candidates,
-        "odds_source": "API-Football; best returned bookmaker quotes; no hard-coded bookmaker",
+        "odds_source": "API-Football; PARI preferred; non-PARI quotes explicitly marked as fallbacks",
         "odds_available": bool(best_prices),
         "odds_retrieved_at": prices_response.get("retrieved_at"),
         "odds_error": prices_response.get("error") if not prices_response.get("success") else None,
