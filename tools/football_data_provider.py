@@ -67,6 +67,33 @@ _ODDS_COLUMN_PRIORITY = (
 )
 
 
+_TOTALS_ODDS_COLUMN_PRIORITY = (
+    ("avg_closing", ("AvgC>2.5", "AvgC<2.5")),
+    ("bet365_closing", ("B365C>2.5", "B365C<2.5")),
+    ("avg_opening", ("Avg>2.5", "Avg<2.5")),
+    ("bet365_opening", ("B365>2.5", "B365<2.5")),
+    ("legacy_average", ("BbAv>2.5", "BbAv<2.5")),
+)
+
+
+def _extract_historical_total_odds(row: dict[str, str]) -> dict[str, Any] | None:
+    """Select one complete over/under 2.5 market; never mix sources or times."""
+    for source, columns in _TOTALS_ODDS_COLUMN_PRIORITY:
+        prices = [_number(row, column) for column in columns]
+        if all(price is not None for price in prices):
+            return {
+                "over": prices[0],
+                "under": prices[1],
+                "source": f"Football-Data.co.uk {source} total-goals odds",
+                "source_columns": {"over": columns[0], "under": columns[1]},
+                "odds_timing": "closing" if source.endswith("closing") else (
+                    "opening" if source.endswith("opening") else "legacy_unspecified"
+                ),
+            }
+    return None
+
+
+
 def _extract_historical_odds(row: dict[str, str]) -> dict[str, Any]:
     """Select one complete 1X2 market snapshot; never mix sources or timestamps."""
     for source, columns in _ODDS_COLUMN_PRIORITY:
@@ -131,6 +158,9 @@ def parse_football_data_csv(
         home_name = row["HomeTeam"].strip()
         away_name = row["AwayTeam"].strip()
         odds = _extract_historical_odds(row)
+        total_odds = _extract_historical_total_odds(row)
+        if total_odds:
+            odds["totals_2_5"] = total_odds
         fixtures.append({
             "fixture": {
                 "id": index,
@@ -217,6 +247,10 @@ async def fetch_football_data_fixtures(
         "date_samples": date_samples,
         "odds_available": sum(
             all((item.get("historical_odds") or {}).get(key) for key in ("home", "draw", "away"))
+            for item in fixtures
+        ),
+        "totals_odds_available": sum(
+            bool((item.get("historical_odds") or {}).get("totals_2_5"))
             for item in fixtures
         ),
     }
