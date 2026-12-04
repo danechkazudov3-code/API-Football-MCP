@@ -258,8 +258,14 @@ def _extract_pari_outcomes(match_data: Any) -> list[dict[str, Any]]:
     for item in _iter_dicts(match_data):
         # Live SStats uses currentOdds:[{id, name, value}]. Keep compatibility
         # with explicit outcomeId/value pairs, but never infer an ID from a label.
-        raw_id = item.get("outcomeId", item.get("id"))
-        if raw_id is None or item.get("value") is None:
+        raw_id = item.get("outcomeId")
+        if raw_id is None:
+            # The observed SStats row is {id, name, value}; requiring name
+            # prevents unrelated match metadata IDs from being treated as odds.
+            if item.get("id") is None or not isinstance(item.get("name"), str):
+                continue
+            raw_id = item["id"]
+        if item.get("value") is None:
             continue
         try:
             price = float(item["value"])
