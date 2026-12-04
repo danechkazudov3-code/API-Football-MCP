@@ -70,9 +70,9 @@ async def predict_match_by_names(
 ) -> dict[str, Any]:
     """Find an upcoming fixture by team names, fetch its bookmaker odds and forecast it.
 
-    PARI is preferred by the existing odds-selection policy. If PARI is absent,
-    other bookmakers remain explicitly labelled fallbacks; they are never
-    presented as PARI. If team or fixture resolution is ambiguous, this tool
+    The Odds API is preferred for mapped leagues, selecting the best available
+    complete bookmaker market. API-Football is an explicitly labelled fallback.
+    If team or fixture resolution is ambiguous, this tool
     returns candidate matches instead of guessing.
     """
     home_query = home_team.strip() if isinstance(home_team, str) else ""
@@ -177,7 +177,7 @@ async def predict_match_by_names(
             "source": prediction.get("odds_source"),
             "retrieved_at": prediction.get("odds_retrieved_at"),
             "available": prediction.get("odds_available", False),
-            "bookmaker_policy": "PARI preferred; non-PARI prices explicitly marked as fallbacks",
+            "bookmaker_policy": "The Odds API best complete bookmaker market; API-Football fallback explicitly labelled",
         },
         "warning": (
             "Forecast probabilities are experimental and not a validated profitable strategy. "

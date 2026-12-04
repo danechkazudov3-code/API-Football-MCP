@@ -87,3 +87,32 @@ probabilities remain experimental and VALUE_BET remains disabled.
 The automatic pre-match recommendation tool prioritizes PARI. For each selection, a PARI quote wins even if another bookmaker offers a higher price. If PARI has no quote for that selection, the highest available non-PARI quote may be shown, but it is explicitly marked as a fallback. Each quote retains its bookmaker identity and fallback metadata. No-vig probabilities are calculated only from a complete market supplied by that same bookmaker; prices from different bookmakers are never combined to synthesize a market.
 
 A candidate can be `LEAN` only when both point-estimate EV is non-negative and no-vig edge is strictly positive. `VALUE_BET` additionally requires validated model status, an uncertainty lower bound, positive conservative edge, and the configured conservative EV threshold.
+
+
+## The Odds API as the primary pre-match price source
+
+For mapped competitions, `predict_match_bet` now requests The Odds API first
+using the EU region and the featured `h2h` (1X2) and `totals` markets. The
+current mapping covers API-Football league IDs 39, 140, 135, 78, 61, 2 and 3.
+The provider request normally costs two credits per analyzed match.
+
+A provider event is accepted only when normalized home and away names match
+exactly and kickoff is within 15 minutes of the API-Football fixture. Ambiguous,
+unmatched or time-mismatched events are rejected. No fuzzy team-name matching
+or reversed home/away matching is used.
+
+For each bookmaker, no-vig probabilities are calculated only from that
+bookmaker's complete market. The system uses the best available complete
+market quote per selection; totals are limited to the model's supported 2.5
+line. The Odds API does not currently provide the BTTS market through this
+adapter, so BTTS prices remain unavailable from that source.
+
+If the provider key, league coverage, event match or usable odds are missing,
+the workflow falls back to API-Football odds and labels that fallback. Prices
+from the two providers are never mixed in one recommendation. Provider event
+ID, bookmaker identity, source, observation time and bookmaker update time are
+retained.
+
+The adapter and this integration do not validate the Poisson model. The model
+remains experimental, and `VALUE_BET` remains disabled until chronological
+out-of-sample calibration and validation are completed.
