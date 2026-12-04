@@ -1,6 +1,7 @@
 """API-Football MCP Server — comprehensive MCP server for API-Football v3."""
 
 import argparse
+import os
 import sys
 
 from mcp.server.fastmcp import FastMCP
