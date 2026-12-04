@@ -118,7 +118,10 @@ def map_quotes(raw_quotes: Any, descriptors: dict[str, dict[str, Any]]) -> list[
     if not isinstance(raw_quotes, list):
         return result
     for quote in raw_quotes:
-        if not isinstance(quote, dict) or quote.get("id") is None or not isinstance(quote.get("name"), str):
+        # /pari/matches returns {id, value}; /pari/match/{eventId} may
+        # additionally include a human-readable name. The exact dictionary
+        # descriptor is the authoritative label when the list name is absent.
+        if not isinstance(quote, dict) or quote.get("id") is None or quote.get("value") is None:
             continue
         try:
             price = float(quote.get("value"))
@@ -127,13 +130,15 @@ def map_quotes(raw_quotes: Any, descriptors: dict[str, dict[str, Any]]) -> list[
         if not math.isfinite(price) or price <= 1.0:
             continue
         outcome_id = str(quote["id"])
-        result.append({
+        row = {
             "outcome_id": outcome_id,
-            "source_name": quote["name"],
             "odds": price,
             "market_descriptor": descriptors.get(outcome_id),
             "descriptor_matched": outcome_id in descriptors,
-        })
+        }
+        if isinstance(quote.get("name"), str):
+            row["source_name"] = quote["name"]
+        result.append(row)
     return result
 
 
