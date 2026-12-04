@@ -40,3 +40,37 @@ The openplay data licence is CC-BY 4.0. Its README says the underlying event dat
 ## Interpretation
 
 This is an independent research benchmark, not a production feature. Even if xG improves the goals baseline, that alone does not establish a betting edge, positive ROI, closing-line value, or PARI-specific performance. Production forecasts remain unchanged until the source, calibration and multiple later holdouts are validated.
+
+
+## Results: 2025/26 holdout (run 2026-12-04)
+
+<badge>Research result</badge>
+
+The successful GitHub Actions run evaluated 5,251 clean xG fixtures across the five leagues, producing 4,898 time-safe forecasts. Separate calibration used 3,190 forecasts from 2023/24–2024/25; the 2025/26 holdout contained 1,708 forecasts. Complete historical closing 1X2 odds were available for 1,324 holdout matches. No dataset download failures occurred; 4 known data-issue matches in the target scope were excluded.
+
+### xG model versus goals baseline
+
+Both models were evaluated on the exact same 1,708 holdout matches and calibrated separately on the training seasons.
+
+| Metric | xG model minus goals model | Paired bootstrap 95% CI |
+|---|---:|---:|
+| 1X2 Log Loss | +0.00852 | +0.00214 to +0.01488 |
+| 1X2 Brier Score | +0.00623 | +0.00166 to +0.01054 |
+
+Positive differences mean the xG-driven variant is worse. Both intervals are above zero. In this implementation, replacing historical goals with this provider's xG/xGA did not improve the existing baseline.
+
+### Comparison with historical closing market
+
+The market comparison uses 1,324 holdout matches with complete Football-Data.co.uk average closing 1X2 prices. These are not PARI prices.
+
+| Model | Log Loss | Model minus market (95% CI) | Brier | Model minus market (95% CI) |
+|---|---:|---:|---:|---:|
+| Goals baseline | 1.01119 | +0.03954 (+0.02689, +0.05260) | 0.60463 | +0.02655 (+0.01755, +0.03530) |
+| xG-driven | 1.01803 | +0.04638 (+0.03216, +0.06141) | 0.60981 | +0.03173 (+0.02140, +0.04174) |
+| No-vig closing market | 0.97165 | — | 0.57808 | — |
+
+The market outperformed both models on both metrics, with paired bootstrap intervals strictly above zero.
+
+### Decision
+
+**Do not switch the production model to this xG feature.** The independent xG source was useful for testing but did not improve predictive quality in this simple Poisson implementation. Keep it as an offline research benchmark only. No live forecasts, model weights, VALUE_BET rules or journal behavior were changed. No ROI or CLV was calculated.
