@@ -19,6 +19,7 @@ if str(ROOT_DIR) not in sys.path:
 
 from tools.backtesting import _calibration_bins, run_walk_forward_backtest
 from tools.football_data_provider import DIVISIONS, fetch_football_data_fixtures
+from tools.poisson_model import build_score_matrix, derive_market_probabilities
 
 
 SEASONS = {
@@ -92,6 +93,88 @@ def _fit_temperature_over25(predictions: list[dict[str, Any]]) -> float:
         if loss < best_loss:
             best_temperature, best_loss = temperature, loss
     return best_temperature
+
+
+def _poisson_probability(rate: float, goals: int) -> float:
+    return math.exp(-rate + goals * math.log(rate) - math.lgamma(goals + 1))
+
+
+def _dixon_coles_tau(
+    home_goals: int,
+    away_goals: int,
+    lambda_home: float,
+    lambda_away: float,
+    rho: float,
+) -> float:
+    if home_goals == 0 and away_goals == 0:
+        return 1.0 - lambda_home * lambda_away * rho
+    if home_goals == 0 and away_goals == 1:
+        return 1.0 + lambda_home * rho
+    if home_goals == 1 and away_goals == 0:
+        return 1.0 + lambda_away * rho
+    if home_goals == 1 and away_goals == 1:
+        return 1.0 - rho
+    return 1.0
+
+
+def _fit_dixon_coles_rho(predictions: list[dict[str, Any]]) -> dict[str, Any]:
+    usable = []
+    for row in predictions:
+        rates = row.get("goal_rates") or {}
+        score = row.get("actual_score")
+        if not rates.get("lambda_home") or not rates.get("lambda_away") or not score:
+            continue
+        lambda_home = float(rates["lambda_home"])
+        lambda_away = float(rates["lambda_away"])
+        if not (0 < lambda_home <= 4.5 and 0 < lambda_away <= 4.5):
+            continue
+        usable.append((lambda_home, lambda_away, int(score[0]), int(score[1])))
+    if not usable:
+        raise ValueError("No valid training goal rates available for Dixon-Coles fitting.")
+
+    best_rho, best_loss = 0.0, math.inf
+    for step in range(151):
+        rho = -step / 1000.0
+        loss = 0.0
+        for lambda_home, lambda_away, home_goals, away_goals in usable:
+            tau = _dixon_coles_tau(
+                home_goals, away_goals, lambda_home, lambda_away, rho
+            )
+            likelihood = (
+                _poisson_probability(lambda_home, home_goals)
+                * _poisson_probability(lambda_away, away_goals)
+                * tau
+            )
+            loss -= math.log(_safe_probability(likelihood))
+        loss /= len(usable)
+        if loss < best_loss:
+            best_rho, best_loss = rho, loss
+    return {
+        "rho": best_rho,
+        "training_matches": len(usable),
+        "negative_log_likelihood": best_loss,
+        "search_range": [-0.15, 0.0],
+        "at_search_boundary": best_rho in (-0.15, 0.0),
+    }
+
+
+def _apply_dixon_coles(
+    predictions: list[dict[str, Any]],
+    rho: float,
+) -> list[dict[str, Any]]:
+    adjusted = []
+    for row in predictions:
+        rates = row.get("goal_rates") or {}
+        matrix = build_score_matrix(
+            float(rates["lambda_home"]),
+            float(rates["lambda_away"]),
+            dixon_coles_rho=rho,
+        )
+        updated = dict(row)
+        updated["probabilities"] = derive_market_probabilities(matrix)
+        updated["model_method"] = "opponent_adjusted_time_weighted_dixon_coles_v1"
+        adjusted.append(updated)
+    return adjusted
 
 
 def _evaluate_predictions(
@@ -302,6 +385,11 @@ async def main() -> None:
 
     temperature_1x2 = _fit_temperature_1x2(training)
     temperature_over25 = _fit_temperature_over25(training)
+    dixon_coles_fit = _fit_dixon_coles_rho(training)
+    dixon_coles_training = _apply_dixon_coles(training, dixon_coles_fit["rho"])
+    dixon_coles_holdout = _apply_dixon_coles(holdout, dixon_coles_fit["rho"])
+    dixon_coles_temperature_1x2 = _fit_temperature_1x2(dixon_coles_training)
+    dixon_coles_temperature_over25 = _fit_temperature_over25(dixon_coles_training)
     output = {
         "evaluation": "two_season_chronological_calibration_holdout",
         "training_season": "2024/25",
@@ -336,6 +424,18 @@ async def main() -> None:
             for row in holdout[:5]
             if row.get("market_probabilities")
         ],
+        "dixon_coles_fit": {
+            **dixon_coles_fit,
+            "fit_scope": "2024/25 only; no 2025/26 outcomes used for fitting",
+            "calibration_temperature_1x2": dixon_coles_temperature_1x2,
+            "calibration_temperature_over_2_5": dixon_coles_temperature_over25,
+        },
+        "holdout_metrics_dixon_coles_raw": _evaluate_predictions(dixon_coles_holdout),
+        "holdout_metrics_dixon_coles_calibrated": _evaluate_predictions(
+            dixon_coles_holdout,
+            temperature_1x2=dixon_coles_temperature_1x2,
+            temperature_over25=dixon_coles_temperature_over25,
+        ),
         "holdout_metrics_calibrated": _evaluate_predictions(
             holdout,
             temperature_1x2=temperature_1x2,
@@ -350,6 +450,14 @@ async def main() -> None:
                     [row for row in holdout if str(row.get("league_id")) == str(league_id)],
                     temperature_1x2=temperature_1x2,
                     temperature_over25=temperature_over25,
+                ),
+                "dixon_coles_raw": _evaluate_predictions([
+                    row for row in dixon_coles_holdout if str(row.get("league_id")) == str(league_id)
+                ]),
+                "dixon_coles_calibrated": _evaluate_predictions(
+                    [row for row in dixon_coles_holdout if str(row.get("league_id")) == str(league_id)],
+                    temperature_1x2=dixon_coles_temperature_1x2,
+                    temperature_over25=dixon_coles_temperature_over25,
                 ),
             }
             for league_id in league_ids

@@ -264,17 +264,45 @@ def estimate_goal_rates(
         "limitations": limitations + ["Experimental model; not calibrated or validated for betting."],
     }
 
-def build_score_matrix(lambda_home: float, lambda_away: float, max_goals: int = 10) -> dict[str, Any]:
+def build_score_matrix(
+    lambda_home: float,
+    lambda_away: float,
+    max_goals: int = 10,
+    *,
+    dixon_coles_rho: float = 0.0,
+) -> dict[str, Any]:
     if not (0 < lambda_home <= 4.5 and 0 < lambda_away <= 4.5):
         raise ValueError("Goal rates must be in the interval (0, 4.5].")
+    if not math.isfinite(dixon_coles_rho) or not -0.15 <= dixon_coles_rho <= 0.0:
+        raise ValueError("Dixon-Coles rho must be finite and in the interval [-0.15, 0].")
     home_p = [_poisson_pmf(lambda_home, g) for g in range(max_goals + 1)]
     away_p = [_poisson_pmf(lambda_away, g) for g in range(max_goals + 1)]
     matrix = [[h * a for a in away_p] for h in home_p]
+
+    # Dixon-Coles low-score dependence correction. Negative rho increases
+    # 0-0/1-1 mass and reduces 0-1/1-0 mass; rho=0 is pure independent Poisson.
+    if dixon_coles_rho:
+        corrections = {
+            (0, 0): 1.0 - lambda_home * lambda_away * dixon_coles_rho,
+            (0, 1): 1.0 + lambda_home * dixon_coles_rho,
+            (1, 0): 1.0 + lambda_away * dixon_coles_rho,
+            (1, 1): 1.0 - dixon_coles_rho,
+        }
+        for (home_goals, away_goals), factor in corrections.items():
+            if factor <= 0:
+                raise ValueError("Dixon-Coles correction produced non-positive mass.")
+            matrix[home_goals][away_goals] *= factor
+
     mass = sum(map(sum, matrix))
     if mass <= 0:
         raise ValueError("Score matrix has no probability mass.")
     matrix = [[value / mass for value in row] for row in matrix]
-    return {"max_goals": max_goals, "probability_mass_before_normalization": mass, "matrix": matrix}
+    return {
+        "max_goals": max_goals,
+        "probability_mass_before_normalization": mass,
+        "dixon_coles_rho": dixon_coles_rho,
+        "matrix": matrix,
+    }
 
 
 def derive_market_probabilities(matrix: dict[str, Any]) -> dict[str, float]:
@@ -307,6 +335,7 @@ def forecast_from_recent_form(
     away_team_rates: dict[str, Any] | None = None,
     league_baseline: float | None = None,
     home_advantage: float = 1.08,
+    dixon_coles_rho: float = 0.0,
 ) -> dict[str, Any]:
     rates = estimate_goal_rates(
         home_form, away_form, home_team_rates=home_team_rates,
@@ -315,7 +344,9 @@ def forecast_from_recent_form(
     )
     if not rates["available"]:
         return {"available": False, "status": "INSUFFICIENT_DATA", **rates}
-    score_matrix = build_score_matrix(rates["lambda_home"], rates["lambda_away"])
+    score_matrix = build_score_matrix(
+        rates["lambda_home"], rates["lambda_away"], dixon_coles_rho=dixon_coles_rho
+    )
     markets = derive_market_probabilities(score_matrix)
     labels = {
         "home_win": ("1X2", "Home win"), "draw": ("1X2", "Draw"),
@@ -325,6 +356,7 @@ def forecast_from_recent_form(
         "btts_yes": ("Both teams to score", "Yes"),
         "btts_no": ("Both teams to score", "No"),
     }
+    model_family = "Dixon-Coles" if dixon_coles_rho else "Poisson"
     candidates = []
     for key, probability in markets.items():
         market, selection = labels[key]
@@ -333,11 +365,18 @@ def forecast_from_recent_form(
             "model_probability": round(probability, 6),
             "fair_odds": round(1.0 / probability, 3) if probability > 0 else None,
             "odds": None, "status": "WATCHLIST",
-            "reason": "Opponent-adjusted, time-weighted Poisson forecast; probabilities remain uncalibrated and unvalidated.",
+            "reason": (
+                f"Opponent-adjusted, time-weighted {model_family} forecast; "
+                "probabilities remain uncalibrated and unvalidated."
+            ),
         })
     candidates.sort(key=lambda item: item["model_probability"], reverse=True)
     return {
-        "available": True, "model": "opponent_adjusted_time_weighted_poisson_v3",
+        "available": True,
+        "model": (
+            "opponent_adjusted_time_weighted_dixon_coles_v1"
+            if dixon_coles_rho else "opponent_adjusted_time_weighted_poisson_v3"
+        ),
         "validated": False, "goal_rates": rates, "score_matrix": score_matrix,
         "market_probabilities": {k: round(v, 6) for k, v in markets.items()},
         "primary_forecast": candidates[0], "candidates": candidates,
