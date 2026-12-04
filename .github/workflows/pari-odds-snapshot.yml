@@ -1,0 +1,65 @@
+name: Refresh Pari odds snapshot
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+    paths:
+      - ".github/workflows/pari-odds-snapshot.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out default branch for snapshot publication
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Check out prediction-engine code
+        uses: actions/checkout@v4
+        with:
+          ref: feature/prediction-engine
+          path: project
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Collect current top-five-league Pari quotes
+        # The collector retries transient SStats timeouts and rate limits.
+        run: python project/scripts/pari_live_odds_snapshot.py --output /tmp/pari-live-odds.json
+        env:
+          SSTATS_API_KEY: ${{ secrets.SSTATS_API_KEY }}
+
+      - name: Publish snapshot to dedicated data branch
+        if: github.event_name != 'pull_request'
+        run: |
+          git fetch origin refs/heads/pari-live-data:refs/remotes/origin/pari-live-data || true
+          if git show-ref --verify --quiet refs/remotes/origin/pari-live-data; then
+            git checkout -B pari-live-data origin/pari-live-data
+          else
+            git checkout --orphan pari-live-data
+            git rm -rf . || true
+          fi
+          mkdir -p snapshots
+          cp /tmp/pari-live-odds.json snapshots/current.json
+          git add snapshots/current.json
+          if git diff --cached --quiet; then
+            echo "Snapshot unchanged; nothing to publish."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Refresh Pari live odds snapshot"
+          git push origin HEAD:pari-live-data
