@@ -2,9 +2,11 @@ import pytest
 
 from scripts.run_historical_evaluation import (
     _apply_dixon_coles,
+    _apply_market_blend,
     _dixon_coles_tau,
     _evaluate_predictions,
     _fit_dixon_coles_rho,
+    _fit_market_blend_weight,
     _fit_temperature_1x2,
     _fit_temperature_over25,
     _temperature_scale_1x2,
@@ -114,3 +116,65 @@ def test_dixon_coles_probabilities_are_rebuilt_from_goal_rates():
     assert adjusted["model_method"] == "opponent_adjusted_time_weighted_dixon_coles_v1"
     assert sum(adjusted["probabilities"][key] for key in ("home_win", "draw", "away_win")) == pytest.approx(1.0)
     assert adjusted["probabilities"] != row["probabilities"]
+
+
+
+def test_market_blend_weight_uses_only_training_predictions():
+    training = [
+        {
+            "probabilities": {
+                "home_win": 0.1, "draw": 0.8, "away_win": 0.1,
+                "over_2_5": 0.5,
+            },
+            "market_probabilities": {"home": 0.8, "draw": 0.1, "away": 0.1},
+            "actual_result": "home_win",
+        }
+        for _ in range(10)
+    ]
+
+    fit = _fit_market_blend_weight(training, temperature_1x2=1.0)
+
+    assert fit["model_weight"] == 0.0
+    assert fit["market_weight"] == 1.0
+    assert fit["training_matches"] == 10
+
+
+def test_market_blend_weight_can_select_model_when_it_adds_signal():
+    training = [
+        {
+            "probabilities": {
+                "home_win": 0.8, "draw": 0.1, "away_win": 0.1,
+                "over_2_5": 0.5,
+            },
+            "market_probabilities": {"home": 0.1, "draw": 0.8, "away": 0.1},
+            "actual_result": "home_win",
+        }
+        for _ in range(10)
+    ]
+
+    fit = _fit_market_blend_weight(training, temperature_1x2=1.0)
+
+    assert fit["model_weight"] == 1.0
+    assert fit["market_weight"] == 0.0
+
+
+def test_market_blend_preserves_probability_simplex_and_calibrates_total():
+    row = {
+        "probabilities": {
+            "home_win": 0.8, "draw": 0.1, "away_win": 0.1,
+            "over_2_5": 0.8,
+        },
+        "market_probabilities": {"home": 0.4, "draw": 0.3, "away": 0.3},
+        "actual_result": "home_win",
+        "actual_over_2_5": True,
+    }
+
+    blended = _apply_market_blend(
+        [row], model_weight=0.25, temperature_1x2=1.0, temperature_over25=2.0
+    )[0]["probabilities"]
+
+    assert blended["home_win"] == pytest.approx(0.5)
+    assert blended["draw"] == pytest.approx(0.25)
+    assert blended["away_win"] == pytest.approx(0.25)
+    assert sum(blended[key] for key in ("home_win", "draw", "away_win")) == pytest.approx(1.0)
+    assert blended["over_2_5"] == pytest.approx(2 / 3)

@@ -95,6 +95,66 @@ def _fit_temperature_over25(predictions: list[dict[str, Any]]) -> float:
     return best_temperature
 
 
+def _fit_market_blend_weight(
+    training: list[dict[str, Any]],
+    temperature_1x2: float,
+) -> dict[str, Any]:
+    usable = [row for row in training if row.get("market_probabilities")]
+    if not usable:
+        raise ValueError("No same-match market probabilities available for blend fitting.")
+    best_weight, best_loss = 0.0, math.inf
+    for step in range(101):
+        model_weight = step / 100.0
+        loss = 0.0
+        for row in usable:
+            model = _temperature_scale_1x2(row["probabilities"], temperature_1x2)
+            market = row["market_probabilities"]
+            blended = {
+                "home_win": model_weight * model["home_win"] + (1.0 - model_weight) * market["home"],
+                "draw": model_weight * model["draw"] + (1.0 - model_weight) * market["draw"],
+                "away_win": model_weight * model["away_win"] + (1.0 - model_weight) * market["away"],
+            }
+            loss -= math.log(_safe_probability(blended[row["actual_result"]]))
+        loss /= len(usable)
+        if loss < best_loss:
+            best_weight, best_loss = model_weight, loss
+    return {
+        "model_weight": best_weight,
+        "market_weight": 1.0 - best_weight,
+        "training_matches": len(usable),
+        "training_log_loss": best_loss,
+        "fit_metric": "multiclass_log_loss",
+        "fit_scope": "2024/25 only; no 2025/26 outcomes used for fitting",
+    }
+
+
+def _apply_market_blend(
+    predictions: list[dict[str, Any]],
+    *,
+    model_weight: float,
+    temperature_1x2: float,
+    temperature_over25: float,
+) -> list[dict[str, Any]]:
+    blended_rows = []
+    for row in predictions:
+        market = row.get("market_probabilities")
+        if not market:
+            continue
+        model = _temperature_scale_1x2(row["probabilities"], temperature_1x2)
+        updated = dict(row)
+        updated["probabilities"] = {
+            "home_win": model_weight * model["home_win"] + (1.0 - model_weight) * market["home"],
+            "draw": model_weight * model["draw"] + (1.0 - model_weight) * market["draw"],
+            "away_win": model_weight * model["away_win"] + (1.0 - model_weight) * market["away"],
+            "over_2_5": _temperature_scale_binary(
+                row["probabilities"]["over_2_5"], temperature_over25
+            ),
+        }
+        updated["model_method"] = "temperature_calibrated_poisson_market_blend"
+        blended_rows.append(updated)
+    return blended_rows
+
+
 def _poisson_probability(rate: float, goals: int) -> float:
     return math.exp(-rate + goals * math.log(rate) - math.lgamma(goals + 1))
 
@@ -385,6 +445,13 @@ async def main() -> None:
 
     temperature_1x2 = _fit_temperature_1x2(training)
     temperature_over25 = _fit_temperature_over25(training)
+    market_blend_fit = _fit_market_blend_weight(training, temperature_1x2)
+    market_blend_holdout = _apply_market_blend(
+        holdout,
+        model_weight=market_blend_fit["model_weight"],
+        temperature_1x2=temperature_1x2,
+        temperature_over25=temperature_over25,
+    )
     dixon_coles_fit = _fit_dixon_coles_rho(training)
     dixon_coles_training = _apply_dixon_coles(training, dixon_coles_fit["rho"])
     dixon_coles_holdout = _apply_dixon_coles(holdout, dixon_coles_fit["rho"])
@@ -430,6 +497,8 @@ async def main() -> None:
             "calibration_temperature_1x2": dixon_coles_temperature_1x2,
             "calibration_temperature_over_2_5": dixon_coles_temperature_over25,
         },
+        "market_blend_fit": market_blend_fit,
+        "holdout_metrics_market_blend": _evaluate_predictions(market_blend_holdout),
         "holdout_metrics_dixon_coles_raw": _evaluate_predictions(dixon_coles_holdout),
         "holdout_metrics_dixon_coles_calibrated": _evaluate_predictions(
             dixon_coles_holdout,
@@ -451,6 +520,9 @@ async def main() -> None:
                     temperature_1x2=temperature_1x2,
                     temperature_over25=temperature_over25,
                 ),
+                "market_blend": _evaluate_predictions([
+                    row for row in market_blend_holdout if str(row.get("league_id")) == str(league_id)
+                ]),
                 "dixon_coles_raw": _evaluate_predictions([
                     row for row in dixon_coles_holdout if str(row.get("league_id")) == str(league_id)
                 ]),
