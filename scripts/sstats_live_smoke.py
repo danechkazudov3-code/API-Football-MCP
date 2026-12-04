@@ -137,6 +137,20 @@ def main():
                         reverse=True,
                     )
                     latest = history_rows[0] if history_rows else None
+                    target_ids = {"8250", "8253", "8256", "217", "292"}
+                    latest_by_outcome = {}
+                    for history_row in history_rows:
+                        created_at = history_row.get("createdAt")
+                        for quote in history_row.get("odds", []) or []:
+                            outcome_id = str(quote.get("id"))
+                            if outcome_id in target_ids and outcome_id not in latest_by_outcome:
+                                latest_by_outcome[outcome_id] = {
+                                    "created_at": created_at,
+                                    "value": quote.get("value"),
+                                    "is_suspended": history_row.get("isSuspended"),
+                                    "is_live": history_row.get("isLive"),
+                                    "is_blocked": quote.get("isBlocked"),
+                                }
                     print(json.dumps({
                         "nearest_upcoming_event": {
                             "event_id": event_id,
@@ -147,6 +161,7 @@ def main():
                             "detail_current_odds": (detail.get("data") or {}).get("currentOdds", []),
                             "latest_history_snapshot": latest,
                             "history_snapshot_count": len(history_rows),
+                            "latest_market_outcome_updates": latest_by_outcome,
                         },
                     }, ensure_ascii=False))
                 break
