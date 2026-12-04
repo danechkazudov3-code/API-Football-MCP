@@ -133,6 +133,7 @@ def _apply_market_blend(
     *,
     model_weight: float,
     temperature_1x2: float,
+    temperature_over25: float,
 ) -> list[dict[str, Any]]:
     blended_rows = []
     for row in predictions:
@@ -146,7 +147,7 @@ def _apply_market_blend(
             "draw": model_weight * model["draw"] + (1.0 - model_weight) * market["draw"],
             "away_win": model_weight * model["away_win"] + (1.0 - model_weight) * market["away"],
             "over_2_5": _temperature_scale_binary(
-                row["probabilities"]["over_2_5"], 2.09
+                row["probabilities"]["over_2_5"], temperature_over25
             ),
         }
         updated["model_method"] = "temperature_calibrated_poisson_market_blend"
@@ -449,6 +450,7 @@ async def main() -> None:
         holdout,
         model_weight=market_blend_fit["model_weight"],
         temperature_1x2=temperature_1x2,
+        temperature_over25=temperature_over25,
     )
     dixon_coles_fit = _fit_dixon_coles_rho(training)
     dixon_coles_training = _apply_dixon_coles(training, dixon_coles_fit["rho"])
