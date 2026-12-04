@@ -146,7 +146,7 @@ async def test_rate_limit_error_is_sanitized_and_quota_is_returned(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_startup_smoke_test_uses_one_h2h_credit_and_returns_summary(monkeypatch):
+async def test_startup_smoke_test_checks_h2h_and_totals_with_two_credits(monkeypatch):
     calls = []
 
     async def fake_get(path, params=None):
@@ -172,7 +172,7 @@ async def test_startup_smoke_test_uses_one_h2h_credit_and_returns_summary(monkey
                     ],
                 }],
             }],
-            "quota": {"remaining": 499, "used": 1, "last_cost": 1},
+            "quota": {"remaining": 497, "used": 3, "last_cost": 2},
         }
 
     monkeypatch.setattr(odds_api, "_get", fake_get)
