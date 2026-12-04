@@ -68,3 +68,18 @@ fallback. Prices from different providers are not mixed in one recommendation.
 
 The integration does not make the Poisson model validated. `VALUE_BET` remains
 disabled until chronological out-of-sample calibration and validation pass.
+
+
+## Current-season fixture/form fallback
+
+When API-Football cannot provide current-season fixtures, the recommendation
+workflow can use the existing Open-Matchday daily snapshot for five major
+European leagues. It uses exact normalized team names and a date filter to
+resolve the fixture, then matches it to a The Odds API event by exact teams
+and calendar date within one day. The Odds API event kickoff is used for
+strict 15-minute event/fixture matching before market extraction.
+
+Open-Matchday is informational/non-commercial, refreshed daily, and does not
+supply xG, injuries, lineups or live data. This fallback does not write
+prediction journal records. It remains experimental and must not be presented
+as a validated betting strategy.
