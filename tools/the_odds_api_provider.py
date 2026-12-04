@@ -332,4 +332,5 @@ async def run_startup_smoke_test(*, include_events: bool = False) -> dict[str, A
     }
     if include_events:
         summary["_events"] = events
+        summary["_odds_response"] = odds
     return summary
