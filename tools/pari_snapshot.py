@@ -83,7 +83,7 @@ async def get_pari_odds_snapshot(
     Prices remain visible when history is inconsistent; market quality flags
     explain whether all outcomes match the latest recorded history values.
     """
-    if not isinstance(limit, int) or not 1 <= limit <= 50:
+    if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 50:
         return {
             "success": False,
             "source": SOURCE,
@@ -136,6 +136,15 @@ async def get_pari_odds_snapshot(
         and _match_filter(match, home_team, away_team, league, date, event_id)
     ]
     matches.sort(key=lambda row: row.get("kickoff") or "")
+    for match in matches:
+        quote_observed = _parse_timestamp(match.get("quote_observed_at"))
+        quote_age = int((now - quote_observed).total_seconds()) if quote_observed else None
+        match["quote_age_seconds"] = quote_age
+        match["quote_freshness"] = (
+            "UNKNOWN" if quote_age is None or quote_age < 0
+            else "FRESH" if quote_age <= MAX_SNAPSHOT_AGE_SECONDS
+            else "STALE"
+        )
     return {
         "success": True,
         "source": SOURCE,
