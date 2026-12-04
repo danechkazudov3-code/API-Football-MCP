@@ -260,3 +260,72 @@ async def test_pari_match_market_map_fails_closed_when_dictionary_unavailable(mo
 
     assert result["success"] is False
     assert "market dictionary" in result["error"].lower()
+
+
+@pytest.mark.asyncio
+async def test_live_sstats_schema_maps_current_odds_ids_to_nested_market_outcomes(monkeypatch):
+    async def fake_get(path, params=None):
+        if path == "/pari/match/70395471":
+            return {
+                "success": True,
+                "retrieved_at": "2026-11-30T09:06:24+00:00",
+                "data": {
+                    "matchInfo": {
+                        "eventId": 70395471,
+                        "status": "NotStarted",
+                        "homeTeam": {"name": "Espanyol"},
+                        "awayTeam": {"name": "Celta"},
+                    },
+                    "currentOdds": [
+                        {"id": 8250, "name": "Full Time. 1X2: 1", "value": 2.65},
+                        {"id": 8253, "name": "Full Time. 1X2: 2", "value": 2.70},
+                        {"id": 8256, "name": "Full Time. 1X2: X", "value": 3.30},
+                        {"id": 292, "name": "Full Time. Total: Under 2.5", "value": 1.91},
+                        {"id": 999999, "name": "Unknown outcome", "value": 2.0},
+                        {"id": 998, "name": "Invalid", "value": "nan"},
+                    ],
+                },
+            }
+        if path == "/pari/odds/market-types":
+            return {
+                "success": True,
+                "data": [
+                    {
+                        "id": 1,
+                        "name": "1X2",
+                        "description": "1X2",
+                        "hasParameter": False,
+                        "outcomes": [
+                            {"id": 8250, "name": "1", "period": "FullTime", "parameter": None},
+                            {"id": 8253, "name": "2", "period": "FullTime", "parameter": None},
+                            {"id": 8256, "name": "X", "period": "FullTime", "parameter": None},
+                        ],
+                    },
+                    {
+                        "id": 3,
+                        "name": "Total",
+                        "description": "Goals Total",
+                        "hasParameter": True,
+                        "outcomes": [
+                            {"id": 292, "name": "Under", "period": "FullTime", "parameter": 2.5},
+                        ],
+                    },
+                ],
+            }
+        raise AssertionError(f"Unexpected endpoint: {path}")
+
+    monkeypatch.setattr(pari, "_get", fake_get)
+    result = await pari.get_pari_match_market_map(70395471)
+
+    assert result["success"] is True
+    assert result["data"]["normalization_status"] == "PARTIAL_OR_UNVERIFIED"
+    assert result["data"]["matched_outcome_count"] == 4
+    by_id = {row["outcome_id"]: row for row in result["data"]["outcomes"]}
+    assert by_id["8250"]["market_descriptor"]["market"] == "1X2"
+    assert by_id["8250"]["market_descriptor"]["name"] == "1"
+    assert by_id["8253"]["market_descriptor"]["period"] == "FullTime"
+    assert by_id["292"]["market_descriptor"]["market"] == "Total"
+    assert by_id["292"]["market_descriptor"]["parameter"] == 2.5
+    assert by_id["999999"]["market_descriptor"] is None
+    assert "999999" in result["data"]["unmatched_outcome_ids"]
+    assert "998" not in by_id
