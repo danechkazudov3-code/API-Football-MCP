@@ -6,10 +6,6 @@ on:
   workflow_dispatch:
   push:
     branches: [master]
-  pull_request:
-    branches: [master]
-    paths:
-      - ".github/workflows/pari-odds-snapshot.yml"
 
 permissions:
   contents: write
@@ -17,7 +13,7 @@ permissions:
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - name: Check out default branch for snapshot publication
         uses: actions/checkout@v4
