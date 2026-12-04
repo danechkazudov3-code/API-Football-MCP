@@ -85,6 +85,8 @@ def test_pitchapi_provider_builds_xg_form_from_shot_level_data(monkeypatch):
     monkeypatch.setenv("PITCHAPI_API_KEY", "test-key")
     matches = _mock_league_matches()
     by_id = {match["id"]: match for match in matches}
+    current_matches = matches[:3] + matches[5:8]
+    previous_matches = matches[3:5] + matches[8:10]
 
     async def fake_get_json(path, *, params=None, ttl_seconds=0):
         if path == "/leagues":
@@ -102,8 +104,10 @@ def test_pitchapi_provider_builds_xg_form_from_shot_level_data(monkeypatch):
         if path == "/leagues/l_eng":
             return {"success": True, "data": {"id": "l_eng", "name": "Premier League", "season": "2026/2027"}}
         if path == "/leagues/l_eng/matches":
-            assert params == {"season": "2026/2027", "status": "played"}
-            return {"success": True, "data": {"matches": matches}}
+            if params == {"season": "2026/2027"}:
+                return {"success": True, "data": {"matches": current_matches}}
+            if params == {"season": "2025/2026"}:
+                return {"success": True, "data": {"matches": previous_matches}}
         if path.endswith("/shots"):
             match_id = path.split("/")[2]
             return {"success": True, "data": _mock_shots(by_id[match_id])}
@@ -119,6 +123,7 @@ def test_pitchapi_provider_builds_xg_form_from_shot_level_data(monkeypatch):
     assert result["success"] is True
     assert result["status"] == "OK"
     assert result["league"]["season"] == "2026/2027"
+    assert result["seasons_queried"] == ["2026/2027", "2025/2026"]
     assert result["teams"]["home"]["sample_size"] == 5
     assert result["teams"]["away"]["sample_size"] == 5
     assert result["teams"]["home"]["xg_for_per_match"] == pytest.approx(0.6)
@@ -133,6 +138,8 @@ def test_missing_shot_data_is_not_replaced_with_zero(monkeypatch):
     monkeypatch.setenv("PITCHAPI_API_KEY", "test-key")
     matches = _mock_league_matches()
     by_id = {match["id"]: match for match in matches}
+    current_matches = matches[:3] + matches[5:8]
+    previous_matches = matches[3:5] + matches[8:10]
 
     async def fake_get_json(path, *, params=None, ttl_seconds=0):
         if path == "/leagues":
@@ -143,7 +150,10 @@ def test_missing_shot_data_is_not_replaced_with_zero(monkeypatch):
         if path == "/leagues/l_eng":
             return {"success": True, "data": {"id": "l_eng", "name": "Premier League", "season": "2026/2027"}}
         if path == "/leagues/l_eng/matches":
-            return {"success": True, "data": {"matches": matches}}
+            if params == {"season": "2026/2027"}:
+                return {"success": True, "data": {"matches": current_matches}}
+            if params == {"season": "2025/2026"}:
+                return {"success": True, "data": {"matches": previous_matches}}
         if path.endswith("/shots"):
             match_id = path.split("/")[2]
             if match_id == "ars-0":
@@ -163,3 +173,10 @@ def test_missing_shot_data_is_not_replaced_with_zero(monkeypatch):
     assert result["teams"]["home"]["sample_size"] == 4
     assert result["data_quality"]["matches_missing_xg"] == 1
     assert result["teams"]["home"]["xg_for_per_match"] == pytest.approx(0.6)
+
+
+
+def test_previous_season_resolution():
+    assert provider._previous_season("2026/2027") == "2025/2026"
+    assert provider._previous_season("2026") == "2025"
+    assert provider._previous_season("unknown") is None

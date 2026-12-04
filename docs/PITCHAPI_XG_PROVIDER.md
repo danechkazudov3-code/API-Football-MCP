@@ -6,7 +6,7 @@
 
 The Statz MCP tools currently documented for football do not expose a team xG/xGA history endpoint. Statz publishes xG tables on its website, but its terms prohibit scraping and exporting data. The project therefore must not scrape those pages.
 
-PitchAPI documents a REST API for shot-level expected goals. Its free plan currently advertises 15,000 requests per day, access to all listed competitions, and the current plus previous season. An API key is required. The provider terms permit broad API use but leave third-party underlying data rights with their respective owners; use remains subject to those rights.
+PitchAPI documents a REST API for shot-level expected goals. Its free plan currently advertises 15,000 requests per day, access to all listed competitions, and the current plus previous season. The plan is positioned for side projects, research and evaluation; PitchAPI positions Pro for products, daily pipelines and commercial use. This integration is therefore manual/research-only: no scheduled polling or automated daily production pipeline is enabled. An API key is required. The provider terms permit broad API use but leave third-party underlying data rights with their respective owners; use remains subject to those rights.
 
 Official references:
 
@@ -43,7 +43,7 @@ Tools:
 
 Set `PITCHAPI_API_KEY` as a secret environment variable on the existing Render service. Do not put the key in GitHub, source files, logs or chat.
 
-No new Render service, paid plan or database resource is required. The provider returns `DISABLED` until the key is present. The tool is read-only and does not write prediction journal records.
+No new Render service, paid plan or database resource is created. The provider returns `DISABLED` until the key is present. By default it combines the current and previous season (both covered by the free tier) to build recent form; passing an explicit `season` restricts the query to that season. The tool is read-only, on-demand, and does not write prediction journal records or run as a daily pipeline.
 
 ## Validation gate
 
