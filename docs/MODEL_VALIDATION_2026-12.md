@@ -78,7 +78,7 @@ The market is better by both Brier Score and Log Loss in all five leagues.
 ## Required next work
 
 - Collect and persist timestamped PARI odds without mixing bookmakers.
-- Add a verifiable xG/xGA source and test whether it improves holdout performance.
+- Configure and live-validate the optional PitchAPI xG provider using a free API key; the provider is currently disabled and research/on-demand only. Then test whether an xG-driven model improves a later untouched holdout.
 - Repeat temporal validation over additional untouched seasons and competitions.
 - Add uncertainty intervals and assess calibration stability across leagues and time.
 - Verify the production Neon write/read path using the isolated MCP storage-test tool. The ephemeral PostgreSQL CI integration passes, but the production Neon round-trip is still unconfirmed.
