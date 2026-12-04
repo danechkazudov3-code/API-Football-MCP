@@ -1,8 +1,4 @@
-"""One-shot, read-only SStats Pari API smoke check for GitHub Actions.
-
-This intentionally prints only response shape and redacted samples. It does not
-write to the prediction journal or submit any data to the provider.
-"""
+"""Read-only live SStats Pari API schema probe for GitHub Actions."""
 from __future__ import annotations
 
 import json
@@ -14,7 +10,6 @@ import urllib.request
 
 BASE = "https://api.sstats.net"
 API_KEY = os.getenv("SSTATS_API_KEY", "").strip()
-SENSITIVE = {"apikey", "api_key", "token", "access_token", "authorization", "secret"}
 
 
 def redact(value):
@@ -26,7 +21,7 @@ def redact(value):
             for key, item in value.items()
         }
     if isinstance(value, list):
-        return [redact(item) for item in value[:3]]
+        return [redact(x) for x in value[:2]]
     if isinstance(value, str) and API_KEY:
         return value.replace(API_KEY, "[REDACTED]")
     return value
@@ -40,14 +35,16 @@ def shape(value):
     return {"type": type(value).__name__}
 
 
-def get_json(path):
-    params = {}
+def get_json(path, params=None):
+    query = dict(params or {})
     if API_KEY:
-        params["apikey"] = API_KEY
+        query["apikey"] = API_KEY
     url = BASE + path
-    if params:
-        url += "?" + urllib.parse.urlencode(params)
-    request = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": "MyAnalytics-SStats-Smoke/1.0"})
+    if query:
+        url += "?" + urllib.parse.urlencode(query)
+    request = urllib.request.Request(
+        url, headers={"Accept": "application/json", "User-Agent": "MyAnalytics-SStats-Smoke/1.0"}
+    )
     try:
         with urllib.request.urlopen(request, timeout=20) as response:
             status = response.status
@@ -60,10 +57,11 @@ def get_json(path):
         raise RuntimeError(f"{path}: response was not valid UTF-8 JSON") from None
     if status != 200:
         raise RuntimeError(f"{path}: unexpected HTTP {status}")
-    if isinstance(payload, dict) and str(payload.get("status", "")).casefold() in {"error", "failed", "fail"}:
+    if isinstance(payload, dict) and str(payload.get("status", "")).casefold() not in {"ok", "success", ""}:
         raise RuntimeError(f"{path}: provider returned an API error")
     print(json.dumps({
         "endpoint": path,
+        "params": {k: v for k, v in query.items() if k != "apikey"},
         "http_status": status,
         "payload_shape": shape(payload),
         "redacted_sample": redact(payload),
@@ -74,9 +72,33 @@ def get_json(path):
 def main():
     countries = get_json("/pari/countries")
     market_types = get_json("/pari/odds/market-types")
-    if countries is None or market_types is None:
-        return 1
-    print("SStats Pari read-only live smoke check: PASS (HTTP + JSON only; market semantics not yet certified)")
+    country_rows = countries.get("data", []) if isinstance(countries, dict) else []
+    spain = next((x for x in country_rows if str(x.get("name", "")).casefold() == "spain"), None)
+    if not spain:
+        print("No Spain country record returned; base endpoints still live.")
+        return 0
+
+    leagues_response = get_json("/pari/leagues", {"countryId": spain["id"], "limit": 100, "offset": 0})
+    leagues = leagues_response.get("data", []) if isinstance(leagues_response, dict) else []
+    found_matches = False
+    for league in leagues[:5]:
+        league_id = league.get("id")
+        if not league_id:
+            continue
+        matches_response = get_json(
+            "/pari/matches",
+            {"leagueId": league_id, "live": "false", "includeOdds": "true", "limit": 20, "offset": 0},
+        )
+        events = matches_response.get("data", []) if isinstance(matches_response, dict) else []
+        if events:
+            found_matches = True
+            break
+
+    if not found_matches:
+        print("No events in first five Spanish leagues; live endpoint schemas verified only for countries/leagues/market-types.")
+    else:
+        print("Live event sample returned. Inspect the event/odds envelope above before enabling normalization.")
+    print("SStats Pari read-only live smoke check: PASS (HTTP + JSON; normalization remains gated)")
     return 0
 
 
