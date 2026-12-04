@@ -199,7 +199,7 @@ async def get_the_odds_api_soccer_odds(
     return await _get(f"/sports/{sport_key}/odds", params)
 
 
-async def run_startup_smoke_test() -> dict[str, Any]:
+async def run_startup_smoke_test(*, include_events: bool = False) -> dict[str, Any]:
     """Run a bounded production smoke test: free catalogue + at most one h2h request.
 
     The odds request costs two provider credits in one region. The returned
@@ -314,7 +314,7 @@ async def run_startup_smoke_test() -> dict[str, Any]:
                             if abs(point - 2.5) < 1e-9:
                                 totals_2_5_complete_line_count += 1
 
-    return {
+    summary = {
         "success": True,
         "stage": "complete",
         "soccer_competitions": len(soccer),
@@ -330,3 +330,6 @@ async def run_startup_smoke_test() -> dict[str, Any]:
         "quota": odds.get("quota"),
         "note": "One EU h2h + totals odds request was made; this normally costs two credits.",
     }
+    if include_events:
+        summary["_events"] = events
+    return summary
