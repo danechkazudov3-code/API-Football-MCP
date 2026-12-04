@@ -37,15 +37,12 @@ jobs:
           python-version: "3.13"
 
       - name: Collect current top-five-league Pari quotes
-        # PR validation skips per-event history; scheduled/push runs perform the full audit.
-        run: |
-          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
-            python project/scripts/pari_live_odds_snapshot.py --skip-history --output /tmp/pari-live-odds.json
-          else
-            python project/scripts/pari_live_odds_snapshot.py --output /tmp/pari-live-odds.json
-          fi
+        run: python project/scripts/pari_live_odds_snapshot.py --output /tmp/pari-live-odds.json
         env:
           SSTATS_API_KEY: ${{ secrets.SSTATS_API_KEY }}
+
+      - name: Build compact 1X2 and totals 2.5 index
+        run: python project/scripts/build_pari_snapshot_index.py --input /tmp/pari-live-odds.json --output /tmp/pari-markets.json
 
       - name: Summarize quote and market quality
         run: |
@@ -56,6 +53,8 @@ jobs:
               snapshot = json.load(handle)
           matches = snapshot.get("matches", [])
           quotes = [quote for match in matches for quote in match.get("current_odds", [])]
+          with open("/tmp/pari-markets.json", encoding="utf-8") as handle:
+              market_index = json.load(handle)
           totals = [
               market for match in matches
               for market in match.get("market_completeness", {}).get("totals_full_time", [])
@@ -72,6 +71,8 @@ jobs:
               "complete_totals_markets": sum(bool(market.get("complete")) for market in totals),
               "history_status_counts": dict(Counter(q.get("history_status", "MISSING") for q in quotes)),
               "detail_hydration": snapshot.get("detail_hydration", {}),
+              "compact_index_matches": market_index.get("match_count"),
+              "compact_index_quotes": market_index.get("quote_count"),
           }, ensure_ascii=False))
           PY
 
@@ -87,7 +88,8 @@ jobs:
           fi
           mkdir -p snapshots
           cp /tmp/pari-live-odds.json snapshots/current.json
-          git add snapshots/current.json
+          cp /tmp/pari-markets.json snapshots/markets.json
+          git add snapshots/current.json snapshots/markets.json
           if git diff --cached --quiet; then
             echo "Snapshot unchanged; nothing to publish."
             exit 0
