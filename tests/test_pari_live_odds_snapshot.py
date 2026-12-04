@@ -290,3 +290,9 @@ def test_detail_priority_selects_globally_nearest_kickoffs():
     ]
     selected = collector.select_detail_priority(candidates, max_requests=3)
     assert selected == ["5", "10", "15"]
+
+
+
+def test_detail_hydration_cap_covers_near_term_top_five_rounds():
+    assert collector.MAX_DETAIL_REQUESTS == 40
+    assert collector.DETAIL_LOOKAHEAD_HOURS == 48
