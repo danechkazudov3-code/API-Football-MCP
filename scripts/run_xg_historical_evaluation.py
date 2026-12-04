@@ -352,6 +352,8 @@ def _model_pair_differences(
         actual = xg_row["actual_result"]
         if actual != goals_row["actual_result"]:
             raise ValueError(f"Outcome mismatch for fixture {fixture_id}.")
+        if bool(xg_row["actual_over_2_5"]) != bool(goals_row["actual_over_2_5"]):
+            raise ValueError(f"Total-goals outcome mismatch for fixture {fixture_id}.")
         xg_probs = _temperature_scale_1x2(xg_row["probabilities"], xg_temperature)
         goals_probs = _temperature_scale_1x2(goals_row["probabilities"], goals_temperature)
         ll_differences.append(
@@ -382,7 +384,7 @@ def _model_pair_differences(
         )
     return {
         "matches_compared": len(common),
-        "interpretation": "Positive xG-minus-goals differences mean the xG model is worse.",
+        "interpretation": "Positive xG-minus-goals differences mean the xG model is worse for the corresponding 1X2 or totals metric.",
         "model_minus_goals_log_loss": (
             sum(ll_differences) / len(ll_differences) if ll_differences else None
         ),
