@@ -194,7 +194,7 @@ def select_leagues(country_payload: dict[str, Any], league_payload: dict[str, An
         0 if "season" in str(row.get("name", "")).casefold() else 1,
         str(row.get("name", "")),
     ))
-    return country, candidates[:2]
+    return country, candidates[:1]
 
 
 def main() -> int:
