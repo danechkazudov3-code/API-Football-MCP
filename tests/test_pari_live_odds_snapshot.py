@@ -274,3 +274,19 @@ def test_detail_hydration_falls_back_when_current_match_odds_are_empty(monkeypat
     assert quotes == fallback
     assert status == "EMPTY"
     assert error is not None
+
+
+
+def test_detail_priority_selects_globally_nearest_kickoffs():
+    from datetime import datetime, timezone
+
+    now = datetime(2026, 12, 4, 12, 0, tzinfo=timezone.utc)
+    candidates = [
+        (datetime(2026, 12, 6, 12, 0, tzinfo=timezone.utc), 30),
+        (datetime(2026, 12, 5, 15, 0, tzinfo=timezone.utc), 20),
+        (datetime(2026, 12, 4, 14, 0, tzinfo=timezone.utc), 10),
+        (datetime(2026, 12, 5, 12, 0, tzinfo=timezone.utc), 15),
+        (datetime(2026, 12, 4, 13, 0, tzinfo=timezone.utc), 5),
+    ]
+    selected = collector.select_detail_priority(candidates, max_requests=3)
+    assert selected == ["5", "10", "15"]
