@@ -125,7 +125,7 @@ def _fit_market_blend_weight(
         "training_matches": len(usable),
         "training_log_loss": best_loss,
         "fit_metric": "multiclass_log_loss",
-        "fit_scope": "2023/24–2023/24–2024/25 only; no 2025/26 outcomes used for fitting",
+        "fit_scope": "2023/24–2024/25 only; no 2025/26 outcomes used for fitting",
     }
 
 
