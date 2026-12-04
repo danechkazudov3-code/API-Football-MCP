@@ -23,6 +23,16 @@ async def test_pari_discovery_tools_call_documented_read_only_endpoints(monkeypa
     )
 
     request.reset_mock()
+    await pari.get_pari_league(12)
+    request.assert_awaited_once_with("/pari/league/12")
+
+    request.reset_mock()
+    await pari.get_pari_teams(country_id=77, limit=25, offset=10)
+    request.assert_awaited_once_with(
+        "/pari/teams", {"countryId": 77, "limit": 25, "offset": 10}
+    )
+
+    request.reset_mock()
     await pari.get_pari_matches(
         league_id=12, live=True, include_odds=True, limit=20, offset=5
     )
@@ -42,6 +52,14 @@ async def test_pari_discovery_tools_call_documented_read_only_endpoints(monkeypa
     request.assert_awaited_once_with("/pari/match/123456")
 
     request.reset_mock()
+    await pari.get_pari_match_events(123456)
+    request.assert_awaited_once_with("/pari/events/123456")
+
+    request.reset_mock()
+    await pari.get_pari_event_types()
+    request.assert_awaited_once_with("/pari/events/types")
+
+    request.reset_mock()
     await pari.get_pari_odds_history(123456, odds_type="1x2")
     request.assert_awaited_once_with(
         "/pari/odds/history/123456", {"oddsType": "1x2"}
@@ -56,9 +74,13 @@ async def test_pari_discovery_tools_call_documented_read_only_endpoints(monkeypa
 async def test_pari_tools_validate_ids_and_pagination():
     assert (await pari.get_pari_leagues(limit=0))["success"] is False
     assert (await pari.get_pari_leagues(offset=-1))["success"] is False
+    assert (await pari.get_pari_league(0))["success"] is False
+    assert (await pari.get_pari_teams(limit=0))["success"] is False
+    assert (await pari.get_pari_teams(offset=-1))["success"] is False
     assert (await pari.get_pari_matches(league_id=0))["success"] is False
     assert (await pari.get_pari_matches(league_id=1, limit=101))["success"] is False
     assert (await pari.get_pari_match(0))["success"] is False
+    assert (await pari.get_pari_match_events(0))["success"] is False
     assert (await pari.get_pari_odds_history(0))["success"] is False
     assert (await pari.get_pari_odds_history(1, odds_type=" "))["success"] is False
     assert (await pari.get_pari_odds_history(1, odds_type="x" * 81))["success"] is False
