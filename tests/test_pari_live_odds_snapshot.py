@@ -99,3 +99,36 @@ def test_snapshot_collector_selects_current_target_league_only():
     )
     assert country["id"] == 12
     assert [row["id"] for row in selected] == [2]
+
+
+def test_snapshot_collector_retries_transient_network_failures(monkeypatch):
+    import json
+    import urllib.error
+
+    calls = {"count": 0}
+
+    class Response:
+        status = 200
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return None
+
+        def read(self):
+            return json.dumps({"status": "OK", "data": []}).encode("utf-8")
+
+    def fake_urlopen(_request, timeout):
+        assert timeout == 20
+        calls["count"] += 1
+        if calls["count"] < 3:
+            raise urllib.error.URLError("temporary timeout")
+        return Response()
+
+    monkeypatch.setattr(collector.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(collector.time, "sleep", lambda _seconds: None)
+
+    result = collector.get_json("/pari/countries")
+    assert result["status"] == "OK"
+    assert calls["count"] == 3
