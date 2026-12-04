@@ -23,6 +23,7 @@ from tools.poisson_model import build_score_matrix, derive_market_probabilities
 
 
 SEASONS = {
+    2023: ("2023-08-01", "2024-06-30"),
     2024: ("2024-08-01", "2025-06-30"),
     2025: ("2025-08-01", "2026-06-30"),
 }
@@ -124,7 +125,7 @@ def _fit_market_blend_weight(
         "training_matches": len(usable),
         "training_log_loss": best_loss,
         "fit_metric": "multiclass_log_loss",
-        "fit_scope": "2024/25 only; no 2025/26 outcomes used for fitting",
+        "fit_scope": "2023/24–2024/25 only; no 2025/26 outcomes used for fitting",
     }
 
 
@@ -434,7 +435,7 @@ async def main() -> None:
     predictions = overall.get("predictions") or []
     training = [
         row for row in predictions
-        if "2024-08-01" <= str(row.get("date", ""))[:10] <= "2025-06-30"
+        if "2023-08-01" <= str(row.get("date", ""))[:10] <= "2025-06-30"
     ]
     holdout = [
         row for row in predictions
@@ -459,7 +460,7 @@ async def main() -> None:
     dixon_coles_temperature_over25 = _fit_temperature_over25(dixon_coles_training)
     output = {
         "evaluation": "two_season_chronological_calibration_holdout",
-        "training_season": "2024/25",
+        "training_seasons": ["2023/24", "2024/25"],
         "holdout_season": "2025/26",
         "data_provider": "Football-Data.co.uk",
         "model": {
