@@ -179,8 +179,8 @@ def market_update_quality(
                 "required_count": len(required_ids),
             }
         rows = [by_id[oid] for oid in required_ids]
-        if any(row.get("history_status") == "UNKNOWN" for row in rows):
-            status = "HISTORY_UNKNOWN"
+        if any(row.get("history_status") in {"UNKNOWN", "SKIPPED"} for row in rows):
+            status = "HISTORY_UNKNOWN" if any(row.get("history_status") == "UNKNOWN" for row in rows) else "HISTORY_SKIPPED"
         elif any(row.get("history_status") == "VALUE_MISMATCH" for row in rows):
             status = "VALUE_MISMATCH"
         elif any(row.get("last_change_suspended") for row in rows):
