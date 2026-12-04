@@ -25,7 +25,7 @@ from scripts.run_historical_evaluation import (
     _paired_bootstrap_mean_ci,
     _temperature_scale_1x2,
 )
-from tools.backtesting import run_walk_forward_backtest
+from tools.backtesting import _no_vig_1x2, run_walk_forward_backtest
 from tools.football_data_provider import DIVISIONS, fetch_football_data_fixtures
 
 
@@ -144,16 +144,20 @@ def build_xg_fixtures(
 ) -> dict[str, Any]:
     """Build leakage-safe fixtures; exclude known event issues and invalid xG."""
     issues = {
-        str(row.get("match_id"))
+        (str(row.get("comp") or ""), str(row.get("season") or ""), str(row.get("match_id")))
         for row in issue_rows
         if row.get("match_id") is not None
     }
-    team_by_match: dict[str, dict[str, dict[str, Any]]] = defaultdict(dict)
+    team_by_match: dict[tuple[str, str, str], dict[str, dict[str, Any]]] = defaultdict(dict)
     for row in team_rows:
-        match_id = str(row.get("match_id") or "")
+        match_key = (
+            str(row.get("comp") or ""),
+            str(row.get("season") or ""),
+            str(row.get("match_id") or ""),
+        )
         side = str(row.get("side") or "").casefold()
-        if match_id and side in {"home", "away"}:
-            team_by_match[match_id][side] = row
+        if all(match_key) and side in {"home", "away"}:
+            team_by_match[match_key][side] = row
 
     market_index, duplicate_market_keys = _build_market_index(market_fixtures)
     stable_ids: dict[tuple[int, str], int] = {}
@@ -167,6 +171,7 @@ def build_xg_fixtures(
     }
     coverage: dict[str, int] = defaultdict(int)
     odds_matched = 0
+    odds_complete = 0
 
     for row in match_rows:
         comp = str(row.get("comp") or "")
@@ -176,15 +181,16 @@ def build_xg_fixtures(
         season_code = str(row.get("season") or "")
         if season_code not in {f"{year % 100:02d}{(year + 1) % 100:02d}" for year in TARGET_SEASONS}:
             continue
-        if row.get("in_v1_scope") is False:
+        if row.get("in_v1_scope") is not None and not bool(row.get("in_v1_scope")):
             continue
         match_id = str(row.get("match_id") or "")
         if not match_id:
             continue
-        if match_id in issues:
+        match_key = (comp, season_code, match_id)
+        if match_key in issues:
             skipped["known_data_issue"] += 1
             continue
-        sides = team_by_match.get(match_id, {})
+        sides = team_by_match.get(match_key, {})
         home_stats, away_stats = sides.get("home"), sides.get("away")
         if not home_stats or not away_stats:
             skipped["missing_team_stats"] += 1
@@ -242,6 +248,8 @@ def build_xg_fixtures(
                 historical_odds = market_match.get("historical_odds")
                 if historical_odds:
                     odds_matched += 1
+                    if _no_vig_1x2(historical_odds):
+                        odds_complete += 1
             else:
                 skipped["score_mismatch"] += 1
 
@@ -268,7 +276,8 @@ def build_xg_fixtures(
         "fixtures": output,
         "coverage": dict(sorted(coverage.items())),
         "odds_matched": odds_matched,
-        "odds_coverage": f"{odds_matched}/{len(output)}",
+        "odds_complete_1x2": odds_complete,
+        "odds_coverage": f"{odds_complete}/{len(output)}",
         "skipped": skipped,
         "known_issue_match_ids": len(issues),
     }
@@ -314,6 +323,8 @@ def _model_pair_differences(
     goals_by_id = {str(row.get("fixture_id")): row for row in goals_rows}
     xg_by_id = {str(row.get("fixture_id")): row for row in xg_rows}
     common = sorted(set(xg_by_id) & set(goals_by_id))
+    if len(common) != len(xg_by_id) or len(common) != len(goals_by_id):
+        raise ValueError("Goals and xG models did not evaluate the exact same fixture set.")
     ll_differences = []
     brier_differences = []
     for fixture_id in common:
@@ -423,7 +434,8 @@ async def main() -> None:
             "training_xg": len(training_xg),
             "holdout_goals": len(holdout_goals),
             "holdout_xg": len(holdout_xg),
-            "market_odds_coverage": built["odds_coverage"],
+            "market_odds_coverage_complete_1x2": built["odds_coverage"],
+            "market_odds_matched_any": built["odds_matched"],
             "coverage_by_league_season": built["coverage"],
             "skipped": built["skipped"],
             "known_issue_match_ids": built["known_issue_match_ids"],
