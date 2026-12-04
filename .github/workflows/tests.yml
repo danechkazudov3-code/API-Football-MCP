@@ -2,9 +2,9 @@ name: Tests
 
 on:
   push:
-    branches: [master]
+    branches: [master, feature/prediction-engine]
   pull_request:
-    branches: [master]
+    branches: [master, feature/prediction-engine]
   workflow_dispatch:
 
 permissions:
@@ -32,4 +32,40 @@ jobs:
         run: pytest tests/ -v --ignore=tests/test_integration.py
 
       - name: Check Python syntax
-        run: python -m compileall -q api_client.py server.py tools tests
+        run: python -m compileall -q api_client.py server.py tools tests scripts
+
+  postgres-storage-integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: journal_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d journal_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Test isolated PostgreSQL journal storage
+        run: pytest tests/test_prediction_journal_storage.py -k postgres -v
+        env:
+          PREDICTION_JOURNAL_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/journal_test
