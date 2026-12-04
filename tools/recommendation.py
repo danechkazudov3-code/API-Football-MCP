@@ -13,6 +13,7 @@ from server import mcp
 from tools.analyzer import analyze_match
 from tools.prediction import evaluate_candidate, select_primary_candidate
 from tools.the_odds_api_provider import get_the_odds_api_soccer_odds
+from tools.poisson_model import adjust_recent_form_for_opponents, forecast_from_recent_form
 
 
 _MARKET_OUTCOMES = {
@@ -397,6 +398,223 @@ async def _load_fixture_odds(analysis: dict[str, Any]) -> dict[str, Any]:
         "provider_match": provider_match,
         "provider_quota": provider_quota,
         "rate_limit_remaining": fallback_response.get("rate_limit_remaining"),
+    }
+
+
+def match_odds_api_event_to_open_matchday_fixture(
+    event: dict[str, Any],
+    fixture: dict[str, Any],
+    *,
+    date_tolerance_days: int = 1,
+) -> dict[str, Any]:
+    """Match exact home/away names and calendar date for the daily Open-Matchday feed."""
+    teams = fixture.get("teams") or {}
+    home = teams.get("home") or {}
+    away = teams.get("away") or {}
+    if (
+        _normalize_team_name(event.get("home_team")) != _normalize_team_name(home.get("name"))
+        or _normalize_team_name(event.get("away_team")) != _normalize_team_name(away.get("name"))
+    ):
+        return {"status": "NOT_FOUND", "reason": "Exact normalized home/away names do not match."}
+    event_time = _parse_utc_timestamp(event.get("commence_time"))
+    fixture_date_raw = str(fixture.get("date") or "")
+    try:
+        fixture_day = datetime.fromisoformat(fixture_date_raw.replace("Z", "+00:00")).date()
+    except ValueError:
+        return {"status": "INVALID_FIXTURE", "reason": "Open-Matchday fixture date is invalid."}
+    if event_time is None:
+        return {"status": "INVALID_FIXTURE", "reason": "Odds API kickoff timestamp is invalid."}
+    day_delta = abs((event_time.date() - fixture_day).days)
+    if day_delta > date_tolerance_days:
+        return {
+            "status": "DATE_MISMATCH",
+            "reason": "Exact teams match, but provider and Open-Matchday dates differ.",
+            "date_delta_days": day_delta,
+        }
+    return {
+        "status": "MATCHED",
+        "event_id": event.get("id"),
+        "fixture_id": fixture.get("id"),
+        "date_delta_days": day_delta,
+        "matching_policy": "exact normalized home/away names and calendar date within one day",
+    }
+
+
+async def predict_open_matchday_entry(entry: dict[str, Any]) -> dict[str, Any]:
+    """Build an experimental current-season forecast from Open-Matchday plus live odds."""
+    fixture = entry.get("fixture") or {}
+    teams = fixture.get("teams") or {}
+    home_team = teams.get("home") or {}
+    away_team = teams.get("away") or {}
+    league = fixture.get("league") or {}
+    try:
+        league_id = int(league.get("id"))
+    except (TypeError, ValueError):
+        league_id = None
+    sport_key = _THE_ODDS_API_SPORTS_BY_LEAGUE_ID.get(league_id)
+
+    opponent_strengths = entry.get("opponent_strengths") or {}
+    home_input = adjust_recent_form_for_opponents(
+        entry.get("model_home_form") or entry.get("home_form") or {},
+        opponent_strengths,
+    )
+    away_input = adjust_recent_form_for_opponents(
+        entry.get("model_away_form") or entry.get("away_form") or {},
+        opponent_strengths,
+    )
+    forecast = forecast_from_recent_form(home_input, away_input)
+    if not forecast.get("available"):
+        return {
+            "success": False,
+            "status": "INSUFFICIENT_DATA",
+            "stage": "model",
+            "fixture": fixture,
+            "forecast": forecast,
+            "reason": forecast.get("reason", "Open-Matchday recent form is insufficient."),
+            "data_source": "open-matchday",
+            "model_validated": False,
+        }
+
+    provider_response: dict[str, Any] = {
+        "success": False,
+        "error": "The Odds API league mapping is unavailable.",
+    }
+    best_prices: dict[str, dict[str, Any]] = {}
+    provider_match: dict[str, Any] = {"status": "NOT_REQUESTED"}
+    odds_error: str | None = None
+
+    if sport_key:
+        provider_response = await get_the_odds_api_soccer_odds(
+            sport_key, regions="eu", markets="h2h,totals"
+        )
+        if provider_response.get("success"):
+            events = [
+                event for event in (provider_response.get("data") or [])
+                if isinstance(event, dict)
+            ]
+            matches = [
+                (event, match_odds_api_event_to_open_matchday_fixture(event, fixture))
+                for event in events
+            ]
+            matched = [(event, result) for event, result in matches if result.get("status") == "MATCHED"]
+            if len(matched) == 1:
+                selected_event, provider_match = matched[0]
+                odds_fixture = {
+                    "id": fixture.get("id"),
+                    "date": selected_event.get("commence_time"),
+                    "league": league,
+                    "teams": teams,
+                }
+                best_prices, strict_match = extract_the_odds_api_prices(
+                    provider_response, odds_fixture
+                )
+                if strict_match.get("status") == "MATCHED":
+                    provider_match = {**provider_match, **strict_match}
+                if not best_prices:
+                    odds_error = "The matched provider event contains no usable complete 1X2 or Over/Under 2.5 market."
+            elif len(matched) > 1:
+                provider_match = {
+                    "status": "AMBIGUOUS",
+                    "reason": "More than one Odds API event matched this Open-Matchday fixture.",
+                }
+                odds_error = provider_match["reason"]
+            else:
+                date_mismatch = any(
+                    result.get("status") == "DATE_MISMATCH" for _, result in matches
+                )
+                provider_match = {
+                    "status": "DATE_MISMATCH" if date_mismatch else "NOT_FOUND",
+                    "reason": (
+                        "Teams match but dates differ by more than one day."
+                        if date_mismatch else
+                        "No exact Odds API event matched the Open-Matchday fixture."
+                    ),
+                }
+                odds_error = provider_match["reason"]
+        else:
+            odds_error = provider_response.get("error", "The Odds API request failed.")
+            provider_match = {"status": "PROVIDER_ERROR", "reason": odds_error}
+    else:
+        odds_error = "The Odds API does not have a configured sport key for this league."
+
+    selection_keys = {
+        ("1X2", "Home win"): "home_win",
+        ("1X2", "Draw"): "draw",
+        ("1X2", "Away win"): "away_win",
+        ("Total goals 2.5", "Over 2.5"): "over_2_5",
+        ("Total goals 2.5", "Under 2.5"): "under_2_5",
+    }
+    candidates = []
+    for original in forecast.get("candidates") or []:
+        candidate = dict(original)
+        selection_key = selection_keys.get((candidate.get("market"), candidate.get("selection")))
+        quote = best_prices.get(selection_key) if selection_key else None
+        if quote:
+            candidate.update(quote)
+        candidates.append(evaluate_candidate(candidate, model_validated=False))
+    forecast = dict(forecast)
+    forecast["candidates"] = candidates
+    primary = select_primary_candidate(candidates)
+    available_odds = [
+        {"selection_key": key, **quote}
+        for key, quote in sorted(best_prices.items())
+    ]
+
+    return {
+        "success": True,
+        "status": primary.get("status") if primary else "INSUFFICIENT_DATA",
+        "mode": "PREMATCH",
+        "fixture": fixture,
+        "match_resolution": {
+            "source": "Open-Matchday daily fixture CSV",
+            "fixture_id": fixture.get("id"),
+            "kickoff_from_source": fixture.get("date"),
+            "league": league,
+            "home_team": home_team.get("name"),
+            "away_team": away_team.get("name"),
+            "provider_event_id": provider_match.get("event_id"),
+            "team_match_policy": "exact normalized home/away names",
+        },
+        "forecast": forecast,
+        "primary_pick": primary,
+        "candidates": candidates,
+        "available_odds": available_odds,
+        "odds_available": bool(best_prices),
+        "odds_source": "The Odds API (EU; best complete bookmaker market)" if best_prices else None,
+        "odds_retrieved_at": provider_response.get("retrieved_at"),
+        "odds_error": odds_error,
+        "odds_provider_match": provider_match,
+        "odds_provider_quota": provider_response.get("quota"),
+        "match_analysis": {
+            "recent_form": {
+                "home": entry.get("home_form"),
+                "away": entry.get("away_form"),
+            },
+            "venue_form": {
+                "home": entry.get("home_venue_form"),
+                "away": entry.get("away_venue_form"),
+            },
+            "model_inputs": {"home": home_input, "away": away_input},
+            "head_to_head": {"available": False, "reason": "Not supplied by Open-Matchday."},
+            "injuries": {"available": False, "reason": "Not supplied by Open-Matchday."},
+            "lineups": {"available": False, "reason": "Not supplied by Open-Matchday."},
+            "xg": {"available": False, "reason": "Open-Matchday does not supply xG/xGA."},
+        },
+        "data_source": "open-matchday",
+        "data_limitations": [
+            "Open-Matchday is a daily snapshot, not a live feed.",
+            "Recent form is based on actual goals and partial match statistics; no xG is supplied.",
+            "No injuries, confirmed lineups or live match data are supplied.",
+            "The Open-Matchday source is informational and non-commercial; attribution is required.",
+            "The Odds API prices are live provider observations and may differ by bookmaker and update time.",
+        ],
+        "model_validated": False,
+        "journal_recorded": False,
+        "warning": (
+            "Experimental goals-based Poisson forecast. This path is not calibrated or validated "
+            "as a profitable betting strategy. If odds are missing, fair odds are model estimates "
+            "only and the result is not a bet recommendation."
+        ),
     }
 
 
