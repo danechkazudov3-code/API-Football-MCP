@@ -115,3 +115,14 @@ On 1,708 holdout matches, the xG variant underperformed the goals baseline:
 On the 1,324 holdout matches with complete Football-Data.co.uk average closing 1X2 prices, both models also underperformed the no-vig market. The xG variant did not improve the baseline and is not promoted into production. These odds are not PARI prices; no ROI or CLV was evaluated.
 
 Full methodology and results: [OPENPLAY_XG_BACKTEST.md](OPENPLAY_XG_BACKTEST.md).
+
+
+### Totals market validation
+
+The historical backtest now compares Over/Under 2.5 against a complete same-source, same-timing no-vig market. On the 1,324 holdout matches with Football-Data.co.uk average closing total-goals odds:
+- Goals baseline Log Loss 0.68788 vs market 0.67528; model-minus-market +0.01261 (95% CI +0.00532 to +0.02042).
+- xG-driven Log Loss 0.68408 vs market 0.67528; model-minus-market +0.00881 (95% CI +0.00125 to +0.01653).
+- Goals baseline Brier 0.24742 vs market 0.24128; difference +0.00614 (95% CI +0.00251 to +0.01005).
+- xG-driven Brier 0.24553 vs market 0.24128; difference +0.00425 (95% CI +0.00077 to +0.00787).
+
+The xG variant's paired improvement over the goals baseline on totals is inconclusive: Log Loss difference -0.00150 (95% CI -0.00635 to +0.00337), Brier difference -0.00075 (95% CI -0.00305 to +0.00151). Both intervals include zero. The closing market remains better than either model on this holdout. These are historical market averages, not PARI prices; no ROI or CLV was evaluated.
