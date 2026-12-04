@@ -1,8 +1,8 @@
 """Persistent, auditable journal for pre-match forecast snapshots.
 
-Set PREDICTION_JOURNAL_DB_PATH to a durable SQLite path before enabling this
-module in production. Render's default filesystem is ephemeral; do not point
-this at the repository/container filesystem and assume records will survive.
+Set PREDICTION_JOURNAL_DATABASE_URL to a managed PostgreSQL database for
+production. PREDICTION_JOURNAL_DB_PATH is intended only for local development;
+Render's default filesystem is ephemeral.
 """
 from __future__ import annotations
 
