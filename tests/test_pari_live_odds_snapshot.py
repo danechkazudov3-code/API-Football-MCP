@@ -132,3 +132,21 @@ def test_snapshot_collector_retries_transient_network_failures(monkeypatch):
     result = collector.get_json("/pari/countries")
     assert result["status"] == "OK"
     assert calls["count"] == 3
+
+
+def test_snapshot_collector_accepts_match_list_quotes_without_name_field():
+    descriptors = collector.descriptor_index({
+        "data": [{
+            "id": 1,
+            "name": "1X2",
+            "outcomes": [
+                {"id": 8250, "name": "1", "period": "FullTime", "parameter": None},
+            ],
+        }]
+    })
+    quotes = collector.map_quotes([{"id": 8250, "value": 2.65}], descriptors)
+    assert len(quotes) == 1
+    assert quotes[0]["outcome_id"] == "8250"
+    assert quotes[0]["odds"] == 2.65
+    assert quotes[0]["market_descriptor"]["name"] == "1"
+    assert "source_name" not in quotes[0]
