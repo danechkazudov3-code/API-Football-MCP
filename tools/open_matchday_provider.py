@@ -101,6 +101,45 @@ def _form(team: str, matches: list[dict[str, str]], venue: str | None = None) ->
     }
 
 
+
+
+def _opponent_strengths(matches: list[dict[str, str]]) -> dict[str, dict[str, float]]:
+    """Estimate shrunk league-relative team strengths from completed prior results."""
+    totals: dict[str, dict[str, float]] = {}
+    total_goals = 0
+    match_count = 0
+    for row in matches:
+        try:
+            home_goals, away_goals = int(row["ft_home"]), int(row["ft_away"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        home, away = (row.get("home") or "").strip(), (row.get("away") or "").strip()
+        if not home or not away or home == away or min(home_goals, away_goals) < 0:
+            continue
+        for team, scored, conceded in ((home, home_goals, away_goals), (away, away_goals, home_goals)):
+            item = totals.setdefault(team, {"scored": 0.0, "conceded": 0.0, "matches": 0.0})
+            item["scored"] += scored
+            item["conceded"] += conceded
+            item["matches"] += 1
+        total_goals += home_goals + away_goals
+        match_count += 1
+    if not match_count:
+        return {}
+    baseline = total_goals / (2.0 * match_count)
+    if baseline <= 0:
+        return {}
+    strengths = {}
+    for team, values in totals.items():
+        count = values["matches"]
+        shrink = count / (count + 5.0)
+        attack_rate, defence_rate = values["scored"] / count, values["conceded"] / count
+        strengths[team] = {
+            "attack_index": 1.0 + (attack_rate / baseline - 1.0) * shrink,
+            "defence_index": 1.0 + (defence_rate / baseline - 1.0) * shrink,
+        }
+    return strengths
+
+
 async def fetch_open_matchday_scan(
     league_id: int | None, start_date: str, end_date: str, max_fixtures: int,
 ) -> dict[str, Any]:
@@ -164,6 +203,7 @@ async def fetch_open_matchday_scan(
         home_venue, away_venue = _form(home, prior, "home"), _form(away, prior, "away")
         model_home = home_venue if home_venue["matches_played"] >= 3 else home_form
         model_away = away_venue if away_venue["matches_played"] >= 3 else away_form
+        opponent_strengths = _opponent_strengths(prior)
         reports.append({
             "fixture": {
                 "id": f"open-matchday:{league_id}:{kickoff}:{home}:{away}",
