@@ -25,6 +25,6 @@ jobs:
         env:
           SSTATS_API_KEY: ${{ secrets.SSTATS_API_KEY }}
       - name: Discover top-five-league quote coverage (read-only)
-        run: python scripts/pari_live_odds_snapshot.py --output /tmp/pari-live-odds.json
+        run: python scripts/pari_live_odds_snapshot.py --skip-history --output /tmp/pari-live-odds.json
         env:
           SSTATS_API_KEY: ${{ secrets.SSTATS_API_KEY }}
