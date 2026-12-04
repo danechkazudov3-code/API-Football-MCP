@@ -1,6 +1,6 @@
 import pytest
 
-from tools.backtesting import run_walk_forward_backtest
+from tools.backtesting import _no_vig_total_2_5, run_walk_forward_backtest
 
 
 def _match(fid, day, home, away, hg, ag, historical_odds=None):
@@ -324,3 +324,46 @@ def test_xg_walk_forward_uses_prior_xg_and_skips_missing_xg(monkeypatch):
 def test_walk_forward_rejects_unknown_history_feature():
     with pytest.raises(ValueError, match="history_feature"):
         run_walk_forward_backtest([], history_feature="shots")
+
+
+
+def test_no_vig_total_probabilities_use_complete_single_source_pair():
+    probabilities = _no_vig_total_2_5({
+        "totals_2_5": {"over": 2.0, "under": 4.0, "source": "bookmaker A"}
+    })
+
+    assert probabilities == pytest.approx({
+        "over_2_5": 2 / 3,
+        "under_2_5": 1 / 3,
+    })
+
+
+def test_no_vig_total_probabilities_reject_incomplete_or_invalid_pairs():
+    assert _no_vig_total_2_5({"totals_2_5": {"over": 2.0}}) is None
+    assert _no_vig_total_2_5({"totals_2_5": {"over": 1.0, "under": 2.0}}) is None
+    assert _no_vig_total_2_5({"totals_2_5": {"over": float("inf"), "under": 2.0}}) is None
+
+
+def test_backtest_exposes_no_vig_total_market_probabilities():
+    fixtures = [
+        _match(1, 1, 1, 2, 2, 0),
+        _match(2, 2, 3, 4, 1, 1),
+        _match(3, 3, 1, 3, 1, 0),
+        _match(4, 4, 2, 4, 0, 2),
+        _match(5, 5, 1, 4, 2, 1, {
+            "home": 2.1, "draw": 3.2, "away": 3.4,
+            "totals_2_5": {
+                "over": 1.9, "under": 2.0,
+                "source": "Football-Data.co.uk avg_closing total-goals odds",
+                "odds_timing": "closing",
+            },
+        }),
+    ]
+    report = run_walk_forward_backtest(fixtures, min_history=2, history_window=5)
+    row = next(item for item in report["predictions"] if item["fixture_id"] == 5)
+
+    assert row["market_total_probabilities"] == pytest.approx({
+        "over_2_5": (1 / 1.9) / ((1 / 1.9) + (1 / 2.0)),
+        "under_2_5": (1 / 2.0) / ((1 / 1.9) + (1 / 2.0)),
+    })
+    assert row["historical_total_odds_timing"] == "closing"
