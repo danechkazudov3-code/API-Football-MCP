@@ -164,11 +164,20 @@ async def test_startup_smoke_test_checks_h2h_and_totals_with_two_credits(monkeyp
             "success": True,
             "data": [{
                 "id": "event-1",
+                "home_team": "Arsenal",
+                "away_team": "Chelsea",
                 "bookmakers": [{
                     "key": "test_book",
                     "markets": [
-                        {"key": "h2h", "outcomes": []},
-                        {"key": "totals", "outcomes": []},
+                        {"key": "h2h", "outcomes": [
+                            {"name": "Arsenal", "price": 2.1},
+                            {"name": "Chelsea", "price": 3.4},
+                            {"name": "Draw", "price": 3.5},
+                        ]},
+                        {"key": "totals", "outcomes": [
+                            {"name": "Over", "price": 1.9, "point": 2.5},
+                            {"name": "Under", "price": 1.9, "point": 2.5},
+                        ]},
                     ],
                 }],
             }],
