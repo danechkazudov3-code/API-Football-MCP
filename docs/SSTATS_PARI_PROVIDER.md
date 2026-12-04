@@ -59,7 +59,8 @@ whether a current quote is available.
 - `matchInfo.startDate`, `status`, `homeTeam`, `awayTeam`, and
   `tournament` describe the fixture.
 - `matchInfo.lastUpdate` is the source's update timestamp.
-- `currentOdds` is a list of `{id, name, value}` rows.
+- `currentOdds` is a list of quote rows. The list endpoint was observed to
+  return `{id, value}`; the detail endpoint may additionally return `name`.
 
 The normalizer joins `currentOdds[].id` to the exact
 `market-types.data[].outcomes[].id` and retains unmatched IDs. It does not
@@ -106,3 +107,8 @@ market is not eligible for no-vig calculations. The live sample's 2026-11-30
 update timestamp was stale relative to the 2026-12-04 verification date, and
 its current 1X2 quote list contained only two of three outcomes. This is a
 real observed limitation, not a missing value to fill from odds history.
+
+
+The top-five-league snapshot collector accepts both observed current-odds row
+shapes. When `name` is absent, it uses only the exact market dictionary
+descriptor joined by outcome ID; it does not infer a label from the price row.
