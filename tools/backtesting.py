@@ -413,12 +413,17 @@ async def backtest_league(
     """
     if not league_id or not season or not from_date or not to_date:
         return _error_response("league_id, season, from_date and to_date are required.")
+    if source not in {"football_data", "api_football"}:
+        return _error_response("source must be football_data or api_football.")
+    max_span_days = 370 if source == "football_data" else 180
     try:
         from datetime import date
         start, end = date.fromisoformat(from_date), date.fromisoformat(to_date)
         span = (end - start).days
-        if span < 0 or span > 180:
-            return _error_response("Date range must be chronological and no longer than 180 days.")
+        if span < 0 or span > max_span_days:
+            return _error_response(
+                f"Date range must be chronological and no longer than {max_span_days} days for {source}."
+            )
     except ValueError:
         return _error_response("Dates must use YYYY-MM-DD format.")
     if source == "football_data":
@@ -430,8 +435,6 @@ async def backtest_league(
             "league": league_id, "season": season,
             "from": from_date, "to": to_date, "status": "FT-AET-PEN",
         })
-    else:
-        return _error_response("source must be football_data or api_football.")
     if not result.get("success"):
         return result
     report = run_walk_forward_backtest(result.get("data") or [], min_history=min_history)
