@@ -7,7 +7,6 @@ on:
       - "tools/pari_provider.py"
       - "scripts/sstats_live_smoke.py"
       - "scripts/pari_live_odds_snapshot.py"
-      - "scripts/api_football_pari_probe.py"
       - ".github/workflows/sstats-live-smoke.yml"
   workflow_dispatch:
 
@@ -29,18 +28,3 @@ jobs:
         run: python scripts/pari_live_odds_snapshot.py --output /tmp/pari-live-odds.json
         env:
           SSTATS_API_KEY: ${{ secrets.SSTATS_API_KEY }}
-
-  api-football-pari-readonly:
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-      - name: Check API-Football PARI bookmaker and fixture odds
-        run: python scripts/api_football_pari_probe.py
-        env:
-          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
