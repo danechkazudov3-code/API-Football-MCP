@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import json
 import math
+import random
 import sys
 from pathlib import Path
 from typing import Any
@@ -238,6 +239,49 @@ def _apply_dixon_coles(
     return adjusted
 
 
+def _paired_bootstrap_mean_ci(
+    differences: list[float],
+    *,
+    confidence: float = 0.95,
+    iterations: int = 2000,
+    seed: int = 20261204,
+) -> dict[str, Any]:
+    """Deterministic percentile CI for paired per-match metric differences."""
+    if not differences:
+        return {"sample_size": 0, "confidence_level": confidence, "lower": None, "upper": None}
+    if not 0.0 < confidence < 1.0 or iterations < 1:
+        raise ValueError("confidence must be in (0, 1) and iterations must be positive.")
+    values = [float(value) for value in differences]
+    if not all(math.isfinite(value) for value in values):
+        raise ValueError("Bootstrap differences must all be finite.")
+    if len(values) == 1:
+        mean = values[0]
+        return {
+            "sample_size": 1, "confidence_level": confidence,
+            "lower": mean, "upper": mean, "iterations": iterations,
+        }
+
+    rng = random.Random(seed)
+    size = len(values)
+    means = []
+    for _ in range(iterations):
+        total = sum(values[rng.randrange(size)] for _ in range(size))
+        means.append(total / size)
+    means.sort()
+    tail = (1.0 - confidence) / 2.0
+    lower_index = max(0, min(iterations - 1, int(math.floor(tail * (iterations - 1)))))
+    upper_index = max(0, min(iterations - 1, int(math.ceil((1.0 - tail) * (iterations - 1)))))
+    return {
+        "sample_size": size,
+        "confidence_level": confidence,
+        "lower": means[lower_index],
+        "upper": means[upper_index],
+        "iterations": iterations,
+        "method": "paired percentile bootstrap; resample match-level model-minus-market differences",
+        "seed": seed,
+    }
+
+
 def _evaluate_predictions(
     predictions: list[dict[str, Any]],
     *,
@@ -300,23 +344,31 @@ def _evaluate_predictions(
     market_comparison = None
     if market_rows:
         model_ll = market_ll = model_brier = market_brier = 0.0
+        log_loss_differences = []
+        brier_differences = []
         for row in market_rows:
             model_probs = row["probabilities"]
             market_probs = row["market_probabilities"]
             actual = row["actual_result"]
             market_key = {"home_win": "home", "draw": "draw", "away_win": "away"}[actual]
-            model_ll -= math.log(_safe_probability(model_probs[actual]))
-            market_ll -= math.log(_safe_probability(market_probs[market_key]))
-            model_brier += sum(
+            model_match_ll = -math.log(_safe_probability(model_probs[actual]))
+            market_match_ll = -math.log(_safe_probability(market_probs[market_key]))
+            model_match_brier = sum(
                 (model_probs[key] - (1.0 if key == actual else 0.0)) ** 2
                 for key in OUTCOME_KEYS
             )
-            market_brier += sum(
+            market_match_brier = sum(
                 (market_probs[outcome] - float(actual == result_key)) ** 2
                 for outcome, result_key in (
                     ("home", "home_win"), ("draw", "draw"), ("away", "away_win")
                 )
             )
+            model_ll += model_match_ll
+            market_ll += market_match_ll
+            model_brier += model_match_brier
+            market_brier += market_match_brier
+            log_loss_differences.append(model_match_ll - market_match_ll)
+            brier_differences.append(model_match_brier - market_match_brier)
         count = len(market_rows)
         model_ll /= count
         market_ll /= count
@@ -327,9 +379,19 @@ def _evaluate_predictions(
             "model_log_loss": model_ll,
             "market_no_vig_log_loss": market_ll,
             "model_minus_market_log_loss": model_ll - market_ll,
+            "model_minus_market_log_loss_paired_bootstrap_95ci": _paired_bootstrap_mean_ci(
+                log_loss_differences
+            ),
             "model_brier": model_brier,
             "market_no_vig_brier": market_brier,
             "model_minus_market_brier": model_brier - market_brier,
+            "model_minus_market_brier_paired_bootstrap_95ci": _paired_bootstrap_mean_ci(
+                brier_differences, seed=20261205
+            ),
+            "interpretation": (
+                "Positive model-minus-market differences favour the market. "
+                "Intervals are descriptive paired bootstrap uncertainty, not a betting edge or ROI estimate."
+            ),
             "odds_source_counts": _counts(
                 row.get("historical_odds_source") for row in predictions if row.get("market_probabilities")
             ),

@@ -2,6 +2,7 @@ import pytest
 
 from scripts.run_historical_evaluation import (
     _apply_dixon_coles,
+    _paired_bootstrap_mean_ci,
     _apply_market_blend,
     _dixon_coles_tau,
     _evaluate_predictions,
@@ -178,3 +179,37 @@ def test_market_blend_preserves_probability_simplex_and_calibrates_total():
     assert blended["away_win"] == pytest.approx(0.25)
     assert sum(blended[key] for key in ("home_win", "draw", "away_win")) == pytest.approx(1.0)
     assert blended["over_2_5"] == pytest.approx(2 / 3)
+
+
+
+def test_paired_bootstrap_ci_is_deterministic_and_reflects_constant_difference():
+    differences = [0.1] * 25
+
+    first = _paired_bootstrap_mean_ci(differences, iterations=500)
+    second = _paired_bootstrap_mean_ci(differences, iterations=500)
+
+    assert first == second
+    assert first["sample_size"] == 25
+    assert first["lower"] == pytest.approx(0.1)
+    assert first["upper"] == pytest.approx(0.1)
+    assert first["confidence_level"] == 0.95
+
+
+def test_paired_bootstrap_ci_handles_one_match_and_empty_samples():
+    one = _paired_bootstrap_mean_ci([0.25])
+    empty = _paired_bootstrap_mean_ci([])
+
+    assert one["lower"] == pytest.approx(0.25)
+    assert one["upper"] == pytest.approx(0.25)
+    assert empty["sample_size"] == 0
+    assert empty["lower"] is None
+    assert empty["upper"] is None
+
+
+def test_paired_bootstrap_ci_rejects_invalid_values_and_settings():
+    with pytest.raises(ValueError):
+        _paired_bootstrap_mean_ci([float("nan")])
+    with pytest.raises(ValueError):
+        _paired_bootstrap_mean_ci([0.1], confidence=1.0)
+    with pytest.raises(ValueError):
+        _paired_bootstrap_mean_ci([0.1], iterations=0)
