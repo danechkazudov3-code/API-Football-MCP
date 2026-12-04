@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from datetime import datetime, timezone
 from typing import Any
 
@@ -20,7 +21,8 @@ MAX_SNAPSHOT_AGE_SECONDS = 45 * 60
 
 
 def _normalise(value: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "", value.casefold())
+    ascii_value = unicodedata.normalize("NFKD", value).encode("ascii", "ignore").decode("ascii")
+    return re.sub(r"[^a-z0-9]+", "", ascii_value.casefold())
 
 
 def _parse_timestamp(value: Any) -> datetime | None:
