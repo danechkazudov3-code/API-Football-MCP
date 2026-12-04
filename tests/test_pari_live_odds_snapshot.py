@@ -214,3 +214,63 @@ def test_snapshot_collector_accepts_match_list_quotes_without_name_field():
     assert quotes[0]["odds"] == 2.65
     assert quotes[0]["market_descriptor"]["name"] == "1"
     assert "source_name" not in quotes[0]
+
+
+
+def test_detail_hydration_prefers_current_match_odds_and_preserves_history_flow(monkeypatch):
+    descriptors = collector.descriptor_index({
+        "data": [
+            {
+                "id": 1,
+                "name": "1X2",
+                "outcomes": [
+                    {"id": 8250, "name": "1", "period": "FullTime", "parameter": None},
+                    {"id": 8253, "name": "2", "period": "FullTime", "parameter": None},
+                    {"id": 8256, "name": "X", "period": "FullTime", "parameter": None},
+                ],
+            },
+            {
+                "id": 3,
+                "name": "Total",
+                "outcomes": [
+                    {"id": 217, "name": "Over", "period": "FullTime", "parameter": 2.5},
+                    {"id": 292, "name": "Under", "period": "FullTime", "parameter": 2.5},
+                ],
+            },
+        ]
+    })
+    fallback = [{"outcome_id": "8250", "odds": 2.0}]
+    monkeypatch.setattr(collector, "get_json", lambda path: {
+        "data": {
+            "matchInfo": {"lastUpdate": "2026-12-04T12:21:15+03:00"},
+            "currentOdds": [
+                {"id": 8250, "name": "Full Time. 1X2: 1", "value": 1.95},
+                {"id": 8253, "name": "Full Time. 1X2: 2", "value": 4.15},
+                {"id": 8256, "name": "Full Time. 1X2: X", "value": 3.45},
+                {"id": 217, "name": "Full Time. Goals Total: Over 2.50", "value": 2.15},
+                {"id": 292, "name": "Full Time. Goals Total: Under 2.50", "value": 1.70},
+            ],
+        }
+    })
+    quotes, info, status, error = collector.hydrate_match_detail(
+        70186487, fallback, descriptors
+    )
+    assert status == "FETCHED"
+    assert error is None
+    assert info["lastUpdate"] == "2026-12-04T12:21:15+03:00"
+    assert len(quotes) == 5
+    completeness = collector.market_completeness(quotes, descriptors)
+    assert completeness["one_x_two_full_time"]["complete"] is True
+    assert completeness["totals_full_time"][0]["complete"] is True
+
+
+def test_detail_hydration_falls_back_when_current_match_odds_are_empty(monkeypatch):
+    fallback = [{"outcome_id": "8250", "odds": 2.0}]
+    monkeypatch.setattr(
+        collector, "get_json",
+        lambda _path: {"data": {"matchInfo": {}, "currentOdds": []}},
+    )
+    quotes, _info, status, error = collector.hydrate_match_detail(70186487, fallback, {})
+    assert quotes == fallback
+    assert status == "EMPTY"
+    assert error is not None
