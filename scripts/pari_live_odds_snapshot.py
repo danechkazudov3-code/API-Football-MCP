@@ -21,7 +21,7 @@ from typing import Any
 BASE = "https://api.sstats.net"
 API_KEY = os.getenv("SSTATS_API_KEY", "").strip()
 SOURCE = "SStats.net Pari.ru feed (third-party; experimental)"
-MAX_AGE_SECONDS = 900
+MAX_CHANGE_AGE_SECONDS = 900
 REQUEST_INTERVAL_SECONDS = 2.05
 _LAST_REQUEST_AT: float | None = None
 LOOKAHEAD_DAYS = 14
@@ -117,7 +117,7 @@ def history_index(history_payload: dict[str, Any], now: datetime) -> dict[str, d
                 "last_change_age_seconds": max(age, 0) if age >= 0 else None,
                 "last_change_status": (
                     "UNKNOWN" if age < 0 else
-                    "RECENT_CHANGE" if age <= MAX_AGE_SECONDS else
+                    "RECENT_CHANGE" if age <= MAX_CHANGE_AGE_SECONDS else
                     "NO_RECENT_CHANGE"
                 ),
                 "history_value": history_value,
@@ -191,7 +191,7 @@ def market_update_quality(
             status = "UNKNOWN"
         else:
             ages = [row["last_change_age_seconds"] for row in rows if row.get("last_change_age_seconds") is not None]
-            status = "RECENT_CHANGE" if len(ages) == len(rows) and max(ages) <= MAX_AGE_SECONDS else "NO_RECENT_CHANGE"
+            status = "RECENT_CHANGE" if len(ages) == len(rows) and max(ages) <= MAX_CHANGE_AGE_SECONDS else "NO_RECENT_CHANGE"
         timestamps = [row.get("last_change_at") for row in rows if row.get("last_change_at")]
         ages = [row.get("last_change_age_seconds") for row in rows if row.get("last_change_age_seconds") is not None]
         return {
@@ -363,7 +363,7 @@ def main() -> int:
     snapshot = {
         "generated_at": now.isoformat(),
         "source": SOURCE,
-        "last_change_recency_threshold_seconds": MAX_AGE_SECONDS,
+        "last_change_recency_threshold_seconds": MAX_CHANGE_AGE_SECONDS,
         "lookahead_days": LOOKAHEAD_DAYS,
         "coverage": [],
         "matches": [],
