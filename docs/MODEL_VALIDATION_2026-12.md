@@ -63,7 +63,7 @@ This means the current model did not add measurable 1X2 information beyond the h
 | Bundesliga | 0.58901 | 0.56193 | 0.99102 | 0.95138 |
 | Ligue 1 | 0.60959 | 0.58340 | 1.01761 | 0.97735 |
 
-The market is better by both Brier Score and Log Loss in all five leagues.
+The market is better by both Brier Score and Log Loss in all five leagues. These are point estimates; the next evaluation run will additionally report paired match-level bootstrap confidence intervals for model-minus-market differences.
 
 ## Operational conclusions
 
@@ -80,6 +80,6 @@ The market is better by both Brier Score and Log Loss in all five leagues.
 - Collect and persist timestamped PARI odds without mixing bookmakers.
 - Configure and live-validate the optional PitchAPI xG provider using a free API key; the provider is currently disabled and research/on-demand only. Then test whether an xG-driven model improves a later untouched holdout.
 - Repeat temporal validation over additional untouched seasons and competitions.
-- Add uncertainty intervals and assess calibration stability across leagues and time.
+- Use paired match-level bootstrap intervals for market-comparison uncertainty, then assess calibration stability across leagues and time.
 - Verify the production Neon write/read path using the isolated MCP storage-test tool. The ephemeral PostgreSQL CI integration passes, but the production Neon round-trip is still unconfirmed.
 - Only consider enabling calibrated or Dixon-Coles probabilities after they improve multiple untouched holdouts and remain stable against the same-bookmaker market benchmark.
