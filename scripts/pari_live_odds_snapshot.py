@@ -26,7 +26,7 @@ REQUEST_INTERVAL_SECONDS = 2.05
 _LAST_REQUEST_AT: float | None = None
 LOOKAHEAD_DAYS = 14
 DETAIL_LOOKAHEAD_HOURS = 48
-MAX_DETAIL_REQUESTS = 12
+MAX_DETAIL_REQUESTS = 40
 TARGET_LEAGUES = [
     {"country": "England", "country_aliases": ["England", "United Kingdom"], "league_alias": "Premier League"},
     {"country": "Spain", "country_aliases": ["Spain"], "league_alias": "Primera Division"},
