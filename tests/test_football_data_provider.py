@@ -146,7 +146,7 @@ def test_total_odds_fall_back_to_complete_bet365_closing_pair_without_mixing():
 
 def test_total_odds_are_omitted_when_no_complete_same_source_pair_exists():
     sample = """Date,HomeTeam,AwayTeam,FTHG,FTAG,AvgC>2.5,AvgC<2.5,B365C>2.5,B365C<2.5,Avg>2.5,Avg<2.5
-01/08/2026,Team A,Team B,2,1,1.90,,1.92,,1.85,2.00
+01/08/2026,Team A,Team B,2,1,1.90,,1.92,,1.85,
 """
     fixture = parse_football_data_csv(
         sample, league_id=39, from_date="2026-08-01", to_date="2026-08-31"
