@@ -37,7 +37,8 @@ def test_openplay_builder_excludes_issues_and_matches_exact_market_odds():
     ]
     issue_rows = [{"match_id": 1002, "comp": "eng", "season": "2526", "issue": "few_events"}]
     market_fixtures = [{
-        "fixture": {"date": "2025-08-15T12:00:00Z", "league": {"id": 39}},
+        "fixture": {"date": "2025-08-15T12:00:00Z"},
+        "league": {"id": 39},
         "teams": {
             "home": {"name": "Man United"},
             "away": {"name": "Wolves"},
