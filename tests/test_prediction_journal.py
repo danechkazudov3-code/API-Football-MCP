@@ -171,3 +171,26 @@ def test_postgres_backend_is_selected_and_status_is_readable(monkeypatch):
     assert status["candidates"] == 0
     assert status["odds_observations"] == 0
     assert any("CREATE TABLE IF NOT EXISTS prediction_snapshots" in sql for sql in fake_connection.statements)
+
+
+
+def test_journal_status_reports_connection_failure_without_exposing_credentials(monkeypatch):
+    import asyncio
+    import tools.prediction_journal as journal
+
+    monkeypatch.setenv(
+        "PREDICTION_JOURNAL_DATABASE_URL",
+        "postgresql://user:secret@example.invalid/database",
+    )
+
+    def fail_connection():
+        raise RuntimeError("database unavailable")
+
+    monkeypatch.setattr(journal, "_connect", fail_connection)
+    result = asyncio.run(journal.get_prediction_journal_status())
+
+    assert result["success"] is False
+    assert result["enabled"] is True
+    assert result["backend"] == "postgres"
+    assert result["reason"] == "Journal storage unavailable: database unavailable"
+    assert "secret" not in str(result)

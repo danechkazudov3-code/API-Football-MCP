@@ -176,7 +176,7 @@ def record_scan_reports(
     if not _configured():
         return {
             "enabled": False, "recorded": 0,
-            "reason": "PREDICTION_JOURNAL_DB_PATH is not configured; no persistent journal writes occurred.",
+            "reason": "PREDICTION_JOURNAL_DATABASE_URL, DATABASE_URL or PREDICTION_JOURNAL_DB_PATH is not configured; no persistent journal writes occurred.",
         }
     try:
         connection = _connect()
@@ -271,7 +271,15 @@ async def get_prediction_journal_status() -> dict[str, Any]:
             "success": True, "enabled": False, "durability": "NOT_CONFIGURED",
             "reason": "Configure PREDICTION_JOURNAL_DATABASE_URL (managed PostgreSQL) or PREDICTION_JOURNAL_DB_PATH (SQLite).",
         }
-    connection = _connect()
+    try:
+        connection = _connect()
+    except _storage_errors() as exc:
+        return {
+            "success": False,
+            "enabled": True,
+            "backend": "postgres" if _database_url() else "sqlite",
+            "reason": f"Journal storage unavailable: {exc}",
+        }
     if connection is None:
         return {"success": False, "enabled": False, "reason": "Journal database is unavailable."}
     try:
