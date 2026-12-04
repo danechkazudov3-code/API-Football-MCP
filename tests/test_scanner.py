@@ -318,3 +318,133 @@ async def test_fallback_applies_opponent_adjustment_and_exposes_model_inputs(mon
     assert inputs["opponent_adjustment_as_of"] == "2026-10-10"
     assert inputs["home"]["opponent_adjusted_matches"] == 2
     assert inputs["home"]["average_goals_scored"] != home_form["average_goals_scored"]
+
+
+@pytest.mark.asyncio
+async def test_scan_persists_api_reports_to_journal(monkeypatch):
+    import tools.scanner as scanner
+
+    async def fake_api(_endpoint, _params):
+        return {
+            "success": True,
+            "rate_limit_remaining": 80,
+            "data": [{
+                "fixture": {
+                    "id": 901,
+                    "date": "2026-12-10T18:00:00+00:00",
+                    "status": {"short": "NS"},
+                },
+                "league": {"id": 39, "name": "Premier League", "season": 2026},
+                "teams": {
+                    "home": {"name": "Arsenal"},
+                    "away": {"name": "Chelsea"},
+                },
+            }],
+        }
+
+    async def fake_predict(_fixture_id):
+        return {
+            "success": True,
+            "status": "NO_BET",
+            "primary_pick": {"status": "NO_BET"},
+            "candidates": [{
+                "market": "1X2",
+                "selection": "Home win",
+                "model_probability": 0.51,
+                "odds": 2.10,
+                "bookmaker": "PARI",
+                "odds_source": "API-Football",
+            }],
+        }
+
+    journal_calls = []
+
+    def fake_record(reports, *, data_source=None, mode="PREMATCH"):
+        journal_calls.append({
+            "reports": reports,
+            "data_source": data_source,
+            "mode": mode,
+        })
+        return {"enabled": True, "recorded": len(reports)}
+
+    monkeypatch.setattr(scanner, "api_request", fake_api)
+    monkeypatch.setattr(scanner, "predict_match_bet", fake_predict)
+    monkeypatch.setattr(scanner, "record_scan_reports", fake_record)
+
+    result = await scanner.scan_best_bets(
+        scan_date="2026-12-10", days_ahead=1, max_fixtures=1
+    )
+
+    assert result["success"] is True
+    assert result["journal"] == {"enabled": True, "recorded": 1}
+    assert len(journal_calls) == 1
+    call = journal_calls[0]
+    assert call["data_source"] == "api-football"
+    assert call["mode"] == "PREMATCH"
+    assert call["reports"][0]["fixture"]["id"] == 901
+    assert call["reports"][0]["candidates"][0]["bookmaker"] == "PARI"
+
+
+@pytest.mark.asyncio
+async def test_fallback_scan_persists_probability_only_reports(monkeypatch):
+    import tools.scanner as scanner
+
+    async def fake_api(_endpoint, _params):
+        return {"success": False, "error": "Provider unavailable", "data": []}
+
+    form = {
+        "available": True,
+        "matches_played": 6,
+        "average_goals_scored": 1.5,
+        "average_goals_conceded": 1.0,
+        "form": "WWDLW",
+        "matches": [],
+    }
+
+    async def fake_fallback(*_args, **_kwargs):
+        return {
+            "success": True,
+            "source": "open-matchday",
+            "fixtures_found_in_window": 1,
+            "fixtures": [{
+                "fixture": {
+                    "id": "open-matchday:39:901",
+                    "teams": {"home_name": "Arsenal", "away_name": "Chelsea"},
+                },
+                "home_form": form,
+                "away_form": form,
+                "home_venue_form": form,
+                "away_venue_form": form,
+                "model_home_form": form,
+                "model_away_form": form,
+            }],
+            "data_limitations": ["No bookmaker odds"],
+        }
+
+    journal_calls = []
+
+    def fake_record(reports, *, data_source=None, mode="PREMATCH"):
+        journal_calls.append((reports, data_source, mode))
+        return {"enabled": True, "recorded": len(reports)}
+
+    monkeypatch.setattr(scanner, "api_request", fake_api)
+    monkeypatch.setattr(scanner, "fetch_open_matchday_scan", fake_fallback)
+    monkeypatch.setattr(scanner, "record_scan_reports", fake_record)
+
+    result = await scanner.scan_best_bets(
+        scan_date="2026-12-10", days_ahead=1, max_fixtures=1
+    )
+
+    assert result["success"] is True
+    assert result["journal"]["recorded"] == 1
+    assert len(journal_calls) == 1
+    reports, data_source, mode = journal_calls[0]
+    assert data_source == "open-matchday"
+    assert mode == "PREMATCH"
+    assert reports[0]["fixture"]["id"] == "open-matchday:39:901"
+    assert reports[0]["odds_available"] is False
+    assert reports[0]["forecast"]["available"] is True
+    assert all(
+        candidate.get("odds") is None
+        for candidate in reports[0]["forecast_candidates"]
+    )
