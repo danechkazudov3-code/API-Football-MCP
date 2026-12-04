@@ -429,7 +429,7 @@ def main() -> int:
             "Only current top-flight leagues in England, Spain, Italy, Germany, and France are queried.",
             "matchInfo.lastUpdate is event-level metadata, not a per-quote refresh timestamp.",
             "Odds history timestamps represent last recorded price changes, not quote heartbeats or proof of book availability.",
-            "The globally nearest 12 fixtures within 48 hours are hydrated from the single-match current-odds endpoint per run.",
+            "Up to 40 globally nearest fixtures within 48 hours are hydrated from the single-match current-odds endpoint per run.",
             "List-endpoint prices remain visible for other fixtures; detail endpoint prices replace them only when a valid current snapshot is returned.",
             "No-vig, EV, forecasts, or journal writes are performed by this collector.",
         ],
