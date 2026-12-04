@@ -2,6 +2,23 @@
 
 **Status: EXPERIMENTAL — not validated for betting recommendations.**
 
+## Production operational status — 4 December 2026
+
+This section records the current deployed data and storage state. It does not change the historical holdout results below.
+
+- Render production is live on commit `884ee24555577116c3e3a2963791f263bc049b16`.
+- The Odds API key was verified by real production requests. The live smoke test returned 40 soccer competitions in the catalogue, 20 EPL events, 24 bookmakers, 410 complete h2h markets, 276 totals markets and 195 complete Over/Under 2.5 lines. The last observed free-tier quota was 489/500 credits remaining (11 used). This is a point-in-time observation, not a coverage guarantee.
+- Open-Matchday loaded 10 upcoming EPL fixtures and 130 current-season historical results for the 7-day window. Three exact fixture matches were found against the Odds API event list.
+- A full experimental forecast smoke test completed with seven candidates, a matched Odds API event and status `LEAN`. It was deliberately not written to the journal.
+- API-Football Free rejected the 2026/27 season request and reported access only to seasons 2022–2024. The current-season fallback therefore uses Open-Matchday for five major leagues.
+- Open-Matchday is a daily snapshot for informational, non-commercial use with attribution required. It does not provide xG, injuries, confirmed lineups or live data.
+- PitchAPI xG is disabled because `PITCHAPI_API_KEY` is not configured.
+- The real Neon round-trip test succeeded in the isolated `journal_test_records` table. The production forecast tables remain empty: `prediction_snapshots=0`, `prediction_candidates=0`, `prediction_odds_history=0`. Six TEST rows are isolated in `journal_test_records`.
+- Automatic append-only persistence for user-requested, sufficiently supported forecasts is deployed. It has not yet been confirmed by a real user-requested forecast; the next actual prediction will provide that verification.
+- One-shot startup diagnostics and the isolated storage-test flag are disabled in production.
+
+**Operational conclusion:** the manual current-season forecast path is technically operational for the five Open-Matchday leagues when The Odds API has a matching event. This does not establish model accuracy, positive EV calibration, CLV or profitability. `VALUE_BET` remains disabled.
+
 This report records the reproducible temporal holdout evaluation run on 4 December 2026. It is a probability-quality assessment, not evidence of profitable betting.
 
 ## Evaluation design
@@ -96,11 +113,11 @@ Intervals are paired percentile bootstrap intervals for match-level model-minus-
 
 ## Required next work
 
-- Collect and persist timestamped PARI odds without mixing bookmakers.
-- Configure and live-validate the optional PitchAPI xG provider using a free API key; the provider is currently disabled and research/on-demand only. Then test whether an xG-driven model improves a later untouched holdout.
-- Repeat temporal validation over additional untouched seasons and competitions.
+- Collect and persist timestamped The Odds API odds without mixing bookmakers; keep bookmaker identity and provider update times. PARI is no longer a required source.
+- If a free PitchAPI key becomes available, evaluate its xG/xGA data as a research-only input. Do not enable it in production unless it improves later untouched holdouts.
+- Build chronological backtests from timestamped odds actually observed by The Odds API; the free tier does not include historical odds snapshots. Do not automatically ingest Football-Data.co.uk because its terms restrict automated bots/scrapers/AI.
 - Use paired match-level bootstrap intervals for market-comparison uncertainty, then assess calibration stability across leagues and time.
-- Verify the production Neon write/read path using the isolated MCP storage-test tool. The ephemeral PostgreSQL CI integration passes, but the production Neon round-trip is still unconfirmed.
+- Verify automatic forecast persistence on the first real user-requested prediction. The isolated production Neon round-trip has already passed; keep test rows separate from forecast history.
 - Only consider enabling calibrated or Dixon-Coles probabilities after they improve multiple untouched holdouts and remain stable against the same-bookmaker market benchmark.
 
 
