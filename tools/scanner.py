@@ -79,6 +79,14 @@ async def _format_fallback_result(
                 **forecast["primary_forecast"],
                 "status": primary_status,
             }
+        model_inputs = dict(
+            (prediction.get("match_analysis") or {}).get("model_inputs") or {}
+        )
+        model_inputs["opponent_adjustment_as_of"] = entry.get("opponent_strengths_as_of")
+        model_inputs["opponent_adjustment_available"] = bool(
+            (model_inputs.get("home") or {}).get("opponent_adjustment_available")
+            or (model_inputs.get("away") or {}).get("opponent_adjustment_available")
+        )
         report = {
             **prediction,
             "fixture": fixture,
@@ -87,9 +95,7 @@ async def _format_fallback_result(
             "success": prediction.get("success", False),
             "status": prediction.get("status", "INSUFFICIENT_DATA"),
             "odds_available": prediction.get("odds_available", False),
-            "model_inputs": (
-                (prediction.get("match_analysis") or {}).get("model_inputs")
-            ),
+            "model_inputs": model_inputs,
         }
         fallback_reports.append(report)
 
@@ -239,7 +245,7 @@ async def scan_best_bets(
             league_id, start.isoformat(), end.isoformat(), max_fixtures
         )
         if fallback.get("success") and fallback.get("fixtures"):
-            return _format_fallback_result(
+            return await _format_fallback_result(
                 fallback, start, end, timezone_name,
                 "API-Football fixture discovery worked, but one or more match analyses failed.",
             )
