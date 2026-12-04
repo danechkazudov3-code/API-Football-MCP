@@ -274,3 +274,8 @@ def test_detail_hydration_falls_back_when_current_match_odds_are_empty(monkeypat
     assert quotes == fallback
     assert status == "EMPTY"
     assert error is not None
+
+
+def test_snapshot_collector_detail_hydration_cap_covers_near_term_top_five_rounds():
+    assert collector.MAX_DETAIL_REQUESTS == 40
+    assert collector.DETAIL_LOOKAHEAD_HOURS == 48
