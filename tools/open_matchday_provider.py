@@ -52,6 +52,7 @@ def _form(team: str, matches: list[dict[str, str]], venue: str | None = None) ->
         result = "W" if scored > conceded else "D" if scored == conceded else "L"
         selected.append({
             "date": row.get("date"), "opponent": row.get("away") if is_home else row.get("home"),
+            "opponent_id": row.get("away") if is_home else row.get("home"),
             "venue": "home" if is_home else "away", "score": f"{scored}-{conceded}",
             "result": result, "scored": scored, "conceded": conceded,
             "stats": {
@@ -96,7 +97,7 @@ def _form(team: str, matches: list[dict[str, str]], venue: str | None = None) ->
         "goals_conceded": sum(x["conceded"] for x in selected),
         "average_goals_scored": round(sum(x["scored"] for x in selected) / count, 2) if count else None,
         "average_goals_conceded": round(sum(x["conceded"] for x in selected) / count, 2) if count else None,
-        "matches": [{k: x[k] for k in ("date", "opponent", "venue", "score", "result")} for x in selected],
+        "matches": [{k: x[k] for k in ("date", "opponent", "opponent_id", "venue", "score", "result", "scored", "conceded")} for x in selected],
     }
 
 
@@ -174,7 +175,7 @@ async def fetch_open_matchday_scan(
             },
             "home_form": home_form, "away_form": away_form,
             "home_venue_form": home_venue, "away_venue_form": away_venue,
-            "model_home_form": model_home, "model_away_form": model_away,
+            "model_home_form": model_home, "model_away_form": model_away,\n            "opponent_strengths": opponent_strengths,\n            "opponent_strengths_as_of": kickoff,
         })
     return {
         "success": True, "source": SOURCE, "league": league_name,
