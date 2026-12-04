@@ -10,6 +10,7 @@ import json
 import math
 import os
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -41,20 +42,28 @@ def get_json(path: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
     request = urllib.request.Request(
         url, headers={"Accept": "application/json", "User-Agent": "MyAnalytics-Pari-Snapshot/1.0"}
     )
-    try:
-        with urllib.request.urlopen(request, timeout=20) as response:
-            if response.status != 200:
-                raise RuntimeError(f"{path}: HTTP {response.status}")
-            payload = json.loads(response.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        raise RuntimeError(f"{path}: HTTP {exc.code}") from None
-    except (urllib.error.URLError, TimeoutError):
-        raise RuntimeError(f"{path}: connection failed or timed out") from None
-    except (UnicodeDecodeError, json.JSONDecodeError):
-        raise RuntimeError(f"{path}: invalid JSON response") from None
-    if not isinstance(payload, dict) or str(payload.get("status", "")).casefold() not in {"ok", "success", ""}:
-        raise RuntimeError(f"{path}: provider returned an invalid or error response")
-    return payload
+    last_error = "request failed"
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(request, timeout=20) as response:
+                if response.status != 200:
+                    raise RuntimeError(f"{path}: HTTP {response.status}")
+                payload = json.loads(response.read().decode("utf-8"))
+            if not isinstance(payload, dict) or str(payload.get("status", "")).casefold() not in {"ok", "success", ""}:
+                raise RuntimeError(f"{path}: provider returned an invalid or error response")
+            return payload
+        except urllib.error.HTTPError as exc:
+            last_error = f"HTTP {exc.code}"
+            if exc.code not in {408, 425, 429, 500, 502, 503, 504} or attempt == 2:
+                raise RuntimeError(f"{path}: {last_error}") from None
+        except (urllib.error.URLError, TimeoutError):
+            last_error = "connection failed or timed out"
+            if attempt == 2:
+                raise RuntimeError(f"{path}: {last_error}") from None
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            raise RuntimeError(f"{path}: invalid JSON response") from None
+        time.sleep(2 ** attempt)
+    raise RuntimeError(f"{path}: {last_error}")
 
 
 def parse_time(value: Any) -> datetime | None:
