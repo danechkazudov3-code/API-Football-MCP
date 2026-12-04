@@ -39,6 +39,13 @@ def _quote_view(quote: dict[str, Any], outcome: str) -> dict[str, Any] | None:
     }
 
 
+def _is_total_2_5(row: dict[str, Any]) -> bool:
+    try:
+        return float(row.get("line", -1)) == 2.5
+    except (TypeError, ValueError):
+        return False
+
+
 def _market_status(
     quotes: dict[str, dict[str, Any]],
     required: set[str],
@@ -124,7 +131,7 @@ def build_snapshot_index(snapshot: dict[str, Any]) -> dict[str, Any]:
             completeness.get("one_x_two_full_time", {}).get("complete")
         )
         totals_25_complete = any(
-            float(row.get("line", -1)) == 2.5 and bool(row.get("complete"))
+            _is_total_2_5(row) and bool(row.get("complete"))
             for row in completeness.get("totals_full_time", [])
             if isinstance(row, dict)
         )
@@ -132,7 +139,7 @@ def build_snapshot_index(snapshot: dict[str, Any]) -> dict[str, Any]:
             (
                 row.get("status")
                 for row in quality.get("totals_full_time", [])
-                if isinstance(row, dict) and float(row.get("line", -1)) == 2.5
+                if isinstance(row, dict) and _is_total_2_5(row)
             ),
             None,
         )
