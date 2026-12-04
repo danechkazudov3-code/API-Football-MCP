@@ -14,7 +14,6 @@ from collections import defaultdict
 from datetime import date
 from typing import Any
 
-import openplay as op
 
 from scripts.run_historical_evaluation import (
     OUTCOME_KEYS,
@@ -364,6 +363,8 @@ def _model_pair_differences(
 
 
 async def main() -> None:
+    import openplay as op
+
     print("Loading the pinned openplay data release (CC-BY 4.0)...")
     match_rows = _records(op.matches())
     team_rows = _records(op.team_match_stats())
