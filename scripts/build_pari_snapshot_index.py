@@ -34,8 +34,10 @@ def _quote_view(quote: dict[str, Any], outcome: str) -> dict[str, Any] | None:
         "history_value_matches_current": quote.get("history_value_matches_current"),
         "last_change_at": quote.get("last_change_at"),
         "last_change_age_seconds": quote.get("last_change_age_seconds"),
-        "suspended": bool(quote.get("last_change_is_suspended")),
-        "blocked": bool(quote.get("last_change_is_blocked")),
+        # attach_history_to_quotes() emits these canonical field names.
+        # Keep the older aliases as fallbacks for already-normalized fixtures.
+        "suspended": bool(quote.get("last_change_suspended", quote.get("last_change_is_suspended"))),
+        "blocked": bool(quote.get("last_change_blocked", quote.get("last_change_is_blocked"))),
     }
 
 
