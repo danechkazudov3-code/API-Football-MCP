@@ -440,7 +440,11 @@ def match_odds_api_event_to_open_matchday_fixture(
     }
 
 
-async def predict_open_matchday_entry(entry: dict[str, Any]) -> dict[str, Any]:
+async def predict_open_matchday_entry(
+    entry: dict[str, Any],
+    *,
+    odds_response: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     """Build an experimental current-season forecast from Open-Matchday plus live odds."""
     fixture = entry.get("fixture") or {}
     teams = fixture.get("teams") or {}
@@ -475,7 +479,7 @@ async def predict_open_matchday_entry(entry: dict[str, Any]) -> dict[str, Any]:
             "model_validated": False,
         }
 
-    provider_response: dict[str, Any] = {
+    provider_response: dict[str, Any] = odds_response or {
         "success": False,
         "error": "The Odds API league mapping is unavailable.",
     }
@@ -484,9 +488,10 @@ async def predict_open_matchday_entry(entry: dict[str, Any]) -> dict[str, Any]:
     odds_error: str | None = None
 
     if sport_key:
-        provider_response = await get_the_odds_api_soccer_odds(
-            sport_key, regions="eu", markets="h2h,totals"
-        )
+        if odds_response is None:
+            provider_response = await get_the_odds_api_soccer_odds(
+                sport_key, regions="eu", markets="h2h,totals"
+            )
         if provider_response.get("success"):
             events = [
                 event for event in (provider_response.get("data") or [])
