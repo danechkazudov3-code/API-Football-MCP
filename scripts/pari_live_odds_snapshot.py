@@ -541,14 +541,19 @@ def main() -> int:
                 detail_status = "SKIPPED_LIMIT"
                 snapshot["detail_hydration"]["skipped_limit"] += 1
 
-            if not args.skip_history and event_id and quotes:
+            if not args.skip_history and detail_status == "FETCHED" and event_id and quotes:
                 history_payload = get_json(f"/pari/odds/history/{event_id}")
                 history_observed_now = datetime.now(timezone.utc)
                 history_by_outcome = history_index(history_payload, history_observed_now)
                 quotes = attach_history_to_quotes(quotes, history_by_outcome)
             else:
+                history_status = (
+                    "SKIPPED"
+                    if args.skip_history or detail_status in {"NOT_REQUESTED", "SKIPPED_LIMIT"}
+                    else "UNKNOWN"
+                )
                 for quote in quotes:
-                    quote["history_status"] = "SKIPPED" if args.skip_history else "UNKNOWN"
+                    quote["history_status"] = history_status
                     quote["history_value_matches_current"] = None
 
             snapshot["matches"].append({
