@@ -6,13 +6,13 @@ on:
   workflow_dispatch:
   push:
     branches: [master]
-  pull_request:
-    branches: [master]
-    paths:
-      - ".github/workflows/pari-odds-snapshot.yml"
 
 permissions:
   contents: write
+
+concurrency:
+  group: sstats-api-readonly
+  cancel-in-progress: false
 
 jobs:
   collect:
@@ -37,10 +37,43 @@ jobs:
           python-version: "3.13"
 
       - name: Collect current top-five-league Pari quotes
-        # The collector retries transient SStats timeouts and rate limits.
-        run: python project/scripts/pari_live_odds_snapshot.py --output /tmp/pari-live-odds.json
+        # PR validation skips per-event history; scheduled/push runs perform the full audit.
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            python project/scripts/pari_live_odds_snapshot.py --skip-history --output /tmp/pari-live-odds.json
+          else
+            python project/scripts/pari_live_odds_snapshot.py --output /tmp/pari-live-odds.json
+          fi
         env:
           SSTATS_API_KEY: ${{ secrets.SSTATS_API_KEY }}
+
+      - name: Summarize quote and market quality
+        run: |
+          python - <<'PY'
+          import json
+          from collections import Counter
+          with open("/tmp/pari-live-odds.json", encoding="utf-8") as handle:
+              snapshot = json.load(handle)
+          matches = snapshot.get("matches", [])
+          quotes = [quote for match in matches for quote in match.get("current_odds", [])]
+          totals = [
+              market for match in matches
+              for market in match.get("market_completeness", {}).get("totals_full_time", [])
+          ]
+          print(json.dumps({
+              "generated_at": snapshot.get("generated_at"),
+              "match_count": len(matches),
+              "matches_with_quotes": sum(bool(match.get("current_odds")) for match in matches),
+              "quote_count": len(quotes),
+              "complete_1x2_matches": sum(
+                  bool(match.get("market_completeness", {}).get("one_x_two_full_time", {}).get("complete"))
+                  for match in matches
+              ),
+              "complete_totals_markets": sum(bool(market.get("complete")) for market in totals),
+              "history_status_counts": dict(Counter(q.get("history_status", "MISSING") for q in quotes)),
+              "detail_hydration": snapshot.get("detail_hydration", {}),
+          }, ensure_ascii=False))
+          PY
 
       - name: Publish snapshot to dedicated data branch
         if: github.event_name != 'pull_request'
