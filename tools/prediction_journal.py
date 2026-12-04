@@ -176,7 +176,7 @@ def record_scan_reports(
     if not _configured():
         return {
             "enabled": False, "recorded": 0,
-            "reason": "PREDICTION_JOURNAL_DB_PATH is not configured; no persistent journal writes occurred.",
+            "reason": "PREDICTION_JOURNAL_DATABASE_URL, DATABASE_URL or PREDICTION_JOURNAL_DB_PATH is not configured; no persistent journal writes occurred.",
         }
     try:
         connection = _connect()
