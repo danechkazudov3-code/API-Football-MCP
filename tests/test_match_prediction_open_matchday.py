@@ -30,7 +30,8 @@ async def test_predict_match_by_names_falls_back_to_open_matchday(monkeypatch):
         assert end_date == "2026-12-06"
         return {"success": True, "fixtures": [_entry()]}
 
-    async def fake_prediction(entry):
+    async def fake_prediction(entry, *, record_to_journal=False):
+        assert record_to_journal is True
         return {
             "success": True,
             "status": "INSUFFICIENT_DATA",

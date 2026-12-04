@@ -14,6 +14,7 @@ from tools.analyzer import analyze_match
 from tools.prediction import evaluate_candidate, select_primary_candidate
 from tools.the_odds_api_provider import get_the_odds_api_soccer_odds
 from tools.poisson_model import adjust_recent_form_for_opponents, forecast_from_recent_form
+from tools.prediction_journal import record_scan_reports
 
 
 _MARKET_OUTCOMES = {
@@ -444,8 +445,10 @@ async def predict_open_matchday_entry(
     entry: dict[str, Any],
     *,
     odds_response: dict[str, Any] | None = None,
+    record_to_journal: bool = False,
 ) -> dict[str, Any]:
     """Build an experimental current-season forecast from Open-Matchday plus live odds."""
+
     fixture = entry.get("fixture") or {}
     teams = fixture.get("teams") or {}
     home_team = teams.get("home") or {}
@@ -565,7 +568,7 @@ async def predict_open_matchday_entry(
         for key, quote in sorted(best_prices.items())
     ]
 
-    return {
+    report = {
         "success": True,
         "status": primary.get("status") if primary else "INSUFFICIENT_DATA",
         "mode": "PREMATCH",
@@ -621,6 +624,28 @@ async def predict_open_matchday_entry(
             "only and the result is not a bet recommendation."
         ),
     }
+    if record_to_journal:
+        try:
+            journal_result = record_scan_reports(
+                [report], data_source="open-matchday", mode="PREMATCH"
+            )
+        except Exception as exc:
+            journal_result = {
+                "enabled": False,
+                "recorded": 0,
+                "reason": f"Journal write raised {type(exc).__name__}: {exc}",
+            }
+        report["journal_recorded"] = bool(
+            journal_result.get("enabled") and journal_result.get("recorded") == 1
+        )
+        report["journal_write_status"] = journal_result
+    else:
+        report["journal_recorded"] = False
+        report["journal_write_status"] = {
+            "skipped": True,
+            "reason": "No journal write requested for this internal or diagnostic call.",
+        }
+    return report
 
 
 @mcp.tool()
@@ -701,7 +726,7 @@ async def predict_match_bet(fixture_id: int) -> dict[str, Any]:
         key=lambda item: float(item["model_probability"]),
         default=None,
     )
-    return {
+    report = {
         "success": True,
         "status": primary.get("status") if primary else "INSUFFICIENT_DATA",
         "fixture": analysis.get("fixture"),
@@ -733,3 +758,20 @@ async def predict_match_bet(fixture_id: int) -> dict[str, Any]:
         "odds_provider_match": odds_result.get("provider_match"),
         "odds_provider_quota": odds_result.get("provider_quota"),
     }
+    try:
+        journal_result = record_scan_reports(
+            [report],
+            data_source=analysis.get("data_source") or "api-football",
+            mode="PREMATCH",
+        )
+    except Exception as exc:
+        journal_result = {
+            "enabled": False,
+            "recorded": 0,
+            "reason": f"Journal write raised {type(exc).__name__}: {exc}",
+        }
+    report["journal_recorded"] = bool(
+        journal_result.get("enabled") and journal_result.get("recorded") == 1
+    )
+    report["journal_write_status"] = journal_result
+    return report
