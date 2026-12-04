@@ -194,3 +194,35 @@ def test_journal_status_reports_connection_failure_without_exposing_credentials(
     assert result["backend"] == "postgres"
     assert result["reason"] == "Journal storage unavailable: database unavailable"
     assert "secret" not in str(result)
+
+
+def test_journal_preserves_provider_odds_observation_timestamps(tmp_path, monkeypatch):
+    import sqlite3
+
+    db_path = tmp_path / "journal-timestamps.sqlite3"
+    monkeypatch.setenv("PREDICTION_JOURNAL_DB_PATH", str(db_path))
+    report = _sample_report()
+    report["candidates"][0].update({
+        "odds_source": "The Odds API",
+        "odds_observed_at": "2026-11-20T18:59:30+00:00",
+        "provider_updated_at": "2026-11-20T18:58:00+00:00",
+    })
+
+    result = record_scan_reports([report])
+    assert result["enabled"] is True
+    assert result["recorded"] == 1
+    with sqlite3.connect(db_path) as connection:
+        candidate_times = connection.execute(
+            "SELECT odds_observed_at, provider_updated_at FROM prediction_candidates"
+        ).fetchone()
+        history_times = connection.execute(
+            "SELECT captured_at, provider_updated_at FROM prediction_odds_history"
+        ).fetchone()
+    assert candidate_times == (
+        "2026-11-20T18:59:30+00:00",
+        "2026-11-20T18:58:00+00:00",
+    )
+    assert history_times == (
+        "2026-11-20T18:59:30+00:00",
+        "2026-11-20T18:58:00+00:00",
+    )
