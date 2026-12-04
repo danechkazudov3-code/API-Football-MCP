@@ -23,6 +23,8 @@ API_KEY = os.getenv("SSTATS_API_KEY", "").strip()
 SOURCE = "SStats.net Pari.ru feed (third-party; experimental)"
 MAX_AGE_SECONDS = 900
 LOOKAHEAD_DAYS = 14
+DETAIL_LOOKAHEAD_HOURS = 48
+MAX_DETAIL_REQUESTS = 12
 TARGET_LEAGUES = [
     {"country": "England", "country_aliases": ["England", "United Kingdom"], "league_alias": "Premier League"},
     {"country": "Spain", "country_aliases": ["Spain"], "league_alias": "Primera Division"},
@@ -142,6 +144,31 @@ def map_quotes(raw_quotes: Any, descriptors: dict[str, dict[str, Any]]) -> list[
     return result
 
 
+def hydrate_match_detail(
+    event_id: Any,
+    fallback_quotes: list[dict[str, Any]],
+    descriptors: dict[str, dict[str, Any]],
+) -> tuple[list[dict[str, Any]], dict[str, Any] | None, str, str | None, str | None]:
+    """Fetch one current event snapshot, keeping list quotes as a safe fallback."""
+    if event_id is None:
+        return fallback_quotes, None, "SKIPPED_NO_EVENT_ID", None, None
+    try:
+        payload = get_json(f"/pari/match/{int(event_id)}")
+    except (ValueError, RuntimeError) as exc:
+        return fallback_quotes, None, "FAILED", str(exc)[:240], None
+
+    detail = payload.get("data") if isinstance(payload, dict) else None
+    if not isinstance(detail, dict):
+        return fallback_quotes, None, "EMPTY", "Detail endpoint returned no match data.", None
+    detail_info = detail.get("matchInfo")
+    detail_info = detail_info if isinstance(detail_info, dict) else None
+    detail_quotes = map_quotes(detail.get("currentOdds"), descriptors)
+    if not detail_quotes:
+        return fallback_quotes, detail_info, "EMPTY", "Detail endpoint returned no current odds.", None
+    observed_at = datetime.now(timezone.utc).isoformat()
+    return detail_quotes, detail_info, "FETCHED", None, observed_at
+
+
 def market_completeness(quotes: list[dict[str, Any]], descriptors: dict[str, dict[str, Any]]) -> dict[str, Any]:
     quoted = {row["outcome_id"] for row in quotes}
     one_x_two = {
@@ -227,6 +254,14 @@ def main() -> int:
         "lookahead_days": LOOKAHEAD_DAYS,
         "coverage": [],
         "matches": [],
+        "detail_hydration": {
+            "lookahead_hours": DETAIL_LOOKAHEAD_HOURS,
+            "max_requests_per_run": MAX_DETAIL_REQUESTS,
+            "requested": 0,
+            "fetched": 0,
+            "empty": 0,
+            "failed": 0,
+        },
         "limitations": [
             "Third-party SStats.net Pari.ru feed; not an official PARI API.",
             "Only current top-flight leagues in England, Spain, Italy, Germany, and France are queried.",
@@ -280,6 +315,7 @@ def main() -> int:
                     "offset": 0,
                 },
             )
+            list_observed_at = datetime.now(timezone.utc).isoformat()
             for event in matches_payload.get("data", []):
                 info = event.get("matchInfo", {}) if isinstance(event, dict) else {}
                 if str(info.get("status", "")).casefold() not in {"notstarted", "scheduled", "pending"}:
@@ -287,10 +323,47 @@ def main() -> int:
                 kickoff = parse_time(info.get("startDate"))
                 if kickoff is None or kickoff < now - timedelta(hours=1) or kickoff > now + timedelta(days=LOOKAHEAD_DAYS):
                     continue
+                event_id = info.get("eventId")
                 quotes = map_quotes(event.get("currentOdds"), descriptors)
-                freshness = quote_freshness(info.get("lastUpdate"), now)
+                detail_status = "NOT_REQUESTED"
+                detail_error = None
+                detail_info = None
+                quote_observed_at = list_observed_at
+                quote_endpoint = "pari/matches"
+                if (
+                    kickoff <= now + timedelta(hours=DETAIL_LOOKAHEAD_HOURS)
+                    and snapshot["detail_hydration"]["requested"] < MAX_DETAIL_REQUESTS
+                ):
+                    snapshot["detail_hydration"]["requested"] += 1
+                    quotes, detail_info, detail_status, detail_error, detail_observed_at = hydrate_match_detail(
+                        event_id, quotes, descriptors
+                    )
+                    if detail_status == "FETCHED":
+                        snapshot["detail_hydration"]["fetched"] += 1
+                        quote_observed_at = detail_observed_at or list_observed_at
+                        quote_endpoint = "pari/match"
+                    elif detail_status == "EMPTY":
+                        snapshot["detail_hydration"]["empty"] += 1
+                    elif detail_status == "FAILED":
+                        snapshot["detail_hydration"]["failed"] += 1
+
+                metadata_info = detail_info or info
+                provider_last_update = metadata_info.get("lastUpdate")
+                observed_now = datetime.now(timezone.utc)
+                freshness = quote_freshness(quote_observed_at, observed_now)
+                provider_freshness = quote_freshness(provider_last_update, observed_now)
+                completeness = market_completeness(quotes, descriptors)
+                market_complete = (
+                    completeness["one_x_two_full_time"]["complete"]
+                    or any(row["complete"] for row in completeness["totals_full_time"])
+                )
+                recommendation_eligible = (
+                    freshness["status"] == "FRESH"
+                    and provider_freshness["status"] == "FRESH"
+                    and market_complete
+                )
                 snapshot["matches"].append({
-                    "event_id": info.get("eventId"),
+                    "event_id": event_id,
                     "kickoff": info.get("startDate"),
                     "status": info.get("status"),
                     "league": league.get("name"),
@@ -300,10 +373,16 @@ def main() -> int:
                     "away_team": (info.get("awayTeam") or {}).get("name"),
                     "home_team_id": (info.get("homeTeam") or {}).get("id"),
                     "away_team_id": (info.get("awayTeam") or {}).get("id"),
-                    "last_update": info.get("lastUpdate"),
+                    "provider_last_update": provider_last_update,
+                    "provider_update_freshness": provider_freshness,
+                    "quote_observed_at": quote_observed_at,
                     "quote_freshness": freshness,
+                    "quote_endpoint": quote_endpoint,
+                    "detail_hydration_status": detail_status,
+                    "detail_error": detail_error,
                     "current_odds": quotes,
-                    "market_completeness": market_completeness(quotes, descriptors),
+                    "market_completeness": completeness,
+                    "recommendation_eligible": recommendation_eligible,
                     "source": SOURCE,
                 })
         snapshot["coverage"].append(coverage_item)
