@@ -116,3 +116,19 @@ production recommendations.
 The fast PR smoke workflow uses `--skip-history` to validate endpoint coverage
 without issuing one history request per event. The scheduled collector includes
 history and rate-limits requests to remain below SStats' documented per-IP limit.
+
+## Current detail hydration
+
+The scheduled collector first reads the match lists for all five target leagues,
+then selects up to **40 globally nearest upcoming fixtures within 48 hours** by
+kickoff time. It requests `GET /pari/match/{eventId}` for those events and
+prefers the detail endpoint's current odds when valid prices are returned.
+This avoids giving England fixtures priority merely because that league is
+queried first.
+
+Every fixture still retains its match-list prices if it is outside the detail
+window, falls beyond the per-run cap, or the detail endpoint returns no prices.
+The snapshot records `detail_hydration_status`, `quote_source_endpoint`,
+`quotes_observed_at`, and the selected event IDs. Historical prices are only
+used to audit the current quote values by exact outcome ID; they never fill
+missing current outcomes.
