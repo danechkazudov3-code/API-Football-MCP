@@ -1,0 +1,145 @@
+import pytest
+
+from tools import the_odds_api_provider as odds_api
+
+
+@pytest.mark.asyncio
+async def test_missing_api_key_fails_closed(monkeypatch):
+    monkeypatch.delenv("THE_ODDS_API_KEY", raising=False)
+    result = await odds_api.get_the_odds_api_soccer_sports()
+    assert result["success"] is False
+    assert "THE_ODDS_API_KEY" in result["error"]
+
+
+@pytest.mark.asyncio
+async def test_soccer_catalogue_filters_non_soccer_and_keeps_quota(monkeypatch):
+    monkeypatch.setenv("THE_ODDS_API_KEY", "secret-test-key")
+
+    async def fake_get(path, params=None):
+        assert path == "/sports"
+        assert params == {}
+        return {
+            "success": True,
+            "source": odds_api.SOURCE,
+            "retrieved_at": "2026-12-04T12:00:00+00:00",
+            "quota": {"remaining": None, "used": None, "last_cost": None},
+            "data": [
+                {"key": "soccer_epl", "group": "Soccer", "title": "EPL"},
+                {"key": "basketball_nba", "group": "Basketball", "title": "NBA"},
+            ],
+        }
+
+    monkeypatch.setattr(odds_api, "_get", fake_get)
+    result = await odds_api.get_the_odds_api_soccer_sports()
+    assert result["success"] is True
+    assert result["results"] == 1
+    assert result["data"] == [{"key": "soccer_epl", "group": "Soccer", "title": "EPL"}]
+    assert result["quota"]["remaining"] is None
+
+
+@pytest.mark.asyncio
+async def test_odds_request_uses_header_key_and_tracks_quota(monkeypatch):
+    monkeypatch.setenv("THE_ODDS_API_KEY", "secret-test-key")
+    seen = {}
+
+    class FakeResponse:
+        status_code = 200
+        headers = {
+            "x-requests-remaining": "498",
+            "x-requests-used": "2",
+            "x-requests-last": "2",
+        }
+
+        def json(self):
+            return [{
+                "id": "event-1",
+                "sport_key": "soccer_epl",
+                "home_team": "Arsenal",
+                "away_team": "Chelsea",
+                "commence_time": "2026-12-06T16:30:00Z",
+                "bookmakers": [{
+                    "key": "pinnacle",
+                    "title": "Pinnacle",
+                    "last_update": "2026-12-04T11:58:00Z",
+                    "markets": [{
+                        "key": "h2h",
+                        "outcomes": [
+                            {"name": "Arsenal", "price": 2.1},
+                            {"name": "Chelsea", "price": 3.4},
+                            {"name": "Draw", "price": 3.5},
+                        ],
+                    }],
+                }],
+            }]
+
+    class FakeClient:
+        def __init__(self, **kwargs):
+            seen["base_url"] = kwargs["base_url"]
+            seen["headers"] = kwargs["headers"]
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return None
+
+        async def get(self, path, params=None):
+            seen["path"] = path
+            seen["params"] = params
+            return FakeResponse()
+
+    monkeypatch.setattr(odds_api.httpx, "AsyncClient", FakeClient)
+    result = await odds_api.get_the_odds_api_soccer_odds("soccer_epl")
+
+    assert result["success"] is True
+    assert result["data"][0]["bookmakers"][0]["markets"][0]["outcomes"][2]["price"] == 3.5
+    assert result["quota"] == {"remaining": 498, "used": 2, "last_cost": 2}
+    assert seen["base_url"] == odds_api.BASE_URL
+    assert seen["headers"]["x-api-key"] == "secret-test-key"
+    assert "secret-test-key" not in repr(result)
+    assert seen["path"] == "/sports/soccer_epl/odds"
+    assert seen["params"]["regions"] == "eu"
+    assert seen["params"]["markets"] == "h2h,totals"
+    assert seen["params"]["oddsFormat"] == "decimal"
+
+
+@pytest.mark.asyncio
+async def test_invalid_market_is_rejected_before_network_call(monkeypatch):
+    async def fail_if_called(*args, **kwargs):
+        raise AssertionError("network call must not happen")
+
+    monkeypatch.setattr(odds_api, "_get", fail_if_called)
+    result = await odds_api.get_the_odds_api_soccer_odds(
+        "soccer_epl", markets="h2h,correct_score"
+    )
+    assert result["success"] is False
+    assert "markets must be" in result["error"]
+
+
+@pytest.mark.asyncio
+async def test_rate_limit_error_is_sanitized_and_quota_is_returned(monkeypatch):
+    monkeypatch.setenv("THE_ODDS_API_KEY", "secret-test-key")
+
+    class FakeResponse:
+        status_code = 429
+        headers = {"x-requests-remaining": "0", "x-requests-used": "500"}
+
+    class FakeClient:
+        def __init__(self, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return None
+
+        async def get(self, path, params=None):
+            return FakeResponse()
+
+    monkeypatch.setattr(odds_api.httpx, "AsyncClient", FakeClient)
+    result = await odds_api._get("/sports/soccer_epl/odds")
+    assert result["success"] is False
+    assert "quota or rate limit" in result["error"]
+    assert result["quota"]["remaining"] == 0
+    assert "secret-test-key" not in repr(result)

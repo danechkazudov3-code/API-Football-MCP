@@ -307,3 +307,15 @@ The prediction engine requirements and implementation roadmap are documented in 
 ### Browser Backtest Interface
 
 A small password-protected browser interface is available at `/tester` on the deployed service. Set the Render environment variable `ANALYTICS_DASHBOARD_TOKEN` to a private access code. The page sends it only as a Bearer token to the same service; the API-Football key remains server-side. The `/api/backtest` endpoint runs the same chronological walk-forward evaluator as `backtest_league`. Keep the access code private. Each run consumes API-Football request quota and reports probability metrics only, not ROI.
+
+
+## Optional odds source: The Odds API
+
+A separate read-only adapter is available through `get_the_odds_api_soccer_sports`
+and `get_the_odds_api_soccer_odds`. Configure `THE_ODDS_API_KEY` to use it.
+The provider publishes a free tier with 500 credits/month; a default h2h + totals
+request in one region costs two credits. Historical odds are not included in the
+free tier. The adapter is not connected to production recommendations until
+live coverage, bookmaker availability, quote freshness, and deterministic
+fixture matching are verified. See
+[`docs/THE_ODDS_API_PROVIDER.md`](docs/THE_ODDS_API_PROVIDER.md).
