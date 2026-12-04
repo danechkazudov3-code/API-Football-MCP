@@ -296,3 +296,23 @@ def test_detail_priority_selects_globally_nearest_kickoffs():
 def test_detail_hydration_cap_covers_near_term_top_five_rounds():
     assert collector.MAX_DETAIL_REQUESTS == 40
     assert collector.DETAIL_LOOKAHEAD_HOURS == 48
+
+
+def test_snapshot_collector_marks_outside_detail_window_history_as_skipped():
+    descriptors = collector.descriptor_index({
+        "data": [{
+            "id": 1,
+            "name": "1X2",
+            "outcomes": [
+                {"id": 8250, "name": "1", "period": "FullTime", "parameter": None},
+                {"id": 8253, "name": "2", "period": "FullTime", "parameter": None},
+                {"id": 8256, "name": "X", "period": "FullTime", "parameter": None},
+            ],
+        }]
+    })
+    quotes = [
+        {"outcome_id": oid, "history_status": "SKIPPED", "history_value_matches_current": None}
+        for oid in ("8250", "8253", "8256")
+    ]
+    quality = collector.market_update_quality(quotes, descriptors)
+    assert quality["one_x_two_full_time"]["status"] == "HISTORY_SKIPPED"
