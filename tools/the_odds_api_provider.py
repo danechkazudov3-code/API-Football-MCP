@@ -197,3 +197,100 @@ async def get_the_odds_api_soccer_odds(
         params["regions"] = ",".join(region_items)
 
     return await _get(f"/sports/{sport_key}/odds", params)
+
+
+async def run_startup_smoke_test() -> dict[str, Any]:
+    """Run a bounded production smoke test: free catalogue + at most one h2h request.
+
+    The odds request costs one provider credit in one region. The returned
+    summary deliberately excludes raw event payloads and all credentials.
+    """
+    catalogue = await _get("/sports")
+    if not catalogue.get("success"):
+        return {
+            "success": False,
+            "stage": "catalogue",
+            "error": catalogue.get("error", "Catalogue request failed."),
+            "quota": catalogue.get("quota"),
+        }
+
+    rows = catalogue.get("data")
+    if not isinstance(rows, list):
+        return {"success": False, "stage": "catalogue", "error": "Unexpected catalogue shape."}
+
+    soccer = [
+        row for row in rows
+        if isinstance(row, dict)
+        and str(row.get("group", "")).casefold() == "soccer"
+    ]
+    active = [row for row in soccer if row.get("active") is not False]
+    preferred = next(
+        (row for row in active if row.get("key") == "soccer_epl"),
+        active[0] if active else None,
+    )
+    if preferred is None or not isinstance(preferred.get("key"), str):
+        return {
+            "success": True,
+            "stage": "catalogue_only",
+            "soccer_competitions": len(soccer),
+            "odds_check": "skipped_no_active_soccer_competition",
+            "quota": catalogue.get("quota"),
+        }
+
+    sport_key = preferred["key"]
+    odds = await _get(
+        f"/sports/{sport_key}/odds",
+        {
+            "regions": "eu",
+            "markets": "h2h",
+            "oddsFormat": "decimal",
+            "dateFormat": "iso",
+        },
+    )
+    if not odds.get("success"):
+        return {
+            "success": False,
+            "stage": "odds",
+            "soccer_competitions": len(soccer),
+            "sport_key": sport_key,
+            "error": odds.get("error", "Odds request failed."),
+            "quota": odds.get("quota"),
+        }
+
+    events = odds.get("data")
+    if not isinstance(events, list):
+        return {
+            "success": False,
+            "stage": "odds",
+            "sport_key": sport_key,
+            "error": "Unexpected odds response shape.",
+            "quota": odds.get("quota"),
+        }
+
+    bookmaker_keys: set[str] = set()
+    h2h_market_count = 0
+    for event in events:
+        if not isinstance(event, dict):
+            continue
+        for bookmaker in event.get("bookmakers") or []:
+            if not isinstance(bookmaker, dict):
+                continue
+            key = bookmaker.get("key")
+            if isinstance(key, str):
+                bookmaker_keys.add(key)
+            for market in bookmaker.get("markets") or []:
+                if isinstance(market, dict) and market.get("key") == "h2h":
+                    h2h_market_count += 1
+
+    return {
+        "success": True,
+        "stage": "complete",
+        "soccer_competitions": len(soccer),
+        "sport_key": sport_key,
+        "event_count": len(events),
+        "bookmaker_count": len(bookmaker_keys),
+        "bookmaker_keys": sorted(bookmaker_keys)[:20],
+        "h2h_market_count": h2h_market_count,
+        "quota": odds.get("quota"),
+        "note": "One EU h2h odds request was made; this normally costs one credit.",
+    }
