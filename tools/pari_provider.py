@@ -17,7 +17,6 @@ from server import mcp
 
 BASE_URL = "https://api.sstats.net"
 TIMEOUT = 20.0
-MAX_QUOTE_AGE_SECONDS = 900
 SOURCE = "SStats.net Pari.ru feed (third-party; experimental)"
 _SENSITIVE_KEYS = {"apikey", "api_key", "token", "access_token", "authorization", "secret"}
 
@@ -286,54 +285,6 @@ def _extract_pari_outcomes(match_data: Any) -> list[dict[str, Any]]:
     return outcomes
 
 
-def _quote_freshness(match_data: Any, *, now: datetime | None = None) -> dict[str, Any]:
-    """Evaluate the provider's matchInfo.lastUpdate timestamp conservatively."""
-    match_info = match_data.get("matchInfo", {}) if isinstance(match_data, dict) else {}
-    raw_timestamp = match_info.get("lastUpdate") if isinstance(match_info, dict) else None
-    if not isinstance(raw_timestamp, str) or not raw_timestamp.strip():
-        return {
-            "status": "UNKNOWN",
-            "last_update": None,
-            "age_seconds": None,
-            "max_age_seconds": MAX_QUOTE_AGE_SECONDS,
-            "reason": "SStats did not provide matchInfo.lastUpdate.",
-        }
-    try:
-        parsed = datetime.fromisoformat(raw_timestamp.replace("Z", "+00:00"))
-        if parsed.tzinfo is None:
-            return {
-                "status": "UNKNOWN",
-                "last_update": raw_timestamp,
-                "age_seconds": None,
-                "max_age_seconds": MAX_QUOTE_AGE_SECONDS,
-                "reason": "SStats lastUpdate has no timezone.",
-            }
-        current = now or datetime.now(timezone.utc)
-        age = int((current.astimezone(timezone.utc) - parsed.astimezone(timezone.utc)).total_seconds())
-    except (TypeError, ValueError, OverflowError):
-        return {
-            "status": "UNKNOWN",
-            "last_update": raw_timestamp,
-            "age_seconds": None,
-            "max_age_seconds": MAX_QUOTE_AGE_SECONDS,
-            "reason": "SStats lastUpdate could not be parsed.",
-        }
-    if age < 0:
-        status = "UNKNOWN"
-        reason = "SStats lastUpdate is in the future; timestamp sanity check failed."
-    elif age > MAX_QUOTE_AGE_SECONDS:
-        status = "STALE"
-        reason = "Quote update is older than the 15-minute freshness threshold."
-    else:
-        status = "FRESH"
-        reason = None
-    return {
-        "status": status,
-        "last_update": parsed.isoformat(),
-        "age_seconds": max(age, 0),
-        "max_age_seconds": MAX_QUOTE_AGE_SECONDS,
-        "reason": reason,
-    }
 
 
 def _market_completeness(
@@ -427,7 +378,8 @@ async def get_pari_match_market_map(event_id: int) -> dict[str, Any]:
     outcomes = _extract_pari_outcomes(match_data)
     for outcome in outcomes:
         outcome["market_descriptor"] = descriptors.get(outcome["outcome_id"])
-    freshness = _quote_freshness(match_data)
+    match_info = match_data.get("matchInfo", {}) if isinstance(match_data, dict) else {}
+    event_last_update = match_info.get("lastUpdate") if isinstance(match_info, dict) else None
     completeness = _market_completeness(descriptors, outcomes)
 
     return _response(
@@ -451,10 +403,14 @@ async def get_pari_match_market_map(event_id: int) -> dict[str, Any]:
                     outcome["market_descriptor"] is not None for outcome in outcomes
                 ) else "PARTIAL_OR_UNVERIFIED"
             ),
-            "quote_freshness": freshness,
+            "event_last_update": event_last_update,
+            "quotes_observed_at": match_response.get("retrieved_at"),
+            "quote_timestamp_status": "UNVERIFIED",
             "market_completeness": completeness,
             "limitations": [
-                "Current quotes are not recommendation-eligible unless quote_freshness.status is FRESH.",
+                "matchInfo.lastUpdate is event-level metadata, not a per-quote refresh timestamp.",
+                "Quote observation time is when SStats was queried; it does not prove the bookmaker still accepts the price.",
+                "Use get_pari_odds_history to inspect last recorded price changes; history is a change log, not a quote heartbeat.",
                 "Incomplete markets must not be used for no-vig calculations.",
 
                 "Third-party SStats.net Pari.ru feed; not an official PARI API.",
