@@ -45,7 +45,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Run 2025/26 historical evaluation
+      - name: Run two-season calibration and 2025/26 holdout evaluation
         run: python scripts/run_historical_evaluation.py
 
       - name: Upload evaluation report
