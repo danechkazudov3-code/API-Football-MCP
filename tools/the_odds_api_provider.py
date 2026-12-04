@@ -202,7 +202,7 @@ async def get_the_odds_api_soccer_odds(
 async def run_startup_smoke_test() -> dict[str, Any]:
     """Run a bounded production smoke test: free catalogue + at most one h2h request.
 
-    The odds request costs one provider credit in one region. The returned
+    The odds request costs two provider credits in one region. The returned
     summary deliberately excludes raw event payloads and all credentials.
     """
     catalogue = await _get("/sports")
@@ -242,7 +242,7 @@ async def run_startup_smoke_test() -> dict[str, Any]:
         f"/sports/{sport_key}/odds",
         {
             "regions": "eu",
-            "markets": "h2h",
+            "markets": "h2h,totals",
             "oddsFormat": "decimal",
             "dateFormat": "iso",
         },
@@ -268,7 +268,7 @@ async def run_startup_smoke_test() -> dict[str, Any]:
         }
 
     bookmaker_keys: set[str] = set()
-    h2h_market_count = 0
+    market_counts: dict[str, int] = {"h2h": 0, "totals": 0}
     for event in events:
         if not isinstance(event, dict):
             continue
@@ -279,8 +279,8 @@ async def run_startup_smoke_test() -> dict[str, Any]:
             if isinstance(key, str):
                 bookmaker_keys.add(key)
             for market in bookmaker.get("markets") or []:
-                if isinstance(market, dict) and market.get("key") == "h2h":
-                    h2h_market_count += 1
+                if isinstance(market, dict) and market.get("key") in market_counts:
+                    market_counts[market["key"]] += 1
 
     return {
         "success": True,
@@ -290,7 +290,7 @@ async def run_startup_smoke_test() -> dict[str, Any]:
         "event_count": len(events),
         "bookmaker_count": len(bookmaker_keys),
         "bookmaker_keys": sorted(bookmaker_keys)[:20],
-        "h2h_market_count": h2h_market_count,
+        "market_counts": market_counts,
         "quota": odds.get("quota"),
-        "note": "One EU h2h odds request was made; this normally costs one credit.",
+        "note": "One EU h2h odds request was made; this normally costs two credits.",
     }

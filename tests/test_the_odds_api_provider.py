@@ -146,7 +146,7 @@ async def test_rate_limit_error_is_sanitized_and_quota_is_returned(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_startup_smoke_test_uses_one_h2h_credit_and_returns_summary(monkeypatch):
+async def test_startup_smoke_test_checks_h2h_and_totals_with_two_credits(monkeypatch):
     calls = []
 
     async def fake_get(path, params=None):
@@ -166,10 +166,13 @@ async def test_startup_smoke_test_uses_one_h2h_credit_and_returns_summary(monkey
                 "id": "event-1",
                 "bookmakers": [{
                     "key": "test_book",
-                    "markets": [{"key": "h2h", "outcomes": []}],
+                    "markets": [
+                        {"key": "h2h", "outcomes": []},
+                        {"key": "totals", "outcomes": []},
+                    ],
                 }],
             }],
-            "quota": {"remaining": 499, "used": 1, "last_cost": 1},
+            "quota": {"remaining": 497, "used": 3, "last_cost": 2},
         }
 
     monkeypatch.setattr(odds_api, "_get", fake_get)
@@ -180,7 +183,8 @@ async def test_startup_smoke_test_uses_one_h2h_credit_and_returns_summary(monkey
     assert result["sport_key"] == "soccer_epl"
     assert result["event_count"] == 1
     assert result["bookmaker_keys"] == ["test_book"]
+    assert result["market_counts"] == {"h2h": 1, "totals": 1}
     assert calls[0] == ("/sports", None)
     assert calls[1][0] == "/sports/soccer_epl/odds"
-    assert calls[1][1]["markets"] == "h2h"
+    assert calls[1][1]["markets"] == "h2h,totals"
     assert calls[1][1]["regions"] == "eu"
