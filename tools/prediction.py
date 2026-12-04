@@ -4,6 +4,7 @@ This module does not estimate match probabilities. It evaluates probabilities
 supplied by a separately implemented model.
 """
 from __future__ import annotations
+import math
 from typing import Any
 
 
@@ -23,7 +24,7 @@ def evaluate_candidate(
     except (TypeError, ValueError):
         odds = 0.0
 
-    if odds <= 1.0:
+    if not math.isfinite(odds) or odds <= 1.0:
         result.update({
             "status": "INSUFFICIENT_DATA", "fair_odds": None,
             "implied_probability": None, "expected_value": None, "edge": None,
@@ -43,7 +44,7 @@ def evaluate_candidate(
         probability = float(result.get("model_probability"))
     except (TypeError, ValueError):
         probability = -1.0
-    if not 0.0 < probability < 1.0:
+    if not math.isfinite(probability) or not 0.0 < probability < 1.0:
         result.update({
             "status": "INSUFFICIENT_DATA", "fair_odds": None,
             "expected_value": None, "edge": None,
@@ -61,7 +62,7 @@ def evaluate_candidate(
         no_vig_probability = -1.0
     result["edge"] = (
         round(probability - no_vig_probability, 6)
-        if 0.0 < no_vig_probability < 1.0 else None
+        if math.isfinite(no_vig_probability) and 0.0 < no_vig_probability < 1.0 else None
     )
 
     if result["expected_value"] < 0:
@@ -82,7 +83,7 @@ def evaluate_candidate(
             lower_bound = float(lower_bound)
         except (TypeError, ValueError):
             lower_bound = None
-        if lower_bound is None or not 0 < lower_bound < 1:
+        if lower_bound is None or not math.isfinite(lower_bound) or not 0 < lower_bound < 1:
             status = "LEAN"
             reasons = ["Uncertainty bound is unavailable; VALUE_BET is not permitted."]
         else:
