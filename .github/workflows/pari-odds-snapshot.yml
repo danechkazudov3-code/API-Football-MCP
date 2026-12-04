@@ -37,6 +37,7 @@ jobs:
           python-version: "3.13"
 
       - name: Collect current top-five-league Pari quotes
+        # The collector retries transient SStats timeouts and rate limits.
         run: python project/scripts/pari_live_odds_snapshot.py --output /tmp/pari-live-odds.json
         env:
           SSTATS_API_KEY: ${{ secrets.SSTATS_API_KEY }}
