@@ -166,7 +166,10 @@ async def test_startup_smoke_test_uses_one_h2h_credit_and_returns_summary(monkey
                 "id": "event-1",
                 "bookmakers": [{
                     "key": "test_book",
-                    "markets": [{"key": "h2h", "outcomes": []}],
+                    "markets": [
+                        {"key": "h2h", "outcomes": []},
+                        {"key": "totals", "outcomes": []},
+                    ],
                 }],
             }],
             "quota": {"remaining": 499, "used": 1, "last_cost": 1},
@@ -180,7 +183,8 @@ async def test_startup_smoke_test_uses_one_h2h_credit_and_returns_summary(monkey
     assert result["sport_key"] == "soccer_epl"
     assert result["event_count"] == 1
     assert result["bookmaker_keys"] == ["test_book"]
+    assert result["market_counts"] == {"h2h": 1, "totals": 1}
     assert calls[0] == ("/sports", None)
     assert calls[1][0] == "/sports/soccer_epl/odds"
-    assert calls[1][1]["markets"] == "h2h"
+    assert calls[1][1]["markets"] == "h2h,totals"
     assert calls[1][1]["regions"] == "eu"
