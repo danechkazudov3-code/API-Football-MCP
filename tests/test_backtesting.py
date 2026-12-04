@@ -176,7 +176,7 @@ def test_calibration_bins_reject_invalid_values_and_empty_samples():
     import pytest
     from tools.backtesting import _calibration_bins
 
-    report = _calibration_bins([float("nan"), 1.2], [0, 1])
+    report = _calibration_bins([float("nan"), 1.2, 0.5], [0, 1, 0.5])
     assert report == {
         "count": 0,
         "expected_calibration_error": None,
