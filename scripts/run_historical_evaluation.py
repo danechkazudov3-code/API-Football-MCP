@@ -289,7 +289,7 @@ def _evaluate_predictions(
     temperature_over25: float | None = None,
 ) -> dict[str, Any]:
     if not predictions:
-        return {"sample_size": 0, "metrics": None, "calibration": None, "market_comparison": None}
+        return {"sample_size": 0, "metrics": None, "calibration": None, "market_comparison": None, "market_total_comparison": None, "total_odds_coverage": 0}
 
     evaluated = []
     brier_1x2 = []
@@ -321,6 +321,9 @@ def _evaluate_predictions(
             "actual_result": actual,
             "actual_over_2_5": actual_over25,
             "market_probabilities": row.get("market_probabilities"),
+            "market_total_probabilities": row.get("market_total_probabilities"),
+            "historical_total_odds_source": row.get("historical_total_odds_source"),
+            "historical_total_odds_timing": row.get("historical_total_odds_timing"),
         })
 
     classwise = {
@@ -400,6 +403,66 @@ def _evaluate_predictions(
             ),
         }
 
+
+    market_total_rows = [
+        row for row in evaluated if row["market_total_probabilities"]
+    ]
+    market_total_comparison = None
+    if market_total_rows:
+        model_ll = market_ll = model_brier = market_brier = 0.0
+        log_loss_differences = []
+        brier_differences = []
+        for row in market_total_rows:
+            model_over = _safe_probability(row["over_2_5"])
+            market_over = _safe_probability(
+                row["market_total_probabilities"]["over_2_5"]
+            )
+            actual_over = bool(row["actual_over_2_5"])
+            model_probability = model_over if actual_over else 1.0 - model_over
+            market_probability = market_over if actual_over else 1.0 - market_over
+            model_match_ll = -math.log(_safe_probability(model_probability))
+            market_match_ll = -math.log(_safe_probability(market_probability))
+            model_match_brier = (model_over - float(actual_over)) ** 2
+            market_match_brier = (market_over - float(actual_over)) ** 2
+            model_ll += model_match_ll
+            market_ll += market_match_ll
+            model_brier += model_match_brier
+            market_brier += market_match_brier
+            log_loss_differences.append(model_match_ll - market_match_ll)
+            brier_differences.append(model_match_brier - market_match_brier)
+        total_count = len(market_total_rows)
+        model_ll /= total_count
+        market_ll /= total_count
+        model_brier /= total_count
+        market_brier /= total_count
+        market_total_comparison = {
+            "matches_compared": total_count,
+            "model_over_2_5_log_loss": model_ll,
+            "market_no_vig_over_2_5_log_loss": market_ll,
+            "model_minus_market_log_loss": model_ll - market_ll,
+            "model_minus_market_log_loss_paired_bootstrap_95ci": _paired_bootstrap_mean_ci(
+                log_loss_differences, seed=20261208
+            ),
+            "model_over_2_5_brier": model_brier,
+            "market_no_vig_over_2_5_brier": market_brier,
+            "model_minus_market_brier": model_brier - market_brier,
+            "model_minus_market_brier_paired_bootstrap_95ci": _paired_bootstrap_mean_ci(
+                brier_differences, seed=20261209
+            ),
+            "interpretation": (
+                "Positive model-minus-market differences favour the market. "
+                "Intervals are descriptive paired bootstrap uncertainty, not a betting edge or ROI estimate."
+            ),
+            "odds_source_counts": _counts(
+                row.get("historical_total_odds_source")
+                for row in predictions if row.get("market_total_probabilities")
+            ),
+            "odds_timing_counts": _counts(
+                row.get("historical_total_odds_timing")
+                for row in predictions if row.get("market_total_probabilities")
+            ),
+        }
+
     count = len(evaluated)
     return {
         "sample_size": count,
@@ -418,7 +481,9 @@ def _evaluate_predictions(
             "warning": "Descriptive diagnostics only; not a validation or profitability claim.",
         },
         "market_comparison": market_comparison,
+        "market_total_comparison": market_total_comparison,
         "odds_coverage": len(market_rows),
+        "total_odds_coverage": len(market_total_rows),
         "odds_coverage_rate": len(market_rows) / count,
     }
 
