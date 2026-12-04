@@ -20,6 +20,7 @@ async def run_startup_diagnostics() -> dict[str, Any]:
 
         odds_summary = await run_startup_smoke_test(include_events=True)
         events = odds_summary.pop("_events", [])
+        odds_response = odds_summary.pop("_odds_response", None)
         results["the_odds_api"] = odds_summary
         if odds_summary.get("success") and events:
             from tools.open_matchday_provider import fetch_open_matchday_scan
@@ -69,6 +70,34 @@ async def run_startup_diagnostics() -> dict[str, Any]:
                     "sample_matches": matched[:10],
                     "data_limitations": open_scan.get("data_limitations", []),
                 }
+                if matched and odds_response:
+                    selected_id = matched[0].get("fixture_id")
+                    selected_entry = next(
+                        (
+                            entry for entry in (open_scan.get("fixtures") or [])
+                            if (entry.get("fixture") or {}).get("id") == selected_id
+                        ),
+                        None,
+                    )
+                    if selected_entry:
+                        from tools.recommendation import predict_open_matchday_entry
+
+                        forecast_smoke = await predict_open_matchday_entry(
+                            selected_entry, odds_response=odds_response
+                        )
+                        results["open_matchday_forecast_smoke"] = {
+                            "success": forecast_smoke.get("success"),
+                            "status": forecast_smoke.get("status"),
+                            "model": (forecast_smoke.get("forecast") or {}).get("model"),
+                            "candidate_count": len(forecast_smoke.get("candidates") or []),
+                            "primary_pick_status": (forecast_smoke.get("primary_pick") or {}).get("status"),
+                            "odds_available": forecast_smoke.get("odds_available"),
+                            "odds_source": forecast_smoke.get("odds_source"),
+                            "provider_match": (forecast_smoke.get("odds_provider_match") or {}).get("status"),
+                            "quota": forecast_smoke.get("odds_provider_quota"),
+                            "journal_recorded": forecast_smoke.get("journal_recorded"),
+                            "model_validated": forecast_smoke.get("model_validated"),
+                        }
             else:
                 results["open_matchday"] = {
                     "success": False,
