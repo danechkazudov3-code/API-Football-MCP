@@ -127,3 +127,19 @@ async def test_open_matchday_forecast_keeps_model_when_odds_event_is_missing(mon
     assert result["available_odds"] == []
     assert result["odds_provider_match"]["status"] == "NOT_FOUND"
     assert result["model_validated"] is False
+
+
+@pytest.mark.asyncio
+async def test_open_matchday_forecast_reuses_supplied_odds_response(monkeypatch):
+    async def unexpected_odds(*args, **kwargs):
+        raise AssertionError("A supplied odds response must avoid a second provider request.")
+
+    monkeypatch.setattr(recommendation, "get_the_odds_api_soccer_odds", unexpected_odds)
+    result = await recommendation.predict_open_matchday_entry(
+        _open_entry(), odds_response=_provider_response()
+    )
+
+    assert result["success"] is True
+    assert result["odds_available"] is True
+    assert result["odds_provider_match"]["status"] == "MATCHED"
+    assert result["journal_recorded"] is False
