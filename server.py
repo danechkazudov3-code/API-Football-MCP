@@ -9,6 +9,9 @@ mcp = FastMCP(
     "API-Football",
     instructions=(
         "Football/soccer data server powered by API-Football v3. "
+        "For a match specified by team names, call predict_match_by_names(home_team, away_team, match_date) "
+        "to resolve the fixture and fetch bookmaker odds automatically; if names or fixture are ambiguous, "
+        "it returns candidates instead of guessing. For a known fixture ID, use analyze_match and predict_match_bet. "
         "Use search_team, search_player, search_league, search_coach, or search_venue "
         "to find IDs by name before calling other tools. "
         "Most tools require numeric IDs (team, player, league, fixture). "
@@ -17,7 +20,7 @@ mcp = FastMCP(
         "2=Champions League, 3=Europa League. "
         "For automatic discovery of the best upcoming pre-match opportunities, call scan_best_bets first; "
         "it scans a quota-limited fixture batch, ranks primary picks and keeps NO_BET/insufficient-data "
-        "matches visible. For one fixture, use analyze_match and predict_match_bet. "
+        "matches visible. "
         "For an in-progress fixture, use predict_live_match_bet; the live model is separate from pre-match. "
         "For historical probability-quality evaluation, use backtest_league. "
         "All betting probabilities are experimental and unvalidated: never describe a pick as a proven "
