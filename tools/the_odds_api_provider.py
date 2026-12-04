@@ -1,0 +1,198 @@
+"""Read-only football odds adapter for The Odds API.
+
+Requires THE_ODDS_API_KEY. The provider stays separate from the model until
+live coverage, bookmaker availability, event matching, and quote freshness are
+verified. Credentials are sent in the x-api-key header and never returned.
+"""
+from __future__ import annotations
+
+import os
+import re
+from datetime import datetime, timezone
+from typing import Any
+
+import httpx
+
+from server import mcp
+
+BASE_URL = "https://api.the-odds-api.com/v4"
+TIMEOUT = 20.0
+SOURCE = "The Odds API"
+_ALLOWED_REGIONS = {"au", "eu", "uk", "us", "us2"}
+_ALLOWED_MARKETS = {"h2h", "spreads", "totals"}
+_BOOKMAKER_RE = re.compile(r"^[a-z0-9_,-]+$")
+
+
+def _quota_headers(headers: Any) -> dict[str, int | None]:
+    """Expose quota counters without copying arbitrary upstream headers."""
+    result: dict[str, int | None] = {}
+    for header, key in (
+        ("x-requests-remaining", "remaining"),
+        ("x-requests-used", "used"),
+        ("x-requests-last", "last_cost"),
+    ):
+        raw = headers.get(header)
+        try:
+            result[key] = int(raw) if raw is not None else None
+        except (TypeError, ValueError):
+            result[key] = None
+    return result
+
+
+def _result(
+    *,
+    success: bool,
+    data: Any = None,
+    error: str | None = None,
+    retrieved_at: str | None = None,
+    quota: dict[str, int | None] | None = None,
+) -> dict[str, Any]:
+    response: dict[str, Any] = {
+        "success": success,
+        "source": SOURCE,
+        "retrieved_at": retrieved_at or datetime.now(timezone.utc).isoformat(),
+        "data": data,
+    }
+    if error:
+        response["error"] = error
+    if quota is not None:
+        response["quota"] = quota
+    return response
+
+
+async def _get(path: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Call The Odds API using a header credential; never expose response text."""
+    api_key = os.getenv("THE_ODDS_API_KEY", "").strip()
+    if not api_key:
+        return _result(
+            success=False,
+            error="The Odds API key is not configured. Set THE_ODDS_API_KEY.",
+        )
+
+    clean_params = {
+        key: value for key, value in (params or {}).items() if value is not None
+    }
+    try:
+        async with httpx.AsyncClient(
+            base_url=BASE_URL,
+            timeout=TIMEOUT,
+            headers={"x-api-key": api_key, "Accept": "application/json"},
+        ) as client:
+            response = await client.get(path, params=clean_params)
+    except httpx.TimeoutException:
+        return _result(success=False, error="The Odds API request timed out.")
+    except httpx.HTTPError:
+        return _result(success=False, error="Could not connect to The Odds API.")
+
+    retrieved_at = datetime.now(timezone.utc).isoformat()
+    quota = _quota_headers(response.headers)
+    if response.status_code == 401:
+        return _result(
+            success=False, error="The Odds API rejected the configured key (HTTP 401).",
+            retrieved_at=retrieved_at, quota=quota,
+        )
+    if response.status_code == 403:
+        return _result(
+            success=False, error="The Odds API denied access to this endpoint or data tier (HTTP 403).",
+            retrieved_at=retrieved_at, quota=quota,
+        )
+    if response.status_code == 429:
+        return _result(
+            success=False, error="The Odds API quota or rate limit was reached (HTTP 429).",
+            retrieved_at=retrieved_at, quota=quota,
+        )
+    if response.status_code >= 400:
+        return _result(
+            success=False, error=f"The Odds API returned HTTP {response.status_code}.",
+            retrieved_at=retrieved_at, quota=quota,
+        )
+    try:
+        payload = response.json()
+    except ValueError:
+        return _result(
+            success=False, error="The Odds API returned invalid JSON.",
+            retrieved_at=retrieved_at, quota=quota,
+        )
+    if not isinstance(payload, (dict, list)):
+        return _result(
+            success=False, error="The Odds API returned an unexpected response shape.",
+            retrieved_at=retrieved_at, quota=quota,
+        )
+    return _result(
+        success=True, data=payload, retrieved_at=retrieved_at, quota=quota,
+    )
+
+
+@mcp.tool()
+async def get_the_odds_api_soccer_sports(include_inactive: bool = False) -> dict[str, Any]:
+    """List soccer competitions supported by The Odds API.
+
+    The sports catalogue endpoint does not consume monthly odds credits.
+    """
+    result = await _get("/sports", {"all": "true" if include_inactive else None})
+    if not result.get("success"):
+        return result
+    rows = result.get("data")
+    if not isinstance(rows, list):
+        return _result(
+            success=False, error="The Odds API sports catalogue was not a list.",
+            retrieved_at=result.get("retrieved_at"), quota=result.get("quota"),
+        )
+    result["data"] = [
+        row for row in rows
+        if isinstance(row, dict) and str(row.get("group", "")).casefold() == "soccer"
+    ]
+    result["results"] = len(result["data"])
+    return result
+
+
+@mcp.tool()
+async def get_the_odds_api_soccer_odds(
+    sport_key: str,
+    regions: str = "eu",
+    markets: str = "h2h,totals",
+    bookmakers: str | None = None,
+) -> dict[str, Any]:
+    """Get upcoming/live soccer odds from The Odds API without using API-Football.
+
+    sport_key must be an exact soccer key returned by
+    get_the_odds_api_soccer_sports (for example, soccer_epl).
+    Default request cost is 2 credits: h2h + totals in one region.
+    Each returned event retains provider event ID, teams, kickoff, bookmaker,
+    market, outcome, and update timestamps. This tool does not place bets,
+    match events to API-Football fixtures, or write to the prediction journal.
+    """
+    if not isinstance(sport_key, str) or not sport_key.startswith("soccer_") or len(sport_key) > 80:
+        return _result(success=False, error="sport_key must be an exact soccer_* key from the provider catalogue.")
+
+    market_items = [item.strip().lower() for item in markets.split(",") if item.strip()]
+    if not market_items or len(set(market_items)) != len(market_items) or any(
+        item not in _ALLOWED_MARKETS for item in market_items
+    ):
+        return _result(success=False, error="markets must be a comma-separated unique list of h2h, spreads, totals.")
+
+    params: dict[str, Any] = {
+        "markets": ",".join(market_items),
+        "oddsFormat": "decimal",
+        "dateFormat": "iso",
+    }
+    if bookmakers is not None:
+        bookmaker_items = [item.strip().lower() for item in bookmakers.split(",") if item.strip()]
+        if (
+            not bookmaker_items
+            or len(bookmaker_items) > 20
+            or any(not _BOOKMAKER_RE.fullmatch(item) for item in bookmaker_items)
+        ):
+            return _result(success=False, error="bookmakers must contain 1..20 comma-separated provider keys.")
+        params["bookmakers"] = ",".join(bookmaker_items)
+    else:
+        region_items = [item.strip().lower() for item in regions.split(",") if item.strip()]
+        if (
+            not region_items
+            or len(set(region_items)) != len(region_items)
+            or any(item not in _ALLOWED_REGIONS for item in region_items)
+        ):
+            return _result(success=False, error="regions must be a unique comma-separated list from au, eu, uk, us, us2.")
+        params["regions"] = ",".join(region_items)
+
+    return await _get(f"/sports/{sport_key}/odds", params)
