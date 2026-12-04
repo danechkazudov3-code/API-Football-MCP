@@ -59,6 +59,12 @@ def main():
 
     register_tools()
 
+    if os.environ.get("MYANALYTICS_STARTUP_DIAGNOSTICS", "").strip().lower() in {"1", "true", "yes"}:
+        import asyncio
+        from tools.startup_diagnostics import run_startup_diagnostics
+
+        asyncio.run(run_startup_diagnostics())
+
     print(f"Starting API-Football MCP Server on {args.host}:{args.port} ({args.transport})")
     if args.transport == "streamable-http":
         # Wrap the Starlette app with raw ASGI middleware. BaseHTTPMiddleware is
