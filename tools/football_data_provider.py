@@ -10,7 +10,15 @@ from typing import Any
 import httpx
 
 BASE_URL = "https://www.football-data.co.uk/mmz4281"
-DIVISIONS = {140: "SP1"}  # La Liga
+# API-Football league IDs mapped to Football-Data.co.uk division codes.
+# These five top divisions also have current-season Open-Matchday coverage.
+DIVISIONS = {
+    39: "E0",   # English Premier League
+    140: "SP1", # Spanish La Liga
+    135: "I1",  # Italian Serie A
+    78: "D1",   # German Bundesliga
+    61: "F1",   # French Ligue 1
+}
 SOURCE_NAME = "football-data.co.uk"
 
 
