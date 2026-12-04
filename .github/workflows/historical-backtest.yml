@@ -2,7 +2,7 @@ name: Historical walk-forward evaluation
 
 on:
   push:
-    branches: [feature/prediction-engine]
+    branches: [feature/prediction-engine, feat/openplay-xg-walk-forward-backtest]
     paths:
       - "scripts/run_historical_evaluation.py"
       - "scripts/run_xg_historical_evaluation.py"
