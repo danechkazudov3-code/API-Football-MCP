@@ -9,6 +9,14 @@ on:
       - "tools/backtesting.py"
       - "tools/football_data_provider.py"
       - "tools/poisson_model.py"
+  pull_request:
+    branches: [feature/prediction-engine]
+    paths:
+      - "scripts/run_historical_evaluation.py"
+      - ".github/workflows/historical-backtest.yml"
+      - "tools/backtesting.py"
+      - "tools/football_data_provider.py"
+      - "tools/poisson_model.py"
   workflow_dispatch:
 
 permissions:
