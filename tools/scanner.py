@@ -70,9 +70,19 @@ async def _format_fallback_result(
         prediction = await predict_open_matchday_entry(
             entry, odds_response=provider_response
         )
+        forecast = dict(prediction.get("forecast") or {})
+        if forecast.get("primary_forecast"):
+            primary_status = (prediction.get("primary_pick") or {}).get(
+                "status", "INSUFFICIENT_DATA"
+            )
+            forecast["primary_forecast"] = {
+                **forecast["primary_forecast"],
+                "status": primary_status,
+            }
         report = {
             **prediction,
             "fixture": fixture,
+            "forecast": forecast,
             "forecast_candidates": prediction.get("candidates") or [],
             "success": prediction.get("success", False),
             "status": prediction.get("status", "INSUFFICIENT_DATA"),
