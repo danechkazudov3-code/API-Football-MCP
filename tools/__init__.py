@@ -14,6 +14,7 @@ from tools import (
     prediction_journal_test,
     pitchapi_provider,
     recommendation,
+    match_prediction,
     live_recommendation,
     reference,
     search,
@@ -49,5 +50,6 @@ __all__ = [
     "odds",
     "search",
     "recommendation",
+    "match_prediction",
     "live_recommendation",
 ]
