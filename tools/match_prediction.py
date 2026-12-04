@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 from api_client import api_request
 from server import mcp
-from tools.recommendation import predict_match_bet
+from tools.recommendation import predict_match_bet, predict_open_matchday_entry
+from tools.open_matchday_provider import fetch_open_matchday_scan
 
 
 def _normalize_name(value: str) -> str:
@@ -62,6 +63,84 @@ def _fixture_summary(item: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+async def _try_open_matchday_fallback(
+    home_query: str,
+    away_query: str,
+    match_date: str | None,
+) -> dict[str, Any] | None:
+    """Resolve a current-season fixture from the five-league daily CSV snapshot."""
+    start = date.fromisoformat(match_date) if match_date else datetime.now(timezone.utc).date()
+    end = start if match_date else start + timedelta(days=7)
+    fallback = await fetch_open_matchday_scan(
+        None, start.isoformat(), end.isoformat(), max_fixtures=100
+    )
+    if not fallback.get("success"):
+        return {
+            "success": False,
+            "status": "INSUFFICIENT_DATA",
+            "stage": "open_matchday_fixture_search",
+            "error": fallback.get("error", "Open-Matchday current-season data is unavailable."),
+            "data_source": "open-matchday",
+        }
+
+    home_key, away_key = _normalize_name(home_query), _normalize_name(away_query)
+    matches = []
+    for entry in fallback.get("fixtures") or []:
+        fixture = entry.get("fixture") or {}
+        teams = fixture.get("teams") or {}
+        home = (teams.get("home") or {}).get("name")
+        away = (teams.get("away") or {}).get("name")
+        if _normalize_name(home or "") == home_key and _normalize_name(away or "") == away_key:
+            matches.append(entry)
+
+    if not matches:
+        return None
+    if len(matches) > 1:
+        return {
+            "success": True,
+            "status": "INSUFFICIENT_DATA",
+            "stage": "open_matchday_fixture_resolution",
+            "candidate_fixtures": [
+                {
+                    "fixture": item.get("fixture"),
+                    "source": "Open-Matchday",
+                }
+                for item in matches[:10]
+            ],
+            "reason": "More than one exact upcoming fixture matched. No fixture was selected automatically.",
+            "data_source": "open-matchday",
+        }
+
+    prediction = await predict_open_matchday_entry(matches[0])
+    fixture = matches[0].get("fixture") or {}
+    league = fixture.get("league") or {}
+    teams = fixture.get("teams") or {}
+    return {
+        "success": prediction.get("success", False),
+        "status": prediction.get("status", "INSUFFICIENT_DATA"),
+        "match_resolution": {
+            "fixture_id": fixture.get("id"),
+            "kickoff": fixture.get("date"),
+            "home_team": (teams.get("home") or {}).get("name"),
+            "away_team": (teams.get("away") or {}).get("name"),
+            "league": league.get("name"),
+            "league_id": league.get("id"),
+            "source": "Open-Matchday",
+            "team_match_policy": "exact normalized home/away names",
+        },
+        "prediction": prediction,
+        "odds_workflow": {
+            "automatic": True,
+            "source": prediction.get("odds_source"),
+            "retrieved_at": prediction.get("odds_retrieved_at"),
+            "available": prediction.get("odds_available", False),
+            "bookmaker_policy": "The Odds API best complete bookmaker market; no cross-provider mixing",
+        },
+        "data_source": "open-matchday",
+        "warning": prediction.get("warning"),
+    }
+
+
 @mcp.tool()
 async def predict_match_by_names(
     home_team: str,
@@ -72,8 +151,9 @@ async def predict_match_by_names(
 
     The Odds API is preferred for mapped leagues, selecting the best available
     complete bookmaker market. API-Football is an explicitly labelled fallback.
-    If team or fixture resolution is ambiguous, this tool
-    returns candidate matches instead of guessing.
+    If API-Football cannot resolve the current season, it falls back to the
+    daily Open-Matchday dataset for five major leagues. The fallback uses
+    exact team-name matching and The Odds API prices; missing data is not invented.
     """
     home_query = home_team.strip() if isinstance(home_team, str) else ""
     away_query = away_team.strip() if isinstance(away_team, str) else ""
@@ -105,6 +185,11 @@ async def predict_match_by_names(
     away_candidates = _team_candidates(away_response, away_query)
 
     if len(home_candidates) != 1 or len(away_candidates) != 1:
+        fallback_prediction = await _try_open_matchday_fallback(
+            home_query, away_query, match_date
+        )
+        if fallback_prediction is not None:
+            return fallback_prediction
         return {
             "success": True,
             "status": "INSUFFICIENT_DATA",
@@ -123,6 +208,11 @@ async def predict_match_by_names(
         {"team": home["id"], "next": 30, "timezone": "UTC"},
     )
     if not fixtures_response.get("success"):
+        fallback_prediction = await _try_open_matchday_fallback(
+            home_query, away_query, match_date
+        )
+        if fallback_prediction is not None:
+            return fallback_prediction
         return {
             "success": False,
             "status": "INSUFFICIENT_DATA",
@@ -142,6 +232,11 @@ async def predict_match_by_names(
             matches.append((item, summary))
 
     if not matches:
+        fallback_prediction = await _try_open_matchday_fallback(
+            home_query, away_query, match_date
+        )
+        if fallback_prediction is not None:
+            return fallback_prediction
         return {
             "success": True,
             "status": "INSUFFICIENT_DATA",

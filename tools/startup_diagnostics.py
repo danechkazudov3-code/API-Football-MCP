@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 
@@ -9,7 +10,8 @@ async def run_startup_diagnostics() -> dict[str, Any]:
     """Run provider and isolated journal checks only when explicitly enabled.
 
     The Odds API check makes at most one EU h2h + totals request (normally two credits).
-    The journal check writes only a TEST row in journal_test_records.
+    Open-Matchday is checked for current fixtures/results; PitchAPI status does not
+    expose its secret. The journal check writes only a TEST row in journal_test_records.
     """
     results: dict[str, Any] = {}
 
@@ -20,58 +22,81 @@ async def run_startup_diagnostics() -> dict[str, Any]:
         events = odds_summary.pop("_events", [])
         results["the_odds_api"] = odds_summary
         if odds_summary.get("success") and events:
-            from api_client import api_request, current_season
-            from tools.recommendation import match_odds_api_event_to_fixture
+            from tools.open_matchday_provider import fetch_open_matchday_scan
+            from tools.recommendation import match_odds_api_event_to_open_matchday_fixture
 
-            fixtures_response = await api_request(
-                "/fixtures",
-                {"league": 39, "season": current_season(), "next": 20, "timezone": "UTC"},
+            start = datetime.now(timezone.utc).date()
+            end = start + timedelta(days=7)
+            open_scan = await fetch_open_matchday_scan(
+                39, start.isoformat(), end.isoformat(), max_fixtures=100
             )
-            if fixtures_response.get("success"):
-                fixtures = []
-                for row in fixtures_response.get("data") or []:
-                    fixture_data = row.get("fixture") or {}
-                    fixtures.append({
-                        "id": fixture_data.get("id"),
-                        "date": fixture_data.get("date"),
-                        "teams": row.get("teams") or {},
-                    })
-                matched_ids = []
-                time_mismatches = 0
+            if open_scan.get("success"):
+                fixtures = [
+                    entry.get("fixture") or {}
+                    for entry in (open_scan.get("fixtures") or [])
+                ]
+                matched = []
+                date_mismatches = 0
                 ambiguous = 0
                 for event in events:
-                    matches = [
-                        match_odds_api_event_to_fixture(event, fixture)
+                    checks = [
+                        match_odds_api_event_to_open_matchday_fixture(event, fixture)
                         for fixture in fixtures
                     ]
-                    exact = [item for item in matches if item.get("status") == "MATCHED"]
+                    exact = [item for item in checks if item.get("status") == "MATCHED"]
                     if len(exact) == 1:
-                        matched_ids.append(exact[0].get("fixture_id"))
+                        matched.append({
+                            "event_id": exact[0].get("event_id"),
+                            "fixture_id": exact[0].get("fixture_id"),
+                        })
                     elif len(exact) > 1:
                         ambiguous += 1
-                    elif any(item.get("status") == "TIME_MISMATCH" for item in matches):
-                        time_mismatches += 1
-                results["fixture_mapping"] = {
+                    elif any(item.get("status") == "DATE_MISMATCH" for item in checks):
+                        date_mismatches += 1
+                results["open_matchday"] = {
                     "success": True,
-                    "api_football_fixtures": len(fixtures),
+                    "source": open_scan.get("source"),
+                    "league": open_scan.get("league"),
+                    "window": {"from": start.isoformat(), "to": end.isoformat()},
+                    "fixtures_found": open_scan.get("fixtures_found_in_window", 0),
+                    "fixtures_loaded": len(fixtures),
+                    "historical_results_loaded": open_scan.get("historical_results_loaded", 0),
                     "odds_api_events": len(events),
-                    "matched_events": len(matched_ids),
-                    "unmatched_events": len(events) - len(matched_ids) - ambiguous,
+                    "matched_events": len(matched),
+                    "unmatched_events": len(events) - len(matched) - ambiguous,
                     "ambiguous_events": ambiguous,
-                    "time_mismatch_events": time_mismatches,
-                    "sample_fixture_ids": matched_ids[:10],
-                    "policy": "exact normalized home/away names and kickoff within 15 minutes",
-                    "rate_limit_remaining": fixtures_response.get("rate_limit_remaining"),
+                    "date_mismatch_events": date_mismatches,
+                    "sample_matches": matched[:10],
+                    "data_limitations": open_scan.get("data_limitations", []),
                 }
             else:
-                results["fixture_mapping"] = {
+                results["open_matchday"] = {
                     "success": False,
-                    "stage": "api_football_fixtures",
-                    "error": fixtures_response.get("error", "API-Football fixture request failed."),
+                    "stage": "open_matchday_csv",
+                    "error": open_scan.get("error", "Open-Matchday request failed."),
                 }
     except Exception as exc:  # diagnostics must never prevent service startup
         results["the_odds_api"] = {
             "success": False,
+            "stage": "diagnostics_exception",
+            "error": f"{type(exc).__name__}: {exc}",
+        }
+
+    try:
+        from tools.pitchapi_provider import get_pitchapi_xg_provider_status
+
+        pitch_status = await get_pitchapi_xg_provider_status()
+        results["pitchapi_xg"] = {
+            "enabled": pitch_status.get("enabled", False),
+            "status": pitch_status.get("status"),
+            "key_configured": pitch_status.get("key_configured", False),
+            "available_leagues": pitch_status.get("available_leagues"),
+            "error": pitch_status.get("error"),
+            "secret_values_returned": pitch_status.get("secret_values_returned", False),
+        }
+    except Exception as exc:  # diagnostics must never prevent service startup
+        results["pitchapi_xg"] = {
+            "enabled": False,
             "stage": "diagnostics_exception",
             "error": f"{type(exc).__name__}: {exc}",
         }

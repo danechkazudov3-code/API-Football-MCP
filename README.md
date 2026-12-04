@@ -315,8 +315,10 @@ A separate read-only adapter is available through `get_the_odds_api_soccer_sport
 and `get_the_odds_api_soccer_odds`. Configure `THE_ODDS_API_KEY` to use it.
 The provider publishes a free tier with 500 credits/month; a default h2h + totals
 request in one region costs two credits. Historical odds are not included in the
-free tier. For mapped pre-match leagues, the recommendation tool now tries The Odds API
-first and falls back explicitly to API-Football when provider coverage or
-fixture matching is unavailable. Event matching requires exact normalized
-home/away names and kickoff within 15 minutes. The model remains experimental.
+free tier. For mapped pre-match leagues, the recommendation tool tries The Odds API first.
+If API-Football cannot resolve current fixtures, it can use Open-Matchday's
+daily current-season fixture/results snapshot for the five major European
+leagues, paired with The Odds API prices. Event matching is exact and
+fail-closed. Open-Matchday is informational/non-commercial and supplies no xG,
+injuries or lineups. The model remains experimental.
 See [`docs/THE_ODDS_API_PROVIDER.md`](docs/THE_ODDS_API_PROVIDER.md).
