@@ -25,6 +25,8 @@ MAX_CHANGE_AGE_SECONDS = 900
 REQUEST_INTERVAL_SECONDS = 2.05
 _LAST_REQUEST_AT: float | None = None
 LOOKAHEAD_DAYS = 14
+DETAIL_LOOKAHEAD_HOURS = 48
+MAX_DETAIL_REQUESTS = 12
 TARGET_LEAGUES = [
     {"country": "England", "country_aliases": ["England", "United Kingdom"], "league_alias": "Premier League"},
     {"country": "Spain", "country_aliases": ["Spain"], "league_alias": "Primera Division"},
@@ -281,6 +283,30 @@ def map_quotes(raw_quotes: Any, descriptors: dict[str, dict[str, Any]]) -> list[
     return result
 
 
+def hydrate_match_detail(
+    event_id: Any,
+    fallback_quotes: list[dict[str, Any]],
+    descriptors: dict[str, dict[str, Any]],
+) -> tuple[list[dict[str, Any]], dict[str, Any] | None, str, str | None]:
+    """Fetch one current event snapshot, retaining list quotes if detail is empty."""
+    if event_id is None:
+        return fallback_quotes, None, "SKIPPED_NO_EVENT_ID", None
+    try:
+        payload = get_json(f"/pari/match/{int(event_id)}")
+    except (ValueError, RuntimeError) as exc:
+        return fallback_quotes, None, "FAILED", str(exc)[:240]
+
+    detail = payload.get("data") if isinstance(payload, dict) else None
+    if not isinstance(detail, dict):
+        return fallback_quotes, None, "EMPTY", "Detail endpoint returned no match data."
+    detail_info = detail.get("matchInfo")
+    detail_info = detail_info if isinstance(detail_info, dict) else None
+    detail_quotes = map_quotes(detail.get("currentOdds"), descriptors)
+    if not detail_quotes:
+        return fallback_quotes, detail_info, "EMPTY", "Detail endpoint returned no current odds."
+    return detail_quotes, detail_info, "FETCHED", None
+
+
 def market_completeness(quotes: list[dict[str, Any]], descriptors: dict[str, dict[str, Any]]) -> dict[str, Any]:
     quoted = {row["outcome_id"] for row in quotes}
     one_x_two = {
@@ -367,11 +393,22 @@ def main() -> int:
         "lookahead_days": LOOKAHEAD_DAYS,
         "coverage": [],
         "matches": [],
+        "detail_hydration": {
+            "lookahead_hours": DETAIL_LOOKAHEAD_HOURS,
+            "max_requests_per_run": MAX_DETAIL_REQUESTS,
+            "requested": 0,
+            "fetched": 0,
+            "empty": 0,
+            "failed": 0,
+            "skipped_limit": 0,
+        },
         "limitations": [
             "Third-party SStats.net Pari.ru feed; not an official PARI API.",
             "Only current top-flight leagues in England, Spain, Italy, Germany, and France are queried.",
             "matchInfo.lastUpdate is event-level metadata, not a per-quote refresh timestamp.",
             "Odds history timestamps represent last recorded price changes, not quote heartbeats or proof of book availability.",
+            "The 12 nearest fixtures within 48 hours are hydrated from the single-match current-odds endpoint per run.",
+            "List-endpoint prices remain visible for other fixtures; detail endpoint prices replace them only when a valid current snapshot is returned.",
             "No-vig, EV, forecasts, or journal writes are performed by this collector.",
         ],
     }
@@ -421,6 +458,7 @@ def main() -> int:
                     "offset": 0,
                 },
             )
+            list_observed_at = datetime.now(timezone.utc).isoformat()
             for event in matches_payload.get("data", []):
                 info = event.get("matchInfo", {}) if isinstance(event, dict) else {}
                 if str(info.get("status", "")).casefold() not in {"notstarted", "scheduled", "pending"}:
@@ -428,17 +466,42 @@ def main() -> int:
                 kickoff = parse_time(info.get("startDate"))
                 if kickoff is None or kickoff < now - timedelta(hours=1) or kickoff > now + timedelta(days=LOOKAHEAD_DAYS):
                     continue
+                event_id = info.get("eventId")
                 quotes = map_quotes(event.get("currentOdds"), descriptors)
-                if not args.skip_history and info.get("eventId") and quotes:
-                    history_payload = get_json(f"/pari/odds/history/{info['eventId']}")
-                    history_by_outcome = history_index(history_payload, now)
+                detail_status = "NOT_REQUESTED"
+                detail_error = None
+                detail_info = None
+                quote_source_endpoint = "pari/matches"
+                quote_observed_at = list_observed_at
+                if kickoff <= now + timedelta(hours=DETAIL_LOOKAHEAD_HOURS):
+                    if snapshot["detail_hydration"]["requested"] < MAX_DETAIL_REQUESTS:
+                        snapshot["detail_hydration"]["requested"] += 1
+                        quotes, detail_info, detail_status, detail_error = hydrate_match_detail(
+                            event_id, quotes, descriptors
+                        )
+                        if detail_status == "FETCHED":
+                            snapshot["detail_hydration"]["fetched"] += 1
+                            quote_source_endpoint = "pari/match"
+                            quote_observed_at = datetime.now(timezone.utc).isoformat()
+                        elif detail_status == "EMPTY":
+                            snapshot["detail_hydration"]["empty"] += 1
+                        elif detail_status == "FAILED":
+                            snapshot["detail_hydration"]["failed"] += 1
+                    else:
+                        detail_status = "SKIPPED_LIMIT"
+                        snapshot["detail_hydration"]["skipped_limit"] += 1
+
+                history_observed_now = datetime.now(timezone.utc)
+                if not args.skip_history and event_id and quotes:
+                    history_payload = get_json(f"/pari/odds/history/{event_id}")
+                    history_by_outcome = history_index(history_payload, history_observed_now)
                     quotes = attach_history_to_quotes(quotes, history_by_outcome)
                 else:
                     for quote in quotes:
                         quote["history_status"] = "SKIPPED" if args.skip_history else "UNKNOWN"
                         quote["history_value_matches_current"] = None
                 snapshot["matches"].append({
-                    "event_id": info.get("eventId"),
+                    "event_id": event_id,
                     "kickoff": info.get("startDate"),
                     "status": info.get("status"),
                     "league": league.get("name"),
@@ -449,7 +512,11 @@ def main() -> int:
                     "home_team_id": (info.get("homeTeam") or {}).get("id"),
                     "away_team_id": (info.get("awayTeam") or {}).get("id"),
                     "event_last_update": info.get("lastUpdate"),
-                    "quotes_observed_at": now.isoformat(),
+                    "detail_last_update": (detail_info or {}).get("lastUpdate"),
+                    "detail_hydration_status": detail_status,
+                    "detail_error": detail_error,
+                    "quote_source_endpoint": quote_source_endpoint,
+                    "quotes_observed_at": quote_observed_at,
                     "current_odds": quotes,
                     "market_completeness": market_completeness(quotes, descriptors),
                     "market_update_quality": market_update_quality(quotes, descriptors),
@@ -468,6 +535,7 @@ def main() -> int:
             "match_count": len(snapshot["matches"]),
             "coverage": snapshot["coverage"],
             "generated_at": snapshot["generated_at"],
+            "detail_hydration": snapshot["detail_hydration"],
         }, ensure_ascii=False))
     else:
         print(rendered)

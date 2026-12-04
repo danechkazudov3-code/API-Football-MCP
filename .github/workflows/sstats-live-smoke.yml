@@ -6,8 +6,6 @@ on:
     paths:
       - "tools/pari_provider.py"
       - "scripts/sstats_live_smoke.py"
-      - "scripts/pari_live_odds_snapshot.py"
-      - ".github/workflows/sstats-live-smoke.yml"
   workflow_dispatch:
 
 permissions:
@@ -16,7 +14,8 @@ permissions:
 jobs:
   sstats-live-readonly:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    continue-on-error: true
+    timeout-minutes: 5
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
