@@ -1,0 +1,549 @@
+"""Optional PitchAPI shot-level xG provider.
+
+The provider is disabled unless PITCHAPI_API_KEY is configured. It never
+substitutes goals for missing xG and reports coverage explicitly.
+"""
+from __future__ import annotations
+
+import asyncio
+import copy
+import hashlib
+import math
+import os
+import re
+import threading
+import time
+import unicodedata
+from typing import Any
+
+import httpx
+
+from server import mcp
+
+
+BASE_URL = "https://api.pitchapi.dev/v1"
+_TIMEOUT_SECONDS = 20.0
+_CACHE: dict[str, tuple[float, Any]] = {}
+_CACHE_LOCK = threading.RLock()
+
+
+def _normalize_name(value: str) -> str:
+    decomposed = unicodedata.normalize("NFKD", str(value or ""))
+    ascii_value = decomposed.encode("ascii", "ignore").decode("ascii").casefold()
+    return " ".join(re.sub(r"[^a-z0-9]+", " ", ascii_value).split())
+
+
+def _cache_key(path: str, params: dict[str, Any] | None, api_key: str) -> str:
+    fingerprint = hashlib.sha256(api_key.encode("utf-8")).hexdigest()[:12]
+    query = tuple(sorted((str(k), str(v)) for k, v in (params or {}).items()))
+    return f"{fingerprint}:{path}:{query!r}"
+
+
+def _cache_get(key: str) -> Any | None:
+    now = time.monotonic()
+    with _CACHE_LOCK:
+        entry = _CACHE.get(key)
+        if entry is None:
+            return None
+        expires_at, value = entry
+        if expires_at <= now:
+            _CACHE.pop(key, None)
+            return None
+        return copy.deepcopy(value)
+
+
+def _cache_set(key: str, value: Any, ttl_seconds: int) -> None:
+    with _CACHE_LOCK:
+        _CACHE[key] = (time.monotonic() + ttl_seconds, copy.deepcopy(value))
+
+
+async def _get_json(
+    path: str,
+    *,
+    params: dict[str, Any] | None = None,
+    ttl_seconds: int = 0,
+) -> dict[str, Any]:
+    api_key = os.getenv("PITCHAPI_API_KEY", "").strip()
+    if not api_key:
+        return {
+            "success": False,
+            "status": "DISABLED",
+            "error": "PITCHAPI_API_KEY is not configured.",
+        }
+
+    key = _cache_key(path, params, api_key)
+    if ttl_seconds:
+        cached = _cache_get(key)
+        if cached is not None:
+            return {"success": True, "status": "OK", "data": cached, "cached": True}
+
+    try:
+        async with httpx.AsyncClient(timeout=_TIMEOUT_SECONDS) as client:
+            response = await client.get(
+                f"{BASE_URL}{path}",
+                headers={"X-API-KEY": api_key},
+                params=params,
+            )
+    except httpx.TimeoutException:
+        return {"success": False, "status": "TIMEOUT", "error": "PitchAPI request timed out."}
+    except httpx.HTTPError as exc:
+        return {"success": False, "status": "NETWORK_ERROR", "error": str(exc)}
+
+    try:
+        payload = response.json()
+    except ValueError:
+        return {
+            "success": False,
+            "status": "INVALID_RESPONSE",
+            "http_status": response.status_code,
+            "error": "PitchAPI returned a non-JSON response.",
+        }
+
+    if response.status_code >= 400:
+        error = payload.get("error") if isinstance(payload, dict) else {}
+        error = error if isinstance(error, dict) else {}
+        code = str(error.get("code") or f"HTTP_{response.status_code}")
+        message = str(error.get("message") or "PitchAPI request failed.")
+        return {
+            "success": False,
+            "status": code,
+            "http_status": response.status_code,
+            "error": message,
+        }
+
+    data = payload.get("data") if isinstance(payload, dict) else None
+    if data is None:
+        return {
+            "success": False,
+            "status": "INVALID_RESPONSE",
+            "http_status": response.status_code,
+            "error": "PitchAPI success response did not contain data.",
+        }
+
+    if ttl_seconds:
+        _cache_set(key, data, ttl_seconds)
+    return {"success": True, "status": "OK", "data": data, "cached": False}
+
+
+def _league_rows(data: Any) -> list[dict[str, Any]]:
+    if isinstance(data, list):
+        return [row for row in data if isinstance(row, dict)]
+    if isinstance(data, dict):
+        rows = data.get("leagues") or data.get("items") or []
+        return [row for row in rows if isinstance(row, dict)]
+    return []
+
+
+def _match_rows(data: Any) -> list[dict[str, Any]]:
+    if isinstance(data, list):
+        return [row for row in data if isinstance(row, dict)]
+    if isinstance(data, dict):
+        rows = data.get("matches") or []
+        return [row for row in rows if isinstance(row, dict)]
+    return []
+
+
+def _extract_xg_from_shots(
+    shots_data: dict[str, Any],
+    home_team_id: str,
+    away_team_id: str,
+) -> dict[str, Any] | None:
+    """Aggregate shot xG and non-penalty xG for both sides."""
+    periods = shots_data.get("periods")
+    if not isinstance(periods, list):
+        return None
+
+    totals = {
+        "home_xg": 0.0,
+        "away_xg": 0.0,
+        "home_npxg": 0.0,
+        "away_npxg": 0.0,
+        "shots": 0,
+        "shots_without_xg": 0,
+        "own_goals_excluded": 0,
+        "unassigned_shots": 0,
+    }
+    for period in periods:
+        if not isinstance(period, dict):
+            continue
+        for shot in period.get("shots") or []:
+            if not isinstance(shot, dict):
+                continue
+            if shot.get("is_own_goal"):
+                totals["own_goals_excluded"] += 1
+                continue
+            team_id = str(shot.get("team_id") or "")
+            if team_id not in {home_team_id, away_team_id}:
+                totals["unassigned_shots"] += 1
+                continue
+            try:
+                xg = float(shot["expected_goals"])
+            except (KeyError, TypeError, ValueError):
+                totals["shots_without_xg"] += 1
+                continue
+            if not math.isfinite(xg) or not 0.0 <= xg <= 1.0:
+                totals["shots_without_xg"] += 1
+                continue
+
+            totals["shots"] += 1
+            side = "home" if team_id == home_team_id else "away"
+            totals[f"{side}_xg"] += xg
+            if str(shot.get("situation") or "").casefold() != "penalty":
+                totals[f"{side}_npxg"] += xg
+
+    if totals["shots"] == 0:
+        return None
+    return totals
+
+
+def _team_form(
+    team_name: str,
+    team_id: str,
+    selected_matches: list[dict[str, Any]],
+    match_xg: dict[str, dict[str, Any]],
+) -> dict[str, Any]:
+    records = []
+    for match in selected_matches:
+        match_id = str(match.get("id") or "")
+        stats = match_xg.get(match_id)
+        if not stats:
+            continue
+        home = match.get("home_team") or {}
+        away = match.get("away_team") or {}
+        is_home = str(home.get("id") or "") == team_id
+        own_side = "home" if is_home else "away"
+        opp_side = "away" if is_home else "home"
+        records.append({
+            "match_id": match_id,
+            "date": match.get("time_utc") or match.get("date"),
+            "venue": "home" if is_home else "away",
+            "opponent": (away if is_home else home).get("name"),
+            "goals_for": match.get("score_home") if is_home else match.get("score_away"),
+            "goals_against": match.get("score_away") if is_home else match.get("score_home"),
+            "xg_for": round(stats[f"{own_side}_xg"], 4),
+            "xg_against": round(stats[f"{opp_side}_xg"], 4),
+            "npxg_for": round(stats[f"{own_side}_npxg"], 4),
+            "npxg_against": round(stats[f"{opp_side}_npxg"], 4),
+            "shots_for": stats["shots"],
+        })
+    records.sort(key=lambda row: str(row.get("date") or ""), reverse=True)
+    if not records:
+        return {
+            "team": team_name,
+            "sample_size": 0,
+            "xg_for_per_match": None,
+            "xg_against_per_match": None,
+            "npxg_for_per_match": None,
+            "npxg_against_per_match": None,
+            "recent_matches": [],
+        }
+
+    def mean(key: str) -> float | None:
+        values = [float(row[key]) for row in records if row.get(key) is not None]
+        return round(sum(values) / len(values), 4) if values else None
+
+    return {
+        "team": team_name,
+        "sample_size": len(records),
+        "xg_for_per_match": mean("xg_for"),
+        "xg_against_per_match": mean("xg_against"),
+        "npxg_for_per_match": mean("npxg_for"),
+        "npxg_against_per_match": mean("npxg_against"),
+        "goals_for_per_match": mean("goals_for"),
+        "goals_against_per_match": mean("goals_against"),
+        "recent_matches": records,
+    }
+
+
+async def _fetch_team_xg_form(
+    league_name: str,
+    home_team: str,
+    away_team: str,
+    *,
+    country_code: str | None = None,
+    season: str | None = None,
+    history_matches: int = 10,
+) -> dict[str, Any]:
+    if not os.getenv("PITCHAPI_API_KEY", "").strip():
+        return {
+            "success": False,
+            "status": "DISABLED",
+            "provider": "PitchAPI",
+            "error": "PITCHAPI_API_KEY is not configured; no xG data was requested.",
+        }
+    if not league_name.strip() or not home_team.strip() or not away_team.strip():
+        return {"success": False, "status": "INVALID_INPUT", "error": "League and team names are required."}
+    if not 5 <= history_matches <= 20:
+        return {
+            "success": False,
+            "status": "INVALID_INPUT",
+            "error": "history_matches must be between 5 and 20.",
+        }
+
+    league_result = await _get_json("/leagues", ttl_seconds=21600)
+    if not league_result.get("success"):
+        return {
+            "success": False,
+            "status": league_result.get("status"),
+            "provider": "PitchAPI",
+            "error": league_result.get("error"),
+        }
+    leagues = _league_rows(league_result["data"])
+    matching = [
+        row for row in leagues
+        if _normalize_name(row.get("name", "")) == _normalize_name(league_name)
+        and (
+            not country_code
+            or str(row.get("country_code", "")).casefold() == country_code.casefold()
+        )
+    ]
+    if not matching:
+        return {
+            "success": False,
+            "status": "LEAGUE_NOT_FOUND",
+            "provider": "PitchAPI",
+            "error": "No exact league name/country match was found in the PitchAPI catalogue.",
+        }
+    if len(matching) > 1:
+        return {
+            "success": False,
+            "status": "AMBIGUOUS_LEAGUE",
+            "provider": "PitchAPI",
+            "candidates": [
+                {"id": row.get("id"), "name": row.get("name"), "country_code": row.get("country_code")}
+                for row in matching
+            ],
+            "error": "Multiple leagues share this name; supply the exact country_code.",
+        }
+
+    league = matching[0]
+    selected_season = season or league.get("season")
+    if not selected_season:
+        seasons = league.get("seasons") or []
+        selected_season = seasons[-1] if seasons else None
+    if not selected_season:
+        return {
+            "success": False,
+            "status": "SEASON_UNAVAILABLE",
+            "provider": "PitchAPI",
+            "error": "The league catalogue did not provide a current season.",
+        }
+
+    matches_result = await _get_json(
+        f"/leagues/{league['id']}/matches",
+        params={"season": selected_season, "status": "played"},
+        ttl_seconds=1800,
+    )
+    if not matches_result.get("success"):
+        return {
+            "success": False,
+            "status": matches_result.get("status"),
+            "provider": "PitchAPI",
+            "league": {"id": league.get("id"), "name": league.get("name"), "season": selected_season},
+            "error": matches_result.get("error"),
+        }
+
+    matches = [
+        row for row in _match_rows(matches_result["data"])
+        if row.get("score_home") is not None and row.get("score_away") is not None
+    ]
+    home_key = _normalize_name(home_team)
+    away_key = _normalize_name(away_team)
+    home_matches = [
+        row for row in matches
+        if _normalize_name((row.get("home_team") or {}).get("name", "")) == home_key
+        or _normalize_name((row.get("away_team") or {}).get("name", "")) == home_key
+    ]
+    away_matches = [
+        row for row in matches
+        if _normalize_name((row.get("home_team") or {}).get("name", "")) == away_key
+        or _normalize_name((row.get("away_team") or {}).get("name", "")) == away_key
+    ]
+    sort_key = lambda row: str(row.get("time_utc") or row.get("date") or "")
+    home_matches = sorted(home_matches, key=sort_key)[-history_matches:]
+    away_matches = sorted(away_matches, key=sort_key)[-history_matches:]
+    if len(home_matches) < 5 or len(away_matches) < 5:
+        return {
+            "success": False,
+            "status": "INSUFFICIENT_DATA",
+            "provider": "PitchAPI",
+            "league": {"id": league.get("id"), "name": league.get("name"), "season": selected_season},
+            "available_matches": {"home_team": len(home_matches), "away_team": len(away_matches)},
+            "error": "At least five finished matches per team are required for xG form.",
+        }
+
+    selected_by_id: dict[str, dict[str, Any]] = {}
+    for match in home_matches + away_matches:
+        if match.get("id"):
+            selected_by_id[str(match["id"])] = match
+
+    semaphore = asyncio.Semaphore(8)
+
+    async def fetch_shots(match_id: str) -> tuple[str, dict[str, Any]]:
+        async with semaphore:
+            return match_id, await _get_json(
+                f"/matches/{match_id}/shots",
+                ttl_seconds=86400,
+            )
+
+    shot_results = await asyncio.gather(*(
+        fetch_shots(match_id) for match_id in selected_by_id
+    ))
+    match_xg: dict[str, dict[str, Any]] = {}
+    missing_match_ids = []
+    quality = {
+        "matches_requested": len(selected_by_id),
+        "matches_with_shots": 0,
+        "shots_with_xg": 0,
+        "shots_without_xg": 0,
+        "own_goals_excluded": 0,
+        "unassigned_shots": 0,
+    }
+    for match_id, result in shot_results:
+        if not result.get("success"):
+            missing_match_ids.append({"match_id": match_id, "status": result.get("status")})
+            continue
+        match = selected_by_id[match_id]
+        home_id = str((match.get("home_team") or {}).get("id") or "")
+        away_id = str((match.get("away_team") or {}).get("id") or "")
+        if not home_id or not away_id:
+            missing_match_ids.append({"match_id": match_id, "status": "TEAM_ID_MISSING"})
+            continue
+        stats = _extract_xg_from_shots(result["data"], home_id, away_id)
+        if not stats:
+            missing_match_ids.append({"match_id": match_id, "status": "NO_SHOT_XG"})
+            continue
+        match_xg[match_id] = stats
+        quality["matches_with_shots"] += 1
+        quality["shots_with_xg"] += stats["shots"]
+        quality["shots_without_xg"] += stats["shots_without_xg"]
+        quality["own_goals_excluded"] += stats["own_goals_excluded"]
+        quality["unassigned_shots"] += stats["unassigned_shots"]
+
+    home_id = next(
+        (
+            str((row.get("home_team") or {}).get("id"))
+            if _normalize_name((row.get("home_team") or {}).get("name", "")) == home_key
+            else str((row.get("away_team") or {}).get("id"))
+            for row in home_matches
+            if (
+                _normalize_name((row.get("home_team") or {}).get("name", "")) == home_key
+                or _normalize_name((row.get("away_team") or {}).get("name", "")) == home_key
+            )
+        ),
+        "",
+    )
+    away_id = next(
+        (
+            str((row.get("home_team") or {}).get("id"))
+            if _normalize_name((row.get("home_team") or {}).get("name", "")) == away_key
+            else str((row.get("away_team") or {}).get("id"))
+            for row in away_matches
+            if (
+                _normalize_name((row.get("home_team") or {}).get("name", "")) == away_key
+                or _normalize_name((row.get("away_team") or {}).get("name", "")) == away_key
+            )
+        ),
+        "",
+    )
+    home_form = _team_form(home_team, home_id, home_matches, match_xg)
+    away_form = _team_form(away_team, away_id, away_matches, match_xg)
+    required_matches = max(5, math.ceil(history_matches * 0.8))
+    coverage_ok = (
+        home_form["sample_size"] >= required_matches
+        and away_form["sample_size"] >= required_matches
+    )
+    return {
+        "success": coverage_ok,
+        "status": "OK" if coverage_ok else "INSUFFICIENT_DATA",
+        "provider": "PitchAPI",
+        "league": {
+            "id": league.get("id"),
+            "name": league.get("name"),
+            "country_code": league.get("country_code"),
+            "season": selected_season,
+        },
+        "history_matches_requested": history_matches,
+        "minimum_matches_required": required_matches,
+        "teams": {"home": home_form, "away": away_form},
+        "data_quality": {
+            **quality,
+            "matches_missing_xg": len(missing_match_ids),
+            "missing_match_ids": missing_match_ids,
+            "home_coverage_rate": round(home_form["sample_size"] / len(home_matches), 3) if home_matches else 0.0,
+            "away_coverage_rate": round(away_form["sample_size"] / len(away_matches), 3) if away_matches else 0.0,
+        },
+        "source_note": (
+            "xG is summed from shot-level expected_goals. npxG excludes shots with "
+            "situation=Penalty. Own goals are excluded. Missing shot data is never "
+            "replaced with zero or actual goals."
+        ),
+        "warning": (
+            "PitchAPI is an optional secondary xG source. This result is not yet "
+            "validated against StatZ or integrated into the production forecast."
+        ),
+    }
+
+
+@mcp.tool()
+async def get_pitchapi_xg_provider_status() -> dict[str, Any]:
+    """Check whether the optional PitchAPI xG provider is configured and reachable."""
+    if not os.getenv("PITCHAPI_API_KEY", "").strip():
+        return {
+            "enabled": False,
+            "status": "DISABLED",
+            "provider": "PitchAPI",
+            "key_configured": False,
+            "error": "Set PITCHAPI_API_KEY in the Render environment to enable this optional provider.",
+        }
+    result = await _get_json("/leagues", ttl_seconds=21600)
+    if not result.get("success"):
+        return {
+            "enabled": False,
+            "status": result.get("status"),
+            "provider": "PitchAPI",
+            "key_configured": True,
+            "error": result.get("error"),
+        }
+    leagues = _league_rows(result["data"])
+    return {
+        "enabled": True,
+        "status": "CONNECTED",
+        "provider": "PitchAPI",
+        "key_configured": True,
+        "available_leagues": len(leagues),
+        "competitions": [
+            {
+                "id": row.get("id"),
+                "name": row.get("name"),
+                "country_code": row.get("country_code"),
+                "current_season": row.get("season"),
+            }
+            for row in leagues
+        ],
+        "secret_values_returned": False,
+    }
+
+
+@mcp.tool()
+async def get_team_xg_form(
+    league_name: str,
+    home_team: str,
+    away_team: str,
+    country_code: str | None = None,
+    season: str | None = None,
+    history_matches: int = 10,
+) -> dict[str, Any]:
+    """Fetch recent team xG/xGA and npxG/npxGA from PitchAPI shot data.
+
+    Requires PITCHAPI_API_KEY. Returns INSUFFICIENT_DATA rather than filling
+    missing xG with goals or zeros.
+    """
+    return await _fetch_team_xg_form(
+        league_name,
+        home_team,
+        away_team,
+        country_code=country_code,
+        season=season,
+        history_matches=history_matches,
+    )
