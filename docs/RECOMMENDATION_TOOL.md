@@ -142,3 +142,14 @@ If no provider event or usable market is available, model probabilities and
 fair odds may still be shown, but the result is `INSUFFICIENT_DATA` for betting.
 No forecast is automatically written to the prediction journal by this
 fallback path.
+
+
+## Automatic prediction journal
+
+Successful manual pre-match forecasts with sufficient model data are appended
+to the Neon-backed journal through `record_scan_reports`. Each call creates an
+immutable snapshot and candidate rows; bookmaker observations are appended to
+`prediction_odds_history`. Open-Matchday fallback forecasts are saved only
+when invoked through the user-facing match-resolution tool. Internal startup
+smoke tests do not write forecast records. Model validation remains false in
+the stored snapshots until chronological out-of-sample validation is complete.
