@@ -74,6 +74,38 @@ def test_score_matrix_and_market_probabilities_are_normalized():
     assert markets["btts_yes"] + markets["btts_no"] == pytest.approx(1.0)
 
 
+def test_dixon_coles_adjusts_only_low_score_cells_and_renormalizes():
+    poisson = build_score_matrix(1.4, 1.1)
+    dixon_coles = build_score_matrix(1.4, 1.1, dixon_coles_rho=-0.08)
+
+    assert sum(map(sum, dixon_coles["matrix"])) == pytest.approx(1.0)
+    assert dixon_coles["dixon_coles_rho"] == pytest.approx(-0.08)
+    assert dixon_coles["matrix"][0][0] > poisson["matrix"][0][0]
+    assert dixon_coles["matrix"][0][1] < poisson["matrix"][0][1]
+    assert dixon_coles["matrix"][1][0] < poisson["matrix"][1][0]
+    assert dixon_coles["matrix"][1][1] > poisson["matrix"][1][1]
+    markets = derive_market_probabilities(dixon_coles)
+    assert markets["home_win"] + markets["draw"] + markets["away_win"] == pytest.approx(1.0)
+
+
+def test_dixon_coles_rejects_rho_outside_safe_negative_range():
+    with pytest.raises(ValueError):
+        build_score_matrix(1.4, 1.1, dixon_coles_rho=0.01)
+    with pytest.raises(ValueError):
+        build_score_matrix(1.4, 1.1, dixon_coles_rho=-0.16)
+
+
+def test_forecast_can_use_optional_dixon_coles_without_changing_default():
+    poisson = forecast_from_recent_form(_form(1.8, 1.0), _form(1.2, 1.5))
+    dixon_coles = forecast_from_recent_form(
+        _form(1.8, 1.0), _form(1.2, 1.5), dixon_coles_rho=-0.05
+    )
+
+    assert poisson["model"] == "opponent_adjusted_time_weighted_poisson_v3"
+    assert dixon_coles["model"] == "opponent_adjusted_time_weighted_dixon_coles_v1"
+    assert dixon_coles["score_matrix"]["dixon_coles_rho"] == pytest.approx(-0.05)
+
+
 def test_invalid_rates_are_rejected():
     with pytest.raises(ValueError):
         build_score_matrix(0, 1.0)
