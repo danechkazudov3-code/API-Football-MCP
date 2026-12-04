@@ -200,7 +200,7 @@ async def get_the_odds_api_soccer_odds(
 
 
 async def run_startup_smoke_test(*, include_events: bool = False) -> dict[str, Any]:
-    """Run a bounded production smoke test: free catalogue + at most one h2h request.
+    """Run a bounded production smoke test: free catalogue + at most one h2h/totals request.
 
     The odds request costs two provider credits in one region. The returned
     summary deliberately excludes raw event payloads and all credentials.
