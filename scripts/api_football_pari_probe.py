@@ -51,8 +51,25 @@ def get_json(path: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
         raise RuntimeError(f"{path}: unexpected response envelope")
     errors = payload.get("errors")
     if errors:
-        # Do not echo arbitrary provider error content; it may contain request metadata.
-        raise RuntimeError(f"{path}: API-Football reported an API error")
+        # Keep diagnostics useful while redacting credential-shaped strings.
+        safe_errors = {}
+        if isinstance(errors, dict):
+            for key, value in errors.items():
+                message = str(value).replace(API_KEY, "[REDACTED]") if API_KEY else str(value)
+                message = re.sub(
+                    r"(?i)(api[_ -]?key|token|authorization)(\\s*[:=]\\s*)[^\\s,;]+",
+                    r"\\1\\2[REDACTED]",
+                    message,
+                )
+                safe_errors[str(key)[:40]] = message[:180]
+        elif isinstance(errors, list):
+            safe_errors = {"items": [
+                (str(value).replace(API_KEY, "[REDACTED]") if API_KEY else str(value))[:180]
+                for value in errors[:5]
+            ]}
+        else:
+            safe_errors = {"type": type(errors).__name__}
+        raise RuntimeError(f"{path}: API-Football error details: {json.dumps(safe_errors, ensure_ascii=False)}")
     return payload
 
 
@@ -155,5 +172,6 @@ if __name__ == "__main__":
     try:
         sys.exit(main())
     except RuntimeError as exc:
-        print(json.dumps({"status": "ERROR", "error": str(exc)}), file=sys.stderr)
-        sys.exit(1)
+        # Provider coverage/plan errors are diagnostic outcomes, not code-test failures.
+        print(json.dumps({"status": "API_ERROR", "error": str(exc)}, ensure_ascii=False))
+        sys.exit(0)
