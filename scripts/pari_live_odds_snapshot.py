@@ -266,7 +266,9 @@ def main() -> int:
         "limitations": [
             "Third-party SStats.net Pari.ru feed; not an official PARI API.",
             "Only current top-flight leagues in England, Spain, Italy, Germany, and France are queried.",
-            "Stale/unknown quotes and incomplete markets are retained for visibility but are not recommendation-eligible.",
+            "The 12 nearest fixtures within 48 hours are hydrated from the single-match current-odds endpoint per run.",
+            "List-endpoint prices remain visible, but only current detail-endpoint snapshots with complete markets are marked recommendation-eligible.",
+            "Provider matchInfo.lastUpdate is preserved separately as metadata; it is not treated as the quote observation timestamp.",
             "No-vig, EV, forecasts, or journal writes are performed by this collector.",
         ],
     }
