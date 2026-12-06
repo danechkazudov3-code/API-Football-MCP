@@ -2,12 +2,11 @@
   "detail_hydration": {
     "empty": 0,
     "failed": 0,
-    "fetched": 19,
+    "fetched": 18,
     "lookahead_hours": 48,
     "max_requests_per_run": 40,
-    "requested": 19,
+    "requested": 18,
     "selected_event_ids": [
-      "70186543",
       "70186507",
       "70395617",
       "70395639",
@@ -29,18 +28,18 @@
     ],
     "skipped_limit": 0
   },
-  "generated_at": "2026-12-06T10:22:51.128941+00:00",
+  "generated_at": "2026-12-06T11:18:50.204663+00:00",
   "index_version": 1,
-  "match_count": 67,
+  "match_count": 66,
   "matches": [
     {
-      "away_team": "Torino",
-      "country": "Italy",
+      "away_team": "Elche",
+      "country": "Spain",
       "detail_hydration_status": "FETCHED",
-      "event_id": 70186543,
-      "home_team": "Genoa",
-      "kickoff": "2026-12-06T14:30:00+03:00",
-      "league": "Italy. Serie A. Season 26/27",
+      "event_id": 70186507,
+      "home_team": "Osasuna",
+      "kickoff": "2026-12-06T16:00:00+03:00",
+      "league": "Spain. Primera Division. Season 26/27",
       "markets": {
         "1x2": {
           "complete": true,
@@ -49,11 +48,11 @@
           "quotes": {
             "away": {
               "blocked": false,
-              "history_status": "RECENT_CHANGE",
+              "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 422,
-              "last_change_at": "2026-12-06T10:17:10+00:00",
-              "odds": 3.55,
+              "last_change_age_seconds": 2652,
+              "last_change_at": "2026-12-06T10:35:36+00:00",
+              "odds": 4.15,
               "outcome": "away",
               "outcome_id": "8253",
               "source_name": "Full Time. 1X2: 2",
@@ -61,11 +60,11 @@
             },
             "draw": {
               "blocked": false,
-              "history_status": "NO_RECENT_CHANGE",
+              "history_status": "RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 6600,
-              "last_change_at": "2026-12-06T08:34:12+00:00",
-              "odds": 3.05,
+              "last_change_age_seconds": 61,
+              "last_change_at": "2026-12-06T11:18:47+00:00",
+              "odds": 3.55,
               "outcome": "draw",
               "outcome_id": "8256",
               "source_name": "Full Time. 1X2: X",
@@ -73,11 +72,11 @@
             },
             "home": {
               "blocked": false,
-              "history_status": "NO_RECENT_CHANGE",
+              "history_status": "RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 10890,
-              "last_change_at": "2026-12-06T07:22:42+00:00",
-              "odds": 2.3,
+              "last_change_age_seconds": 61,
+              "last_change_at": "2026-12-06T11:18:47+00:00",
+              "odds": 1.9,
               "outcome": "home",
               "outcome_id": "8250",
               "source_name": "Full Time. 1X2: 1",
@@ -95,9 +94,9 @@
               "blocked": false,
               "history_status": "RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 103,
-              "last_change_at": "2026-12-06T10:22:29+00:00",
-              "odds": 2.35,
+              "last_change_age_seconds": 20,
+              "last_change_at": "2026-12-06T11:19:28+00:00",
+              "odds": 2.03,
               "outcome": "over",
               "outcome_id": "217",
               "source_name": "Full Time. Goals Total: Over 2.50",
@@ -107,9 +106,9 @@
               "blocked": false,
               "history_status": "RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 103,
-              "last_change_at": "2026-12-06T10:22:29+00:00",
-              "odds": 1.6,
+              "last_change_age_seconds": 20,
+              "last_change_at": "2026-12-06T11:19:28+00:00",
+              "odds": 1.8,
               "outcome": "under",
               "outcome_id": "292",
               "source_name": "Full Time. Goals Total: Under 2.50",
@@ -119,96 +118,7 @@
           "status": "HISTORY_CONSISTENT"
         }
       },
-      "quote_observed_at": "2026-12-06T10:24:09.975467+00:00",
-      "quote_source_endpoint": "pari/match"
-    },
-    {
-      "away_team": "Elche",
-      "country": "Spain",
-      "detail_hydration_status": "FETCHED",
-      "event_id": 70186507,
-      "home_team": "Osasuna",
-      "kickoff": "2026-12-06T16:00:00+03:00",
-      "league": "Spain. Primera Division. Season 26/27",
-      "markets": {
-        "1x2": {
-          "complete": true,
-          "history_consistent": true,
-          "provider_quality_status": "NO_RECENT_CHANGE",
-          "quotes": {
-            "away": {
-              "blocked": false,
-              "history_status": "RECENT_CHANGE",
-              "history_value_matches_current": true,
-              "last_change_age_seconds": 611,
-              "last_change_at": "2026-12-06T10:13:37+00:00",
-              "odds": 4.15,
-              "outcome": "away",
-              "outcome_id": "8253",
-              "source_name": "Full Time. 1X2: 2",
-              "suspended": false
-            },
-            "draw": {
-              "blocked": false,
-              "history_status": "RECENT_CHANGE",
-              "history_value_matches_current": true,
-              "last_change_age_seconds": 241,
-              "last_change_at": "2026-12-06T10:19:47+00:00",
-              "odds": 3.4,
-              "outcome": "draw",
-              "outcome_id": "8256",
-              "source_name": "Full Time. 1X2: X",
-              "suspended": false
-            },
-            "home": {
-              "blocked": false,
-              "history_status": "NO_RECENT_CHANGE",
-              "history_value_matches_current": true,
-              "last_change_age_seconds": 1090,
-              "last_change_at": "2026-12-06T10:05:38+00:00",
-              "odds": 1.95,
-              "outcome": "home",
-              "outcome_id": "8250",
-              "source_name": "Full Time. 1X2: 1",
-              "suspended": false
-            }
-          },
-          "status": "HISTORY_CONSISTENT"
-        },
-        "total_2_5": {
-          "complete": true,
-          "history_consistent": true,
-          "provider_quality_status": "NO_RECENT_CHANGE",
-          "quotes": {
-            "over": {
-              "blocked": false,
-              "history_status": "NO_RECENT_CHANGE",
-              "history_value_matches_current": true,
-              "last_change_age_seconds": 1273,
-              "last_change_at": "2026-12-06T10:02:35+00:00",
-              "odds": 2.15,
-              "outcome": "over",
-              "outcome_id": "217",
-              "source_name": "Full Time. Goals Total: Over 2.50",
-              "suspended": false
-            },
-            "under": {
-              "blocked": false,
-              "history_status": "NO_RECENT_CHANGE",
-              "history_value_matches_current": true,
-              "last_change_age_seconds": 4087,
-              "last_change_at": "2026-12-06T09:15:41+00:00",
-              "odds": 1.7,
-              "outcome": "under",
-              "outcome_id": "292",
-              "source_name": "Full Time. Goals Total: Under 2.50",
-              "suspended": false
-            }
-          },
-          "status": "HISTORY_CONSISTENT"
-        }
-      },
-      "quote_observed_at": "2026-12-06T10:23:44.993507+00:00",
+      "quote_observed_at": "2026-12-06T11:19:44.898318+00:00",
       "quote_source_endpoint": "pari/match"
     },
     {
@@ -229,7 +139,7 @@
               "blocked": false,
               "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 4062,
+              "last_change_age_seconds": 7422,
               "last_change_at": "2026-12-06T09:15:41+00:00",
               "odds": 4.8,
               "outcome": "away",
@@ -241,7 +151,7 @@
               "blocked": false,
               "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 1132,
+              "last_change_age_seconds": 4492,
               "last_change_at": "2026-12-06T10:04:31+00:00",
               "odds": 3.65,
               "outcome": "draw",
@@ -253,9 +163,9 @@
               "blocked": false,
               "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 1112,
-              "last_change_at": "2026-12-06T10:04:51+00:00",
-              "odds": 1.75,
+              "last_change_age_seconds": 3314,
+              "last_change_at": "2026-12-06T10:24:09+00:00",
+              "odds": 1.77,
               "outcome": "home",
               "outcome_id": "8250",
               "source_name": "Full Time. 1X2: 1",
@@ -267,15 +177,15 @@
         "total_2_5": {
           "complete": true,
           "history_consistent": true,
-          "provider_quality_status": "NO_RECENT_CHANGE",
+          "provider_quality_status": "RECENT_CHANGE",
           "quotes": {
             "over": {
               "blocked": false,
-              "history_status": "NO_RECENT_CHANGE",
+              "history_status": "RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 1122,
-              "last_change_at": "2026-12-06T10:04:41+00:00",
-              "odds": 2.0,
+              "last_change_age_seconds": 843,
+              "last_change_at": "2026-12-06T11:05:20+00:00",
+              "odds": 2.05,
               "outcome": "over",
               "outcome_id": "217",
               "source_name": "Full Time. Goals Total: Over 2.50",
@@ -283,11 +193,11 @@
             },
             "under": {
               "blocked": false,
-              "history_status": "NO_RECENT_CHANGE",
+              "history_status": "RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 1122,
-              "last_change_at": "2026-12-06T10:04:41+00:00",
-              "odds": 1.8,
+              "last_change_age_seconds": 843,
+              "last_change_at": "2026-12-06T11:05:20+00:00",
+              "odds": 1.77,
               "outcome": "under",
               "outcome_id": "292",
               "source_name": "Full Time. Goals Total: Under 2.50",
@@ -297,7 +207,7 @@
           "status": "HISTORY_CONSISTENT"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:20.388460+00:00",
+      "quote_observed_at": "2026-12-06T11:19:20.075355+00:00",
       "quote_source_endpoint": "pari/match"
     },
     {
@@ -318,9 +228,9 @@
               "blocked": false,
               "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 5685,
-              "last_change_at": "2026-12-06T08:48:42+00:00",
-              "odds": 3.15,
+              "last_change_age_seconds": 2021,
+              "last_change_at": "2026-12-06T10:45:46+00:00",
+              "odds": 3.1,
               "outcome": "away",
               "outcome_id": "8253",
               "source_name": "Full Time. 1X2: 2",
@@ -330,7 +240,7 @@
               "blocked": false,
               "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 13040,
+              "last_change_age_seconds": 16400,
               "last_change_at": "2026-12-06T06:46:07+00:00",
               "odds": 3.25,
               "outcome": "draw",
@@ -342,8 +252,8 @@
               "blocked": false,
               "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 8413,
-              "last_change_at": "2026-12-06T08:03:14+00:00",
+              "last_change_age_seconds": 2021,
+              "last_change_at": "2026-12-06T10:45:46+00:00",
               "odds": 2.4,
               "outcome": "home",
               "outcome_id": "8250",
@@ -362,9 +272,9 @@
               "blocked": false,
               "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 11509,
-              "last_change_at": "2026-12-06T07:11:38+00:00",
-              "odds": 2.02,
+              "last_change_age_seconds": 1549,
+              "last_change_at": "2026-12-06T10:53:38+00:00",
+              "odds": 2.0,
               "outcome": "over",
               "outcome_id": "217",
               "source_name": "Full Time. Goals Total: Over 2.50",
@@ -374,9 +284,9 @@
               "blocked": false,
               "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 11509,
-              "last_change_at": "2026-12-06T07:11:38+00:00",
-              "odds": 1.78,
+              "last_change_age_seconds": 1549,
+              "last_change_at": "2026-12-06T10:53:38+00:00",
+              "odds": 1.8,
               "outcome": "under",
               "outcome_id": "292",
               "source_name": "Full Time. Goals Total: Under 2.50",
@@ -386,7 +296,7 @@
           "status": "HISTORY_CONSISTENT"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:24.470508+00:00",
+      "quote_observed_at": "2026-12-06T11:19:24.196141+00:00",
       "quote_source_endpoint": "pari/match"
     },
     {
@@ -405,11 +315,11 @@
           "quotes": {
             "away": {
               "blocked": false,
-              "history_status": "RECENT_CHANGE",
+              "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 4,
-              "last_change_at": "2026-12-06T10:24:05+00:00",
-              "odds": 3.75,
+              "last_change_age_seconds": 1065,
+              "last_change_at": "2026-12-06T11:02:25+00:00",
+              "odds": 3.8,
               "outcome": "away",
               "outcome_id": "8253",
               "source_name": "Full Time. 1X2: 2",
@@ -417,11 +327,11 @@
             },
             "draw": {
               "blocked": false,
-              "history_status": "NO_RECENT_CHANGE",
+              "history_status": "RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 1168,
-              "last_change_at": "2026-12-06T10:04:41+00:00",
-              "odds": 3.85,
+              "last_change_age_seconds": 666,
+              "last_change_at": "2026-12-06T11:09:04+00:00",
+              "odds": 3.9,
               "outcome": "draw",
               "outcome_id": "8256",
               "source_name": "Full Time. 1X2: X",
@@ -429,10 +339,10 @@
             },
             "home": {
               "blocked": false,
-              "history_status": "RECENT_CHANGE",
+              "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 639,
-              "last_change_at": "2026-12-06T10:13:30+00:00",
+              "last_change_age_seconds": 1428,
+              "last_change_at": "2026-12-06T10:56:22+00:00",
               "odds": 1.9,
               "outcome": "home",
               "outcome_id": "8250",
@@ -445,13 +355,13 @@
         "total_2_5": {
           "complete": true,
           "history_consistent": true,
-          "provider_quality_status": "RECENT_CHANGE",
+          "provider_quality_status": "NO_RECENT_CHANGE",
           "quotes": {
             "over": {
               "blocked": false,
-              "history_status": "RECENT_CHANGE",
+              "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 183,
+              "last_change_age_seconds": 3544,
               "last_change_at": "2026-12-06T10:21:06+00:00",
               "odds": 1.45,
               "outcome": "over",
@@ -461,9 +371,9 @@
             },
             "under": {
               "blocked": false,
-              "history_status": "RECENT_CHANGE",
+              "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 183,
+              "last_change_age_seconds": 3544,
               "last_change_at": "2026-12-06T10:21:06+00:00",
               "odds": 2.65,
               "outcome": "under",
@@ -475,7 +385,7 @@
           "status": "HISTORY_CONSISTENT"
         }
       },
-      "quote_observed_at": "2026-12-06T10:24:05.497484+00:00",
+      "quote_observed_at": "2026-12-06T11:20:06.978385+00:00",
       "quote_source_endpoint": "pari/match"
     },
     {
@@ -494,11 +404,11 @@
           "quotes": {
             "away": {
               "blocked": false,
-              "history_status": "RECENT_CHANGE",
+              "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 284,
-              "last_change_at": "2026-12-06T10:19:50+00:00",
-              "odds": 2.02,
+              "last_change_age_seconds": 1135,
+              "last_change_at": "2026-12-06T11:01:36+00:00",
+              "odds": 2.03,
               "outcome": "away",
               "outcome_id": "8253",
               "source_name": "Full Time. 1X2: 2",
@@ -508,7 +418,7 @@
               "blocked": false,
               "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 1825,
+              "last_change_age_seconds": 5182,
               "last_change_at": "2026-12-06T09:54:09+00:00",
               "odds": 3.5,
               "outcome": "draw",
@@ -518,11 +428,11 @@
             },
             "home": {
               "blocked": false,
-              "history_status": "RECENT_CHANGE",
+              "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 284,
-              "last_change_at": "2026-12-06T10:19:50+00:00",
-              "odds": 3.75,
+              "last_change_age_seconds": 1135,
+              "last_change_at": "2026-12-06T11:01:36+00:00",
+              "odds": 3.7,
               "outcome": "home",
               "outcome_id": "8250",
               "source_name": "Full Time. 1X2: 1",
@@ -540,7 +450,7 @@
               "blocked": false,
               "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 1757,
+              "last_change_age_seconds": 5114,
               "last_change_at": "2026-12-06T09:55:17+00:00",
               "odds": 1.92,
               "outcome": "over",
@@ -552,7 +462,7 @@
               "blocked": false,
               "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 1757,
+              "last_change_age_seconds": 5114,
               "last_change_at": "2026-12-06T09:55:17+00:00",
               "odds": 1.88,
               "outcome": "under",
@@ -564,7 +474,7 @@
           "status": "HISTORY_CONSISTENT"
         }
       },
-      "quote_observed_at": "2026-12-06T10:24:31.356703+00:00",
+      "quote_observed_at": "2026-12-06T11:20:27.703286+00:00",
       "quote_source_endpoint": "pari/match"
     },
     {
@@ -578,14 +488,14 @@
       "markets": {
         "1x2": {
           "complete": true,
-          "history_consistent": true,
-          "provider_quality_status": "RECENT_CHANGE",
+          "history_consistent": false,
+          "provider_quality_status": "VALUE_MISMATCH",
           "quotes": {
             "away": {
               "blocked": false,
-              "history_status": "RECENT_CHANGE",
+              "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 754,
+              "last_change_age_seconds": 4111,
               "last_change_at": "2026-12-06T10:11:47+00:00",
               "odds": 1.65,
               "outcome": "away",
@@ -595,11 +505,11 @@
             },
             "draw": {
               "blocked": false,
-              "history_status": "RECENT_CHANGE",
-              "history_value_matches_current": true,
-              "last_change_age_seconds": 410,
+              "history_status": "VALUE_MISMATCH",
+              "history_value_matches_current": false,
+              "last_change_age_seconds": 3767,
               "last_change_at": "2026-12-06T10:17:31+00:00",
-              "odds": 4.2,
+              "odds": 4.15,
               "outcome": "draw",
               "outcome_id": "8256",
               "source_name": "Full Time. 1X2: X",
@@ -607,9 +517,9 @@
             },
             "home": {
               "blocked": false,
-              "history_status": "RECENT_CHANGE",
+              "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 410,
+              "last_change_age_seconds": 3767,
               "last_change_at": "2026-12-06T10:17:31+00:00",
               "odds": 5.0,
               "outcome": "home",
@@ -618,7 +528,7 @@
               "suspended": false
             }
           },
-          "status": "HISTORY_CONSISTENT"
+          "status": "VALUE_MISMATCH"
         },
         "total_2_5": {
           "complete": true,
@@ -627,11 +537,11 @@
           "quotes": {
             "over": {
               "blocked": false,
-              "history_status": "NO_RECENT_CHANGE",
+              "history_status": "RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 9494,
-              "last_change_at": "2026-12-06T07:46:07+00:00",
-              "odds": 1.65,
+              "last_change_age_seconds": 485,
+              "last_change_at": "2026-12-06T11:12:13+00:00",
+              "odds": 1.67,
               "outcome": "over",
               "outcome_id": "217",
               "source_name": "Full Time. Goals Total: Over 2.50",
@@ -639,9 +549,9 @@
             },
             "under": {
               "blocked": false,
-              "history_status": "RECENT_CHANGE",
+              "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 315,
+              "last_change_age_seconds": 3672,
               "last_change_at": "2026-12-06T10:19:06+00:00",
               "odds": 2.2,
               "outcome": "under",
@@ -653,7 +563,7 @@
           "status": "HISTORY_CONSISTENT"
         }
       },
-      "quote_observed_at": "2026-12-06T10:24:18.147219+00:00",
+      "quote_observed_at": "2026-12-06T11:20:15.402123+00:00",
       "quote_source_endpoint": "pari/match"
     },
     {
@@ -668,15 +578,15 @@
         "1x2": {
           "complete": true,
           "history_consistent": true,
-          "provider_quality_status": "NO_RECENT_CHANGE",
+          "provider_quality_status": "RECENT_CHANGE",
           "quotes": {
             "away": {
               "blocked": false,
-              "history_status": "NO_RECENT_CHANGE",
+              "history_status": "RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 3716,
-              "last_change_at": "2026-12-06T09:21:48+00:00",
-              "odds": 1.6,
+              "last_change_age_seconds": 141,
+              "last_change_at": "2026-12-06T11:17:23+00:00",
+              "odds": 1.53,
               "outcome": "away",
               "outcome_id": "8253",
               "source_name": "Full Time. 1X2: 2",
@@ -686,9 +596,9 @@
               "blocked": false,
               "history_status": "RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 234,
-              "last_change_at": "2026-12-06T10:19:50+00:00",
-              "odds": 4.5,
+              "last_change_age_seconds": 575,
+              "last_change_at": "2026-12-06T11:10:09+00:00",
+              "odds": 4.7,
               "outcome": "draw",
               "outcome_id": "8256",
               "source_name": "Full Time. 1X2: X",
@@ -698,9 +608,9 @@
               "blocked": false,
               "history_status": "RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 234,
-              "last_change_at": "2026-12-06T10:19:50+00:00",
-              "odds": 5.0,
+              "last_change_age_seconds": 141,
+              "last_change_at": "2026-12-06T11:17:23+00:00",
+              "odds": 5.5,
               "outcome": "home",
               "outcome_id": "8250",
               "source_name": "Full Time. 1X2: 1",
@@ -712,14 +622,14 @@
         "total_2_5": {
           "complete": true,
           "history_consistent": true,
-          "provider_quality_status": "NO_RECENT_CHANGE",
+          "provider_quality_status": "RECENT_CHANGE",
           "quotes": {
             "over": {
               "blocked": false,
-              "history_status": "NO_RECENT_CHANGE",
+              "history_status": "RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 5501,
-              "last_change_at": "2026-12-06T08:52:03+00:00",
+              "last_change_age_seconds": 385,
+              "last_change_at": "2026-12-06T11:13:19+00:00",
               "odds": 1.47,
               "outcome": "over",
               "outcome_id": "217",
@@ -728,10 +638,10 @@
             },
             "under": {
               "blocked": false,
-              "history_status": "NO_RECENT_CHANGE",
+              "history_status": "RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 6046,
-              "last_change_at": "2026-12-06T08:42:58+00:00",
+              "last_change_age_seconds": 385,
+              "last_change_at": "2026-12-06T11:13:19+00:00",
               "odds": 2.6,
               "outcome": "under",
               "outcome_id": "292",
@@ -742,7 +652,7 @@
           "status": "HISTORY_CONSISTENT"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:40.880117+00:00",
+      "quote_observed_at": "2026-12-06T11:19:40.605087+00:00",
       "quote_source_endpoint": "pari/match"
     },
     {
@@ -763,8 +673,8 @@
               "blocked": false,
               "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 5251,
-              "last_change_at": "2026-12-06T08:56:59+00:00",
+              "last_change_age_seconds": 1433,
+              "last_change_at": "2026-12-06T10:56:33+00:00",
               "odds": 3.45,
               "outcome": "away",
               "outcome_id": "8253",
@@ -775,7 +685,7 @@
               "blocked": false,
               "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 5353,
+              "last_change_age_seconds": 8709,
               "last_change_at": "2026-12-06T08:55:17+00:00",
               "odds": 3.85,
               "outcome": "draw",
@@ -787,7 +697,7 @@
               "blocked": false,
               "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 6525,
+              "last_change_age_seconds": 9881,
               "last_change_at": "2026-12-06T08:35:45+00:00",
               "odds": 2.0,
               "outcome": "home",
@@ -807,9 +717,9 @@
               "blocked": false,
               "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 4126,
-              "last_change_at": "2026-12-06T09:15:44+00:00",
-              "odds": 1.55,
+              "last_change_age_seconds": 2191,
+              "last_change_at": "2026-12-06T10:43:55+00:00",
+              "odds": 1.57,
               "outcome": "over",
               "outcome_id": "217",
               "source_name": "Full Time. Goals Total: Over 2.50",
@@ -819,7 +729,7 @@
               "blocked": false,
               "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 8809,
+              "last_change_age_seconds": 12165,
               "last_change_at": "2026-12-06T07:57:41+00:00",
               "odds": 2.35,
               "outcome": "under",
@@ -831,7 +741,7 @@
           "status": "HISTORY_CONSISTENT"
         }
       },
-      "quote_observed_at": "2026-12-06T10:24:26.353239+00:00",
+      "quote_observed_at": "2026-12-06T11:20:23.595314+00:00",
       "quote_source_endpoint": "pari/match"
     },
     {
@@ -845,16 +755,16 @@
       "markets": {
         "1x2": {
           "complete": true,
-          "history_consistent": true,
-          "provider_quality_status": "NO_RECENT_CHANGE",
+          "history_consistent": false,
+          "provider_quality_status": "VALUE_MISMATCH",
           "quotes": {
             "away": {
               "blocked": false,
-              "history_status": "NO_RECENT_CHANGE",
-              "history_value_matches_current": true,
-              "last_change_age_seconds": 10038,
-              "last_change_at": "2026-12-06T07:36:01+00:00",
-              "odds": 2.0,
+              "history_status": "VALUE_MISMATCH",
+              "history_value_matches_current": false,
+              "last_change_age_seconds": 2732,
+              "last_change_at": "2026-12-06T10:33:47+00:00",
+              "odds": 1.97,
               "outcome": "away",
               "outcome_id": "8253",
               "source_name": "Full Time. 1X2: 2",
@@ -862,11 +772,11 @@
             },
             "draw": {
               "blocked": false,
-              "history_status": "NO_RECENT_CHANGE",
+              "history_status": "RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 6386,
-              "last_change_at": "2026-12-06T08:36:53+00:00",
-              "odds": 3.5,
+              "last_change_age_seconds": 486,
+              "last_change_at": "2026-12-06T11:11:13+00:00",
+              "odds": 3.55,
               "outcome": "draw",
               "outcome_id": "8256",
               "source_name": "Full Time. 1X2: X",
@@ -876,27 +786,27 @@
               "blocked": false,
               "history_status": "RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 564,
-              "last_change_at": "2026-12-06T10:13:55+00:00",
-              "odds": 4.1,
+              "last_change_age_seconds": 525,
+              "last_change_at": "2026-12-06T11:10:34+00:00",
+              "odds": 4.15,
               "outcome": "home",
               "outcome_id": "8250",
               "source_name": "Full Time. 1X2: 1",
               "suspended": false
             }
           },
-          "status": "HISTORY_CONSISTENT"
+          "status": "VALUE_MISMATCH"
         },
         "total_2_5": {
           "complete": true,
-          "history_consistent": true,
-          "provider_quality_status": "NO_RECENT_CHANGE",
+          "history_consistent": false,
+          "provider_quality_status": "VALUE_MISMATCH",
           "quotes": {
             "over": {
               "blocked": false,
               "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 6386,
+              "last_change_age_seconds": 9746,
               "last_change_at": "2026-12-06T08:36:53+00:00",
               "odds": 1.9,
               "outcome": "over",
@@ -906,21 +816,21 @@
             },
             "under": {
               "blocked": false,
-              "history_status": "NO_RECENT_CHANGE",
-              "history_value_matches_current": true,
-              "last_change_age_seconds": 5441,
-              "last_change_at": "2026-12-06T08:52:38+00:00",
-              "odds": 1.9,
+              "history_status": "VALUE_MISMATCH",
+              "history_value_matches_current": false,
+              "last_change_age_seconds": 550,
+              "last_change_at": "2026-12-06T11:10:09+00:00",
+              "odds": 1.93,
               "outcome": "under",
               "outcome_id": "292",
               "source_name": "Full Time. Goals Total: Under 2.50",
               "suspended": false
             }
           },
-          "status": "HISTORY_CONSISTENT"
+          "status": "VALUE_MISMATCH"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:16.289614+00:00",
+      "quote_observed_at": "2026-12-06T11:19:15.518807+00:00",
       "quote_source_endpoint": "pari/match"
     },
     {
@@ -939,11 +849,11 @@
           "quotes": {
             "away": {
               "blocked": false,
-              "history_status": "RECENT_CHANGE",
+              "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 665,
-              "last_change_at": "2026-12-06T10:13:12+00:00",
-              "odds": 1.95,
+              "last_change_age_seconds": 2017,
+              "last_change_at": "2026-12-06T10:46:37+00:00",
+              "odds": 1.97,
               "outcome": "away",
               "outcome_id": "8253",
               "source_name": "Full Time. 1X2: 2",
@@ -953,9 +863,9 @@
               "blocked": false,
               "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 5254,
-              "last_change_at": "2026-12-06T08:56:43+00:00",
-              "odds": 4.2,
+              "last_change_age_seconds": 2017,
+              "last_change_at": "2026-12-06T10:46:37+00:00",
+              "odds": 4.15,
               "outcome": "draw",
               "outcome_id": "8256",
               "source_name": "Full Time. 1X2: X",
@@ -963,11 +873,11 @@
             },
             "home": {
               "blocked": false,
-              "history_status": "RECENT_CHANGE",
+              "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 665,
-              "last_change_at": "2026-12-06T10:13:12+00:00",
-              "odds": 3.4,
+              "last_change_age_seconds": 2017,
+              "last_change_at": "2026-12-06T10:46:37+00:00",
+              "odds": 3.35,
               "outcome": "home",
               "outcome_id": "8250",
               "source_name": "Full Time. 1X2: 1",
@@ -985,9 +895,9 @@
               "blocked": false,
               "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 118370,
-              "last_change_at": "2026-12-05T01:31:27+00:00",
-              "odds": 1.35,
+              "last_change_age_seconds": 2767,
+              "last_change_at": "2026-12-06T10:34:07+00:00",
+              "odds": 1.37,
               "outcome": "over",
               "outcome_id": "217",
               "source_name": "Full Time. Goals Total: Over 2.50",
@@ -997,9 +907,9 @@
               "blocked": false,
               "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 89906,
-              "last_change_at": "2026-12-05T09:25:51+00:00",
-              "odds": 2.9,
+              "last_change_age_seconds": 2767,
+              "last_change_at": "2026-12-06T10:34:07+00:00",
+              "odds": 2.85,
               "outcome": "under",
               "outcome_id": "292",
               "source_name": "Full Time. Goals Total: Under 2.50",
@@ -1009,7 +919,7 @@
           "status": "HISTORY_CONSISTENT"
         }
       },
-      "quote_observed_at": "2026-12-06T10:24:14.062838+00:00",
+      "quote_observed_at": "2026-12-06T11:20:11.305398+00:00",
       "quote_source_endpoint": "pari/match"
     },
     {
@@ -1028,10 +938,10 @@
           "quotes": {
             "away": {
               "blocked": false,
-              "history_status": "RECENT_CHANGE",
+              "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 798,
-              "last_change_at": "2026-12-06T10:10:46+00:00",
+              "last_change_age_seconds": 2562,
+              "last_change_at": "2026-12-06T10:37:24+00:00",
               "odds": 7.0,
               "outcome": "away",
               "outcome_id": "8253",
@@ -1042,8 +952,8 @@
               "blocked": false,
               "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 4368,
-              "last_change_at": "2026-12-06T09:11:16+00:00",
+              "last_change_age_seconds": 2562,
+              "last_change_at": "2026-12-06T10:37:24+00:00",
               "odds": 4.1,
               "outcome": "draw",
               "outcome_id": "8256",
@@ -1054,9 +964,9 @@
               "blocked": false,
               "history_status": "RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 501,
-              "last_change_at": "2026-12-06T10:15:43+00:00",
-              "odds": 1.52,
+              "last_change_age_seconds": 217,
+              "last_change_at": "2026-12-06T11:16:29+00:00",
+              "odds": 1.5,
               "outcome": "home",
               "outcome_id": "8250",
               "source_name": "Full Time. 1X2: 1",
@@ -1068,15 +978,15 @@
         "total_2_5": {
           "complete": true,
           "history_consistent": true,
-          "provider_quality_status": "RECENT_CHANGE",
+          "provider_quality_status": "NO_RECENT_CHANGE",
           "quotes": {
             "over": {
               "blocked": false,
-              "history_status": "RECENT_CHANGE",
+              "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 95,
-              "last_change_at": "2026-12-06T10:22:29+00:00",
-              "odds": 2.03,
+              "last_change_age_seconds": 3042,
+              "last_change_at": "2026-12-06T10:29:24+00:00",
+              "odds": 2.05,
               "outcome": "over",
               "outcome_id": "217",
               "source_name": "Full Time. Goals Total: Over 2.50",
@@ -1086,9 +996,9 @@
               "blocked": false,
               "history_status": "RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 95,
-              "last_change_at": "2026-12-06T10:22:29+00:00",
-              "odds": 1.8,
+              "last_change_age_seconds": 662,
+              "last_change_at": "2026-12-06T11:09:04+00:00",
+              "odds": 1.75,
               "outcome": "under",
               "outcome_id": "292",
               "source_name": "Full Time. Goals Total: Under 2.50",
@@ -1098,7 +1008,7 @@
           "status": "HISTORY_CONSISTENT"
         }
       },
-      "quote_observed_at": "2026-12-06T10:24:01.396778+00:00",
+      "quote_observed_at": "2026-12-06T11:20:02.869725+00:00",
       "quote_source_endpoint": "pari/match"
     },
     {
@@ -1119,8 +1029,8 @@
               "blocked": false,
               "history_status": "RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 299,
-              "last_change_at": "2026-12-06T10:18:40+00:00",
+              "last_change_age_seconds": 688,
+              "last_change_at": "2026-12-06T11:08:11+00:00",
               "odds": 3.0,
               "outcome": "away",
               "outcome_id": "8253",
@@ -1129,9 +1039,9 @@
             },
             "draw": {
               "blocked": false,
-              "history_status": "RECENT_CHANGE",
+              "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 597,
+              "last_change_age_seconds": 3957,
               "last_change_at": "2026-12-06T10:13:42+00:00",
               "odds": 2.85,
               "outcome": "draw",
@@ -1143,7 +1053,7 @@
               "blocked": false,
               "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 15366,
+              "last_change_age_seconds": 18726,
               "last_change_at": "2026-12-06T06:07:33+00:00",
               "odds": 2.75,
               "outcome": "home",
@@ -1157,14 +1067,14 @@
         "total_2_5": {
           "complete": true,
           "history_consistent": true,
-          "provider_quality_status": "RECENT_CHANGE",
+          "provider_quality_status": "NO_RECENT_CHANGE",
           "quotes": {
             "over": {
               "blocked": false,
-              "history_status": "RECENT_CHANGE",
+              "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 299,
-              "last_change_at": "2026-12-06T10:18:40+00:00",
+              "last_change_age_seconds": 1667,
+              "last_change_at": "2026-12-06T10:51:52+00:00",
               "odds": 2.65,
               "outcome": "over",
               "outcome_id": "217",
@@ -1173,10 +1083,10 @@
             },
             "under": {
               "blocked": false,
-              "history_status": "RECENT_CHANGE",
+              "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 60,
-              "last_change_at": "2026-12-06T10:22:39+00:00",
+              "last_change_age_seconds": 1005,
+              "last_change_at": "2026-12-06T11:02:54+00:00",
               "odds": 1.42,
               "outcome": "under",
               "outcome_id": "292",
@@ -1187,7 +1097,7 @@
           "status": "HISTORY_CONSISTENT"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:36.761378+00:00",
+      "quote_observed_at": "2026-12-06T11:19:36.486229+00:00",
       "quote_source_endpoint": "pari/match"
     },
     {
@@ -1201,16 +1111,16 @@
       "markets": {
         "1x2": {
           "complete": true,
-          "history_consistent": true,
-          "provider_quality_status": "NO_RECENT_CHANGE",
+          "history_consistent": false,
+          "provider_quality_status": "VALUE_MISMATCH",
           "quotes": {
             "away": {
               "blocked": false,
-              "history_status": "RECENT_CHANGE",
+              "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 91,
-              "last_change_at": "2026-12-06T10:22:29+00:00",
-              "odds": 11.5,
+              "last_change_age_seconds": 3357,
+              "last_change_at": "2026-12-06T10:24:05+00:00",
+              "odds": 11.0,
               "outcome": "away",
               "outcome_id": "8253",
               "source_name": "Full Time. 1X2: 2",
@@ -1218,11 +1128,11 @@
             },
             "draw": {
               "blocked": false,
-              "history_status": "NO_RECENT_CHANGE",
-              "history_value_matches_current": true,
-              "last_change_age_seconds": 2946,
+              "history_status": "VALUE_MISMATCH",
+              "history_value_matches_current": false,
+              "last_change_age_seconds": 6308,
               "last_change_at": "2026-12-06T09:34:54+00:00",
-              "odds": 6.0,
+              "odds": 5.9,
               "outcome": "draw",
               "outcome_id": "8256",
               "source_name": "Full Time. 1X2: X",
@@ -1230,18 +1140,18 @@
             },
             "home": {
               "blocked": false,
-              "history_status": "RECENT_CHANGE",
+              "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 91,
-              "last_change_at": "2026-12-06T10:22:29+00:00",
-              "odds": 1.25,
+              "last_change_age_seconds": 3357,
+              "last_change_at": "2026-12-06T10:24:05+00:00",
+              "odds": 1.27,
               "outcome": "home",
               "outcome_id": "8250",
               "source_name": "Full Time. 1X2: 1",
               "suspended": false
             }
           },
-          "status": "HISTORY_CONSISTENT"
+          "status": "VALUE_MISMATCH"
         },
         "total_2_5": {
           "complete": true,
@@ -1252,7 +1162,7 @@
               "blocked": false,
               "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 6382,
+              "last_change_age_seconds": 9744,
               "last_change_at": "2026-12-06T08:37:38+00:00",
               "odds": 1.6,
               "outcome": "over",
@@ -1264,7 +1174,7 @@
               "blocked": false,
               "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 6533,
+              "last_change_age_seconds": 9895,
               "last_change_at": "2026-12-06T08:35:07+00:00",
               "odds": 2.35,
               "outcome": "under",
@@ -1276,7 +1186,7 @@
           "status": "HISTORY_CONSISTENT"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:57.266787+00:00",
+      "quote_observed_at": "2026-12-06T11:19:58.615840+00:00",
       "quote_source_endpoint": "pari/match"
     },
     {
@@ -1290,14 +1200,14 @@
       "markets": {
         "1x2": {
           "complete": true,
-          "history_consistent": true,
-          "provider_quality_status": "NO_RECENT_CHANGE",
+          "history_consistent": false,
+          "provider_quality_status": "VALUE_MISMATCH",
           "quotes": {
             "away": {
               "blocked": false,
               "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 1998,
+              "last_change_age_seconds": 5355,
               "last_change_at": "2026-12-06T09:51:07+00:00",
               "odds": 3.5,
               "outcome": "away",
@@ -1309,7 +1219,7 @@
               "blocked": false,
               "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 2056,
+              "last_change_age_seconds": 5413,
               "last_change_at": "2026-12-06T09:50:09+00:00",
               "odds": 3.6,
               "outcome": "draw",
@@ -1319,18 +1229,18 @@
             },
             "home": {
               "blocked": false,
-              "history_status": "NO_RECENT_CHANGE",
-              "history_value_matches_current": true,
-              "last_change_age_seconds": 5446,
+              "history_status": "VALUE_MISMATCH",
+              "history_value_matches_current": false,
+              "last_change_age_seconds": 8803,
               "last_change_at": "2026-12-06T08:53:39+00:00",
-              "odds": 2.05,
+              "odds": 2.07,
               "outcome": "home",
               "outcome_id": "8250",
               "source_name": "Full Time. 1X2: 1",
               "suspended": false
             }
           },
-          "status": "HISTORY_CONSISTENT"
+          "status": "VALUE_MISMATCH"
         },
         "total_2_5": {
           "complete": true,
@@ -1339,11 +1249,11 @@
           "quotes": {
             "over": {
               "blocked": false,
-              "history_status": "NO_RECENT_CHANGE",
+              "history_status": "RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 2056,
-              "last_change_at": "2026-12-06T09:50:09+00:00",
-              "odds": 1.67,
+              "last_change_age_seconds": 588,
+              "last_change_at": "2026-12-06T11:10:34+00:00",
+              "odds": 1.65,
               "outcome": "over",
               "outcome_id": "217",
               "source_name": "Full Time. Goals Total: Over 2.50",
@@ -1353,7 +1263,7 @@
               "blocked": false,
               "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 8206,
+              "last_change_age_seconds": 11563,
               "last_change_at": "2026-12-06T08:07:39+00:00",
               "odds": 2.2,
               "outcome": "under",
@@ -1365,7 +1275,7 @@
           "status": "HISTORY_CONSISTENT"
         }
       },
-      "quote_observed_at": "2026-12-06T10:24:22.248639+00:00",
+      "quote_observed_at": "2026-12-06T11:20:19.532680+00:00",
       "quote_source_endpoint": "pari/match"
     },
     {
@@ -1379,16 +1289,16 @@
       "markets": {
         "1x2": {
           "complete": true,
-          "history_consistent": true,
-          "provider_quality_status": "NO_RECENT_CHANGE",
+          "history_consistent": false,
+          "provider_quality_status": "VALUE_MISMATCH",
           "quotes": {
             "away": {
               "blocked": false,
-              "history_status": "NO_RECENT_CHANGE",
-              "history_value_matches_current": true,
-              "last_change_age_seconds": 1362,
-              "last_change_at": "2026-12-06T10:00:53+00:00",
-              "odds": 6.2,
+              "history_status": "VALUE_MISMATCH",
+              "history_value_matches_current": false,
+              "last_change_age_seconds": 2800,
+              "last_change_at": "2026-12-06T10:32:55+00:00",
+              "odds": 6.3,
               "outcome": "away",
               "outcome_id": "8253",
               "source_name": "Full Time. 1X2: 2",
@@ -1398,7 +1308,7 @@
               "blocked": false,
               "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 4563,
+              "last_change_age_seconds": 7923,
               "last_change_at": "2026-12-06T09:07:32+00:00",
               "odds": 4.5,
               "outcome": "draw",
@@ -1410,7 +1320,7 @@
               "blocked": false,
               "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 4605,
+              "last_change_age_seconds": 7965,
               "last_change_at": "2026-12-06T09:06:50+00:00",
               "odds": 1.5,
               "outcome": "home",
@@ -1419,7 +1329,7 @@
               "suspended": false
             }
           },
-          "status": "HISTORY_CONSISTENT"
+          "status": "VALUE_MISMATCH"
         },
         "total_2_5": {
           "complete": true,
@@ -1430,7 +1340,7 @@
               "blocked": false,
               "history_status": "VALUE_MISMATCH",
               "history_value_matches_current": false,
-              "last_change_age_seconds": 4342,
+              "last_change_age_seconds": 7702,
               "last_change_at": "2026-12-06T09:11:13+00:00",
               "odds": 1.63,
               "outcome": "over",
@@ -1442,7 +1352,7 @@
               "blocked": false,
               "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 4830,
+              "last_change_age_seconds": 8190,
               "last_change_at": "2026-12-06T09:03:05+00:00",
               "odds": 2.3,
               "outcome": "under",
@@ -1454,7 +1364,7 @@
           "status": "VALUE_MISMATCH"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:32.689304+00:00",
+      "quote_observed_at": "2026-12-06T11:19:32.397785+00:00",
       "quote_source_endpoint": "pari/match"
     },
     {
@@ -1475,7 +1385,7 @@
               "blocked": false,
               "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 15329,
+              "last_change_age_seconds": 18690,
               "last_change_at": "2026-12-06T06:08:27+00:00",
               "odds": 3.35,
               "outcome": "away",
@@ -1487,7 +1397,7 @@
               "blocked": false,
               "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 15741,
+              "last_change_age_seconds": 19102,
               "last_change_at": "2026-12-06T06:01:35+00:00",
               "odds": 3.45,
               "outcome": "draw",
@@ -1499,7 +1409,7 @@
               "blocked": false,
               "history_status": "VALUE_MISMATCH",
               "history_value_matches_current": false,
-              "last_change_age_seconds": 154198,
+              "last_change_age_seconds": 157559,
               "last_change_at": "2026-12-04T15:33:58+00:00",
               "odds": 2.18,
               "outcome": "home",
@@ -1519,7 +1429,7 @@
               "blocked": false,
               "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 15329,
+              "last_change_age_seconds": 18690,
               "last_change_at": "2026-12-06T06:08:27+00:00",
               "odds": 1.82,
               "outcome": "over",
@@ -1531,7 +1441,7 @@
               "blocked": false,
               "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 15741,
+              "last_change_age_seconds": 19102,
               "last_change_at": "2026-12-06T06:01:35+00:00",
               "odds": 2.0,
               "outcome": "under",
@@ -1543,7 +1453,7 @@
           "status": "HISTORY_CONSISTENT"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:53.173679+00:00",
+      "quote_observed_at": "2026-12-06T11:19:54.514292+00:00",
       "quote_source_endpoint": "pari/match"
     },
     {
@@ -1564,7 +1474,7 @@
               "blocked": false,
               "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 59149,
+              "last_change_age_seconds": 62511,
               "last_change_at": "2026-12-05T17:58:02+00:00",
               "odds": 4.9,
               "outcome": "away",
@@ -1576,7 +1486,7 @@
               "blocked": false,
               "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 5652,
+              "last_change_age_seconds": 9014,
               "last_change_at": "2026-12-06T08:49:39+00:00",
               "odds": 4.0,
               "outcome": "draw",
@@ -1588,7 +1498,7 @@
               "blocked": false,
               "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 59149,
+              "last_change_age_seconds": 62511,
               "last_change_at": "2026-12-05T17:58:02+00:00",
               "odds": 1.7,
               "outcome": "home",
@@ -1608,7 +1518,7 @@
               "blocked": false,
               "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 59149,
+              "last_change_age_seconds": 62511,
               "last_change_at": "2026-12-05T17:58:02+00:00",
               "odds": 1.75,
               "outcome": "over",
@@ -1620,7 +1530,7 @@
               "blocked": false,
               "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 59149,
+              "last_change_age_seconds": 62511,
               "last_change_at": "2026-12-05T17:58:02+00:00",
               "odds": 2.1,
               "outcome": "under",
@@ -1632,7 +1542,7 @@
           "status": "HISTORY_CONSISTENT"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:49.095614+00:00",
+      "quote_observed_at": "2026-12-06T11:19:49.103083+00:00",
       "quote_source_endpoint": "pari/match"
     },
     {
@@ -1653,7 +1563,7 @@
               "blocked": false,
               "history_status": "VALUE_MISMATCH",
               "history_value_matches_current": false,
-              "last_change_age_seconds": 1897,
+              "last_change_age_seconds": 5257,
               "last_change_at": "2026-12-06T09:51:54+00:00",
               "odds": 7.2,
               "outcome": "away",
@@ -1665,7 +1575,7 @@
               "blocked": false,
               "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 15636,
+              "last_change_age_seconds": 18996,
               "last_change_at": "2026-12-06T06:02:55+00:00",
               "odds": 4.5,
               "outcome": "draw",
@@ -1677,7 +1587,7 @@
               "blocked": false,
               "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 222212,
+              "last_change_age_seconds": 225572,
               "last_change_at": "2026-12-03T20:39:59+00:00",
               "odds": 1.45,
               "outcome": "home",
@@ -1697,7 +1607,7 @@
               "blocked": false,
               "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 15716,
+              "last_change_age_seconds": 19076,
               "last_change_at": "2026-12-06T06:01:35+00:00",
               "odds": 1.8,
               "outcome": "over",
@@ -1709,7 +1619,7 @@
               "blocked": false,
               "history_status": "NO_RECENT_CHANGE",
               "history_value_matches_current": true,
-              "last_change_age_seconds": 15716,
+              "last_change_age_seconds": 19076,
               "last_change_at": "2026-12-06T06:01:35+00:00",
               "odds": 2.02,
               "outcome": "under",
@@ -1721,7 +1631,7 @@
           "status": "HISTORY_CONSISTENT"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:28.599002+00:00",
+      "quote_observed_at": "2026-12-06T11:19:28.296764+00:00",
       "quote_source_endpoint": "pari/match"
     },
     {
@@ -1810,7 +1720,7 @@
           "status": "HISTORY_UNVERIFIED"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:10.516297+00:00",
+      "quote_observed_at": "2026-12-06T11:19:09.815045+00:00",
       "quote_source_endpoint": "pari/matches"
     },
     {
@@ -1899,7 +1809,7 @@
           "status": "HISTORY_UNVERIFIED"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:06.532454+00:00",
+      "quote_observed_at": "2026-12-06T11:19:05.683333+00:00",
       "quote_source_endpoint": "pari/matches"
     },
     {
@@ -1988,7 +1898,7 @@
           "status": "HISTORY_UNVERIFIED"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:14.595919+00:00",
+      "quote_observed_at": "2026-12-06T11:19:13.904365+00:00",
       "quote_source_endpoint": "pari/matches"
     },
     {
@@ -2077,7 +1987,7 @@
           "status": "HISTORY_UNVERIFIED"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:02.343072+00:00",
+      "quote_observed_at": "2026-12-06T11:19:01.616116+00:00",
       "quote_source_endpoint": "pari/matches"
     },
     {
@@ -2166,7 +2076,7 @@
           "status": "HISTORY_UNVERIFIED"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:02.343072+00:00",
+      "quote_observed_at": "2026-12-06T11:19:01.616116+00:00",
       "quote_source_endpoint": "pari/matches"
     },
     {
@@ -2255,185 +2165,7 @@
           "status": "HISTORY_UNVERIFIED"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:06.532454+00:00",
-      "quote_source_endpoint": "pari/matches"
-    },
-    {
-      "away_team": "Augsburg",
-      "country": "Germany",
-      "detail_hydration_status": "NOT_REQUESTED",
-      "event_id": 70395739,
-      "home_team": "Borussia Dortmund",
-      "kickoff": "2026-12-12T17:30:00+03:00",
-      "league": "Germany. Bundesliga. Season 26/27",
-      "markets": {
-        "1x2": {
-          "complete": true,
-          "history_consistent": false,
-          "provider_quality_status": "HISTORY_SKIPPED",
-          "quotes": {
-            "away": {
-              "blocked": false,
-              "history_status": "SKIPPED",
-              "history_value_matches_current": null,
-              "last_change_age_seconds": null,
-              "last_change_at": null,
-              "odds": 6.0,
-              "outcome": "away",
-              "outcome_id": "8253",
-              "source_name": null,
-              "suspended": false
-            },
-            "draw": {
-              "blocked": false,
-              "history_status": "SKIPPED",
-              "history_value_matches_current": null,
-              "last_change_age_seconds": null,
-              "last_change_at": null,
-              "odds": 5.2,
-              "outcome": "draw",
-              "outcome_id": "8256",
-              "source_name": null,
-              "suspended": false
-            },
-            "home": {
-              "blocked": false,
-              "history_status": "SKIPPED",
-              "history_value_matches_current": null,
-              "last_change_age_seconds": null,
-              "last_change_at": null,
-              "odds": 1.45,
-              "outcome": "home",
-              "outcome_id": "8250",
-              "source_name": null,
-              "suspended": false
-            }
-          },
-          "status": "HISTORY_UNVERIFIED"
-        },
-        "total_2_5": {
-          "complete": true,
-          "history_consistent": false,
-          "provider_quality_status": "HISTORY_SKIPPED",
-          "quotes": {
-            "over": {
-              "blocked": false,
-              "history_status": "SKIPPED",
-              "history_value_matches_current": null,
-              "last_change_age_seconds": null,
-              "last_change_at": null,
-              "odds": 1.33,
-              "outcome": "over",
-              "outcome_id": "217",
-              "source_name": null,
-              "suspended": false
-            },
-            "under": {
-              "blocked": false,
-              "history_status": "SKIPPED",
-              "history_value_matches_current": null,
-              "last_change_age_seconds": null,
-              "last_change_at": null,
-              "odds": 3.05,
-              "outcome": "under",
-              "outcome_id": "292",
-              "source_name": null,
-              "suspended": false
-            }
-          },
-          "status": "HISTORY_UNVERIFIED"
-        }
-      },
-      "quote_observed_at": "2026-12-06T10:23:10.516297+00:00",
-      "quote_source_endpoint": "pari/matches"
-    },
-    {
-      "away_team": "Union Berlin",
-      "country": "Germany",
-      "detail_hydration_status": "NOT_REQUESTED",
-      "event_id": 70395735,
-      "home_team": "Stuttgart",
-      "kickoff": "2026-12-12T17:30:00+03:00",
-      "league": "Germany. Bundesliga. Season 26/27",
-      "markets": {
-        "1x2": {
-          "complete": true,
-          "history_consistent": false,
-          "provider_quality_status": "HISTORY_SKIPPED",
-          "quotes": {
-            "away": {
-              "blocked": false,
-              "history_status": "SKIPPED",
-              "history_value_matches_current": null,
-              "last_change_age_seconds": null,
-              "last_change_at": null,
-              "odds": 7.4,
-              "outcome": "away",
-              "outcome_id": "8253",
-              "source_name": null,
-              "suspended": false
-            },
-            "draw": {
-              "blocked": false,
-              "history_status": "SKIPPED",
-              "history_value_matches_current": null,
-              "last_change_age_seconds": null,
-              "last_change_at": null,
-              "odds": 5.8,
-              "outcome": "draw",
-              "outcome_id": "8256",
-              "source_name": null,
-              "suspended": false
-            },
-            "home": {
-              "blocked": false,
-              "history_status": "SKIPPED",
-              "history_value_matches_current": null,
-              "last_change_age_seconds": null,
-              "last_change_at": null,
-              "odds": 1.35,
-              "outcome": "home",
-              "outcome_id": "8250",
-              "source_name": null,
-              "suspended": false
-            }
-          },
-          "status": "HISTORY_UNVERIFIED"
-        },
-        "total_2_5": {
-          "complete": true,
-          "history_consistent": false,
-          "provider_quality_status": "HISTORY_SKIPPED",
-          "quotes": {
-            "over": {
-              "blocked": false,
-              "history_status": "SKIPPED",
-              "history_value_matches_current": null,
-              "last_change_age_seconds": null,
-              "last_change_at": null,
-              "odds": 1.35,
-              "outcome": "over",
-              "outcome_id": "217",
-              "source_name": null,
-              "suspended": false
-            },
-            "under": {
-              "blocked": false,
-              "history_status": "SKIPPED",
-              "history_value_matches_current": null,
-              "last_change_age_seconds": null,
-              "last_change_at": null,
-              "odds": 2.9,
-              "outcome": "under",
-              "outcome_id": "292",
-              "source_name": null,
-              "suspended": false
-            }
-          },
-          "status": "HISTORY_UNVERIFIED"
-        }
-      },
-      "quote_observed_at": "2026-12-06T10:23:10.516297+00:00",
+      "quote_observed_at": "2026-12-06T11:19:05.683333+00:00",
       "quote_source_endpoint": "pari/matches"
     },
     {
@@ -2522,7 +2254,185 @@
           "status": "HISTORY_UNVERIFIED"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:10.516297+00:00",
+      "quote_observed_at": "2026-12-06T11:19:09.815045+00:00",
+      "quote_source_endpoint": "pari/matches"
+    },
+    {
+      "away_team": "Union Berlin",
+      "country": "Germany",
+      "detail_hydration_status": "NOT_REQUESTED",
+      "event_id": 70395735,
+      "home_team": "Stuttgart",
+      "kickoff": "2026-12-12T17:30:00+03:00",
+      "league": "Germany. Bundesliga. Season 26/27",
+      "markets": {
+        "1x2": {
+          "complete": true,
+          "history_consistent": false,
+          "provider_quality_status": "HISTORY_SKIPPED",
+          "quotes": {
+            "away": {
+              "blocked": false,
+              "history_status": "SKIPPED",
+              "history_value_matches_current": null,
+              "last_change_age_seconds": null,
+              "last_change_at": null,
+              "odds": 7.4,
+              "outcome": "away",
+              "outcome_id": "8253",
+              "source_name": null,
+              "suspended": false
+            },
+            "draw": {
+              "blocked": false,
+              "history_status": "SKIPPED",
+              "history_value_matches_current": null,
+              "last_change_age_seconds": null,
+              "last_change_at": null,
+              "odds": 5.8,
+              "outcome": "draw",
+              "outcome_id": "8256",
+              "source_name": null,
+              "suspended": false
+            },
+            "home": {
+              "blocked": false,
+              "history_status": "SKIPPED",
+              "history_value_matches_current": null,
+              "last_change_age_seconds": null,
+              "last_change_at": null,
+              "odds": 1.35,
+              "outcome": "home",
+              "outcome_id": "8250",
+              "source_name": null,
+              "suspended": false
+            }
+          },
+          "status": "HISTORY_UNVERIFIED"
+        },
+        "total_2_5": {
+          "complete": true,
+          "history_consistent": false,
+          "provider_quality_status": "HISTORY_SKIPPED",
+          "quotes": {
+            "over": {
+              "blocked": false,
+              "history_status": "SKIPPED",
+              "history_value_matches_current": null,
+              "last_change_age_seconds": null,
+              "last_change_at": null,
+              "odds": 1.35,
+              "outcome": "over",
+              "outcome_id": "217",
+              "source_name": null,
+              "suspended": false
+            },
+            "under": {
+              "blocked": false,
+              "history_status": "SKIPPED",
+              "history_value_matches_current": null,
+              "last_change_age_seconds": null,
+              "last_change_at": null,
+              "odds": 2.9,
+              "outcome": "under",
+              "outcome_id": "292",
+              "source_name": null,
+              "suspended": false
+            }
+          },
+          "status": "HISTORY_UNVERIFIED"
+        }
+      },
+      "quote_observed_at": "2026-12-06T11:19:09.815045+00:00",
+      "quote_source_endpoint": "pari/matches"
+    },
+    {
+      "away_team": "Augsburg",
+      "country": "Germany",
+      "detail_hydration_status": "NOT_REQUESTED",
+      "event_id": 70395739,
+      "home_team": "Borussia Dortmund",
+      "kickoff": "2026-12-12T17:30:00+03:00",
+      "league": "Germany. Bundesliga. Season 26/27",
+      "markets": {
+        "1x2": {
+          "complete": true,
+          "history_consistent": false,
+          "provider_quality_status": "HISTORY_SKIPPED",
+          "quotes": {
+            "away": {
+              "blocked": false,
+              "history_status": "SKIPPED",
+              "history_value_matches_current": null,
+              "last_change_age_seconds": null,
+              "last_change_at": null,
+              "odds": 6.0,
+              "outcome": "away",
+              "outcome_id": "8253",
+              "source_name": null,
+              "suspended": false
+            },
+            "draw": {
+              "blocked": false,
+              "history_status": "SKIPPED",
+              "history_value_matches_current": null,
+              "last_change_age_seconds": null,
+              "last_change_at": null,
+              "odds": 5.2,
+              "outcome": "draw",
+              "outcome_id": "8256",
+              "source_name": null,
+              "suspended": false
+            },
+            "home": {
+              "blocked": false,
+              "history_status": "SKIPPED",
+              "history_value_matches_current": null,
+              "last_change_age_seconds": null,
+              "last_change_at": null,
+              "odds": 1.45,
+              "outcome": "home",
+              "outcome_id": "8250",
+              "source_name": null,
+              "suspended": false
+            }
+          },
+          "status": "HISTORY_UNVERIFIED"
+        },
+        "total_2_5": {
+          "complete": true,
+          "history_consistent": false,
+          "provider_quality_status": "HISTORY_SKIPPED",
+          "quotes": {
+            "over": {
+              "blocked": false,
+              "history_status": "SKIPPED",
+              "history_value_matches_current": null,
+              "last_change_age_seconds": null,
+              "last_change_at": null,
+              "odds": 1.33,
+              "outcome": "over",
+              "outcome_id": "217",
+              "source_name": null,
+              "suspended": false
+            },
+            "under": {
+              "blocked": false,
+              "history_status": "SKIPPED",
+              "history_value_matches_current": null,
+              "last_change_age_seconds": null,
+              "last_change_at": null,
+              "odds": 3.05,
+              "outcome": "under",
+              "outcome_id": "292",
+              "source_name": null,
+              "suspended": false
+            }
+          },
+          "status": "HISTORY_UNVERIFIED"
+        }
+      },
+      "quote_observed_at": "2026-12-06T11:19:09.815045+00:00",
       "quote_source_endpoint": "pari/matches"
     },
     {
@@ -2611,185 +2521,7 @@
           "status": "HISTORY_UNVERIFIED"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:10.516297+00:00",
-      "quote_source_endpoint": "pari/matches"
-    },
-    {
-      "away_team": "Newcastle",
-      "country": "England",
-      "detail_hydration_status": "NOT_REQUESTED",
-      "event_id": 70478216,
-      "home_team": "Ipswich Town",
-      "kickoff": "2026-12-12T18:00:00+03:00",
-      "league": "England. Premier League. Season 26/27",
-      "markets": {
-        "1x2": {
-          "complete": true,
-          "history_consistent": false,
-          "provider_quality_status": "HISTORY_SKIPPED",
-          "quotes": {
-            "away": {
-              "blocked": false,
-              "history_status": "SKIPPED",
-              "history_value_matches_current": null,
-              "last_change_age_seconds": null,
-              "last_change_at": null,
-              "odds": 2.1,
-              "outcome": "away",
-              "outcome_id": "8253",
-              "source_name": null,
-              "suspended": false
-            },
-            "draw": {
-              "blocked": false,
-              "history_status": "SKIPPED",
-              "history_value_matches_current": null,
-              "last_change_age_seconds": null,
-              "last_change_at": null,
-              "odds": 3.7,
-              "outcome": "draw",
-              "outcome_id": "8256",
-              "source_name": null,
-              "suspended": false
-            },
-            "home": {
-              "blocked": false,
-              "history_status": "SKIPPED",
-              "history_value_matches_current": null,
-              "last_change_age_seconds": null,
-              "last_change_at": null,
-              "odds": 3.35,
-              "outcome": "home",
-              "outcome_id": "8250",
-              "source_name": null,
-              "suspended": false
-            }
-          },
-          "status": "HISTORY_UNVERIFIED"
-        },
-        "total_2_5": {
-          "complete": true,
-          "history_consistent": false,
-          "provider_quality_status": "HISTORY_SKIPPED",
-          "quotes": {
-            "over": {
-              "blocked": false,
-              "history_status": "SKIPPED",
-              "history_value_matches_current": null,
-              "last_change_age_seconds": null,
-              "last_change_at": null,
-              "odds": 1.6,
-              "outcome": "over",
-              "outcome_id": "217",
-              "source_name": null,
-              "suspended": false
-            },
-            "under": {
-              "blocked": false,
-              "history_status": "SKIPPED",
-              "history_value_matches_current": null,
-              "last_change_age_seconds": null,
-              "last_change_at": null,
-              "odds": 2.35,
-              "outcome": "under",
-              "outcome_id": "292",
-              "source_name": null,
-              "suspended": false
-            }
-          },
-          "status": "HISTORY_UNVERIFIED"
-        }
-      },
-      "quote_observed_at": "2026-12-06T10:22:58.221810+00:00",
-      "quote_source_endpoint": "pari/matches"
-    },
-    {
-      "away_team": "Leeds",
-      "country": "England",
-      "detail_hydration_status": "NOT_REQUESTED",
-      "event_id": 70478220,
-      "home_team": "Liverpool",
-      "kickoff": "2026-12-12T18:00:00+03:00",
-      "league": "England. Premier League. Season 26/27",
-      "markets": {
-        "1x2": {
-          "complete": true,
-          "history_consistent": false,
-          "provider_quality_status": "HISTORY_SKIPPED",
-          "quotes": {
-            "away": {
-              "blocked": false,
-              "history_status": "SKIPPED",
-              "history_value_matches_current": null,
-              "last_change_age_seconds": null,
-              "last_change_at": null,
-              "odds": 4.2,
-              "outcome": "away",
-              "outcome_id": "8253",
-              "source_name": null,
-              "suspended": false
-            },
-            "draw": {
-              "blocked": false,
-              "history_status": "SKIPPED",
-              "history_value_matches_current": null,
-              "last_change_age_seconds": null,
-              "last_change_at": null,
-              "odds": 3.85,
-              "outcome": "draw",
-              "outcome_id": "8256",
-              "source_name": null,
-              "suspended": false
-            },
-            "home": {
-              "blocked": false,
-              "history_status": "SKIPPED",
-              "history_value_matches_current": null,
-              "last_change_age_seconds": null,
-              "last_change_at": null,
-              "odds": 1.8,
-              "outcome": "home",
-              "outcome_id": "8250",
-              "source_name": null,
-              "suspended": false
-            }
-          },
-          "status": "HISTORY_UNVERIFIED"
-        },
-        "total_2_5": {
-          "complete": true,
-          "history_consistent": false,
-          "provider_quality_status": "HISTORY_SKIPPED",
-          "quotes": {
-            "over": {
-              "blocked": false,
-              "history_status": "SKIPPED",
-              "history_value_matches_current": null,
-              "last_change_age_seconds": null,
-              "last_change_at": null,
-              "odds": 1.72,
-              "outcome": "over",
-              "outcome_id": "217",
-              "source_name": null,
-              "suspended": false
-            },
-            "under": {
-              "blocked": false,
-              "history_status": "SKIPPED",
-              "history_value_matches_current": null,
-              "last_change_age_seconds": null,
-              "last_change_at": null,
-              "odds": 2.13,
-              "outcome": "under",
-              "outcome_id": "292",
-              "source_name": null,
-              "suspended": false
-            }
-          },
-          "status": "HISTORY_UNVERIFIED"
-        }
-      },
-      "quote_observed_at": "2026-12-06T10:22:58.221810+00:00",
+      "quote_observed_at": "2026-12-06T11:19:09.815045+00:00",
       "quote_source_endpoint": "pari/matches"
     },
     {
@@ -2878,7 +2610,185 @@
           "status": "HISTORY_UNVERIFIED"
         }
       },
-      "quote_observed_at": "2026-12-06T10:22:58.221810+00:00",
+      "quote_observed_at": "2026-12-06T11:18:57.453756+00:00",
+      "quote_source_endpoint": "pari/matches"
+    },
+    {
+      "away_team": "Newcastle",
+      "country": "England",
+      "detail_hydration_status": "NOT_REQUESTED",
+      "event_id": 70478216,
+      "home_team": "Ipswich Town",
+      "kickoff": "2026-12-12T18:00:00+03:00",
+      "league": "England. Premier League. Season 26/27",
+      "markets": {
+        "1x2": {
+          "complete": true,
+          "history_consistent": false,
+          "provider_quality_status": "HISTORY_SKIPPED",
+          "quotes": {
+            "away": {
+              "blocked": false,
+              "history_status": "SKIPPED",
+              "history_value_matches_current": null,
+              "last_change_age_seconds": null,
+              "last_change_at": null,
+              "odds": 2.1,
+              "outcome": "away",
+              "outcome_id": "8253",
+              "source_name": null,
+              "suspended": false
+            },
+            "draw": {
+              "blocked": false,
+              "history_status": "SKIPPED",
+              "history_value_matches_current": null,
+              "last_change_age_seconds": null,
+              "last_change_at": null,
+              "odds": 3.7,
+              "outcome": "draw",
+              "outcome_id": "8256",
+              "source_name": null,
+              "suspended": false
+            },
+            "home": {
+              "blocked": false,
+              "history_status": "SKIPPED",
+              "history_value_matches_current": null,
+              "last_change_age_seconds": null,
+              "last_change_at": null,
+              "odds": 3.35,
+              "outcome": "home",
+              "outcome_id": "8250",
+              "source_name": null,
+              "suspended": false
+            }
+          },
+          "status": "HISTORY_UNVERIFIED"
+        },
+        "total_2_5": {
+          "complete": true,
+          "history_consistent": false,
+          "provider_quality_status": "HISTORY_SKIPPED",
+          "quotes": {
+            "over": {
+              "blocked": false,
+              "history_status": "SKIPPED",
+              "history_value_matches_current": null,
+              "last_change_age_seconds": null,
+              "last_change_at": null,
+              "odds": 1.6,
+              "outcome": "over",
+              "outcome_id": "217",
+              "source_name": null,
+              "suspended": false
+            },
+            "under": {
+              "blocked": false,
+              "history_status": "SKIPPED",
+              "history_value_matches_current": null,
+              "last_change_age_seconds": null,
+              "last_change_at": null,
+              "odds": 2.35,
+              "outcome": "under",
+              "outcome_id": "292",
+              "source_name": null,
+              "suspended": false
+            }
+          },
+          "status": "HISTORY_UNVERIFIED"
+        }
+      },
+      "quote_observed_at": "2026-12-06T11:18:57.453756+00:00",
+      "quote_source_endpoint": "pari/matches"
+    },
+    {
+      "away_team": "Leeds",
+      "country": "England",
+      "detail_hydration_status": "NOT_REQUESTED",
+      "event_id": 70478220,
+      "home_team": "Liverpool",
+      "kickoff": "2026-12-12T18:00:00+03:00",
+      "league": "England. Premier League. Season 26/27",
+      "markets": {
+        "1x2": {
+          "complete": true,
+          "history_consistent": false,
+          "provider_quality_status": "HISTORY_SKIPPED",
+          "quotes": {
+            "away": {
+              "blocked": false,
+              "history_status": "SKIPPED",
+              "history_value_matches_current": null,
+              "last_change_age_seconds": null,
+              "last_change_at": null,
+              "odds": 4.2,
+              "outcome": "away",
+              "outcome_id": "8253",
+              "source_name": null,
+              "suspended": false
+            },
+            "draw": {
+              "blocked": false,
+              "history_status": "SKIPPED",
+              "history_value_matches_current": null,
+              "last_change_age_seconds": null,
+              "last_change_at": null,
+              "odds": 3.85,
+              "outcome": "draw",
+              "outcome_id": "8256",
+              "source_name": null,
+              "suspended": false
+            },
+            "home": {
+              "blocked": false,
+              "history_status": "SKIPPED",
+              "history_value_matches_current": null,
+              "last_change_age_seconds": null,
+              "last_change_at": null,
+              "odds": 1.8,
+              "outcome": "home",
+              "outcome_id": "8250",
+              "source_name": null,
+              "suspended": false
+            }
+          },
+          "status": "HISTORY_UNVERIFIED"
+        },
+        "total_2_5": {
+          "complete": true,
+          "history_consistent": false,
+          "provider_quality_status": "HISTORY_SKIPPED",
+          "quotes": {
+            "over": {
+              "blocked": false,
+              "history_status": "SKIPPED",
+              "history_value_matches_current": null,
+              "last_change_age_seconds": null,
+              "last_change_at": null,
+              "odds": 1.72,
+              "outcome": "over",
+              "outcome_id": "217",
+              "source_name": null,
+              "suspended": false
+            },
+            "under": {
+              "blocked": false,
+              "history_status": "SKIPPED",
+              "history_value_matches_current": null,
+              "last_change_age_seconds": null,
+              "last_change_at": null,
+              "odds": 2.13,
+              "outcome": "under",
+              "outcome_id": "292",
+              "source_name": null,
+              "suspended": false
+            }
+          },
+          "status": "HISTORY_UNVERIFIED"
+        }
+      },
+      "quote_observed_at": "2026-12-06T11:18:57.453756+00:00",
       "quote_source_endpoint": "pari/matches"
     },
     {
@@ -2967,7 +2877,7 @@
           "status": "HISTORY_UNVERIFIED"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:02.343072+00:00",
+      "quote_observed_at": "2026-12-06T11:19:01.616116+00:00",
       "quote_source_endpoint": "pari/matches"
     },
     {
@@ -3056,7 +2966,7 @@
           "status": "HISTORY_UNVERIFIED"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:14.595919+00:00",
+      "quote_observed_at": "2026-12-06T11:19:13.904365+00:00",
       "quote_source_endpoint": "pari/matches"
     },
     {
@@ -3145,7 +3055,7 @@
           "status": "HISTORY_UNVERIFIED"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:06.532454+00:00",
+      "quote_observed_at": "2026-12-06T11:19:05.683333+00:00",
       "quote_source_endpoint": "pari/matches"
     },
     {
@@ -3234,7 +3144,7 @@
           "status": "HISTORY_UNVERIFIED"
         }
       },
-      "quote_observed_at": "2026-12-06T10:22:58.221810+00:00",
+      "quote_observed_at": "2026-12-06T11:18:57.453756+00:00",
       "quote_source_endpoint": "pari/matches"
     },
     {
@@ -3323,7 +3233,7 @@
           "status": "HISTORY_UNVERIFIED"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:02.343072+00:00",
+      "quote_observed_at": "2026-12-06T11:19:01.616116+00:00",
       "quote_source_endpoint": "pari/matches"
     },
     {
@@ -3412,7 +3322,7 @@
           "status": "HISTORY_UNVERIFIED"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:10.516297+00:00",
+      "quote_observed_at": "2026-12-06T11:19:09.815045+00:00",
       "quote_source_endpoint": "pari/matches"
     },
     {
@@ -3501,15 +3411,15 @@
           "status": "HISTORY_UNVERIFIED"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:06.532454+00:00",
+      "quote_observed_at": "2026-12-06T11:19:05.683333+00:00",
       "quote_source_endpoint": "pari/matches"
     },
     {
-      "away_team": "Le Mans",
+      "away_team": "Lens",
       "country": "France",
       "detail_hydration_status": "NOT_REQUESTED",
-      "event_id": 70395783,
-      "home_team": "Le Havre",
+      "event_id": 70395775,
+      "home_team": "Nice",
       "kickoff": "2026-12-12T22:45:00+03:00",
       "league": "France. Ligue 1. Season 26/27",
       "markets": {
@@ -3524,7 +3434,7 @@
               "history_value_matches_current": null,
               "last_change_age_seconds": null,
               "last_change_at": null,
-              "odds": 2.6,
+              "odds": 2.8,
               "outcome": "away",
               "outcome_id": "8253",
               "source_name": null,
@@ -3536,7 +3446,7 @@
               "history_value_matches_current": null,
               "last_change_age_seconds": null,
               "last_change_at": null,
-              "odds": 3.5,
+              "odds": 3.6,
               "outcome": "draw",
               "outcome_id": "8256",
               "source_name": null,
@@ -3548,7 +3458,7 @@
               "history_value_matches_current": null,
               "last_change_age_seconds": null,
               "last_change_at": null,
-              "odds": 2.65,
+              "odds": 2.4,
               "outcome": "home",
               "outcome_id": "8250",
               "source_name": null,
@@ -3568,7 +3478,7 @@
               "history_value_matches_current": null,
               "last_change_age_seconds": null,
               "last_change_at": null,
-              "odds": 1.75,
+              "odds": 1.65,
               "outcome": "over",
               "outcome_id": "217",
               "source_name": null,
@@ -3580,7 +3490,7 @@
               "history_value_matches_current": null,
               "last_change_age_seconds": null,
               "last_change_at": null,
-              "odds": 2.1,
+              "odds": 2.25,
               "outcome": "under",
               "outcome_id": "292",
               "source_name": null,
@@ -3590,7 +3500,7 @@
           "status": "HISTORY_UNVERIFIED"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:14.595919+00:00",
+      "quote_observed_at": "2026-12-06T11:19:13.904365+00:00",
       "quote_source_endpoint": "pari/matches"
     },
     {
@@ -3679,7 +3589,96 @@
           "status": "HISTORY_UNVERIFIED"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:14.595919+00:00",
+      "quote_observed_at": "2026-12-06T11:19:13.904365+00:00",
+      "quote_source_endpoint": "pari/matches"
+    },
+    {
+      "away_team": "Le Mans",
+      "country": "France",
+      "detail_hydration_status": "NOT_REQUESTED",
+      "event_id": 70395783,
+      "home_team": "Le Havre",
+      "kickoff": "2026-12-12T22:45:00+03:00",
+      "league": "France. Ligue 1. Season 26/27",
+      "markets": {
+        "1x2": {
+          "complete": true,
+          "history_consistent": false,
+          "provider_quality_status": "HISTORY_SKIPPED",
+          "quotes": {
+            "away": {
+              "blocked": false,
+              "history_status": "SKIPPED",
+              "history_value_matches_current": null,
+              "last_change_age_seconds": null,
+              "last_change_at": null,
+              "odds": 2.6,
+              "outcome": "away",
+              "outcome_id": "8253",
+              "source_name": null,
+              "suspended": false
+            },
+            "draw": {
+              "blocked": false,
+              "history_status": "SKIPPED",
+              "history_value_matches_current": null,
+              "last_change_age_seconds": null,
+              "last_change_at": null,
+              "odds": 3.5,
+              "outcome": "draw",
+              "outcome_id": "8256",
+              "source_name": null,
+              "suspended": false
+            },
+            "home": {
+              "blocked": false,
+              "history_status": "SKIPPED",
+              "history_value_matches_current": null,
+              "last_change_age_seconds": null,
+              "last_change_at": null,
+              "odds": 2.65,
+              "outcome": "home",
+              "outcome_id": "8250",
+              "source_name": null,
+              "suspended": false
+            }
+          },
+          "status": "HISTORY_UNVERIFIED"
+        },
+        "total_2_5": {
+          "complete": true,
+          "history_consistent": false,
+          "provider_quality_status": "HISTORY_SKIPPED",
+          "quotes": {
+            "over": {
+              "blocked": false,
+              "history_status": "SKIPPED",
+              "history_value_matches_current": null,
+              "last_change_age_seconds": null,
+              "last_change_at": null,
+              "odds": 1.75,
+              "outcome": "over",
+              "outcome_id": "217",
+              "source_name": null,
+              "suspended": false
+            },
+            "under": {
+              "blocked": false,
+              "history_status": "SKIPPED",
+              "history_value_matches_current": null,
+              "last_change_age_seconds": null,
+              "last_change_at": null,
+              "odds": 2.1,
+              "outcome": "under",
+              "outcome_id": "292",
+              "source_name": null,
+              "suspended": false
+            }
+          },
+          "status": "HISTORY_UNVERIFIED"
+        }
+      },
+      "quote_observed_at": "2026-12-06T11:19:13.904365+00:00",
       "quote_source_endpoint": "pari/matches"
     },
     {
@@ -3768,96 +3767,7 @@
           "status": "HISTORY_UNVERIFIED"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:14.595919+00:00",
-      "quote_source_endpoint": "pari/matches"
-    },
-    {
-      "away_team": "Lens",
-      "country": "France",
-      "detail_hydration_status": "NOT_REQUESTED",
-      "event_id": 70395775,
-      "home_team": "Nice",
-      "kickoff": "2026-12-12T22:45:00+03:00",
-      "league": "France. Ligue 1. Season 26/27",
-      "markets": {
-        "1x2": {
-          "complete": true,
-          "history_consistent": false,
-          "provider_quality_status": "HISTORY_SKIPPED",
-          "quotes": {
-            "away": {
-              "blocked": false,
-              "history_status": "SKIPPED",
-              "history_value_matches_current": null,
-              "last_change_age_seconds": null,
-              "last_change_at": null,
-              "odds": 2.8,
-              "outcome": "away",
-              "outcome_id": "8253",
-              "source_name": null,
-              "suspended": false
-            },
-            "draw": {
-              "blocked": false,
-              "history_status": "SKIPPED",
-              "history_value_matches_current": null,
-              "last_change_age_seconds": null,
-              "last_change_at": null,
-              "odds": 3.65,
-              "outcome": "draw",
-              "outcome_id": "8256",
-              "source_name": null,
-              "suspended": false
-            },
-            "home": {
-              "blocked": false,
-              "history_status": "SKIPPED",
-              "history_value_matches_current": null,
-              "last_change_age_seconds": null,
-              "last_change_at": null,
-              "odds": 2.4,
-              "outcome": "home",
-              "outcome_id": "8250",
-              "source_name": null,
-              "suspended": false
-            }
-          },
-          "status": "HISTORY_UNVERIFIED"
-        },
-        "total_2_5": {
-          "complete": true,
-          "history_consistent": false,
-          "provider_quality_status": "HISTORY_SKIPPED",
-          "quotes": {
-            "over": {
-              "blocked": false,
-              "history_status": "SKIPPED",
-              "history_value_matches_current": null,
-              "last_change_age_seconds": null,
-              "last_change_at": null,
-              "odds": 1.65,
-              "outcome": "over",
-              "outcome_id": "217",
-              "source_name": null,
-              "suspended": false
-            },
-            "under": {
-              "blocked": false,
-              "history_status": "SKIPPED",
-              "history_value_matches_current": null,
-              "last_change_age_seconds": null,
-              "last_change_at": null,
-              "odds": 2.25,
-              "outcome": "under",
-              "outcome_id": "292",
-              "source_name": null,
-              "suspended": false
-            }
-          },
-          "status": "HISTORY_UNVERIFIED"
-        }
-      },
-      "quote_observed_at": "2026-12-06T10:23:14.595919+00:00",
+      "quote_observed_at": "2026-12-06T11:19:13.904365+00:00",
       "quote_source_endpoint": "pari/matches"
     },
     {
@@ -3946,7 +3856,7 @@
           "status": "HISTORY_UNVERIFIED"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:02.343072+00:00",
+      "quote_observed_at": "2026-12-06T11:19:01.616116+00:00",
       "quote_source_endpoint": "pari/matches"
     },
     {
@@ -4035,7 +3945,7 @@
           "status": "HISTORY_UNVERIFIED"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:06.532454+00:00",
+      "quote_observed_at": "2026-12-06T11:19:05.683333+00:00",
       "quote_source_endpoint": "pari/matches"
     },
     {
@@ -4124,7 +4034,7 @@
           "status": "HISTORY_UNVERIFIED"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:02.343072+00:00",
+      "quote_observed_at": "2026-12-06T11:19:01.616116+00:00",
       "quote_source_endpoint": "pari/matches"
     },
     {
@@ -4213,96 +4123,7 @@
           "status": "HISTORY_UNVERIFIED"
         }
       },
-      "quote_observed_at": "2026-12-06T10:22:58.221810+00:00",
-      "quote_source_endpoint": "pari/matches"
-    },
-    {
-      "away_team": "Bournemouth",
-      "country": "England",
-      "detail_hydration_status": "NOT_REQUESTED",
-      "event_id": 70478257,
-      "home_team": "Arsenal",
-      "kickoff": "2026-12-13T17:00:00+03:00",
-      "league": "England. Premier League. Season 26/27",
-      "markets": {
-        "1x2": {
-          "complete": true,
-          "history_consistent": false,
-          "provider_quality_status": "HISTORY_SKIPPED",
-          "quotes": {
-            "away": {
-              "blocked": false,
-              "history_status": "SKIPPED",
-              "history_value_matches_current": null,
-              "last_change_age_seconds": null,
-              "last_change_at": null,
-              "odds": 5.5,
-              "outcome": "away",
-              "outcome_id": "8253",
-              "source_name": null,
-              "suspended": false
-            },
-            "draw": {
-              "blocked": false,
-              "history_status": "SKIPPED",
-              "history_value_matches_current": null,
-              "last_change_age_seconds": null,
-              "last_change_at": null,
-              "odds": 4.15,
-              "outcome": "draw",
-              "outcome_id": "8256",
-              "source_name": null,
-              "suspended": false
-            },
-            "home": {
-              "blocked": false,
-              "history_status": "SKIPPED",
-              "history_value_matches_current": null,
-              "last_change_age_seconds": null,
-              "last_change_at": null,
-              "odds": 1.6,
-              "outcome": "home",
-              "outcome_id": "8250",
-              "source_name": null,
-              "suspended": false
-            }
-          },
-          "status": "HISTORY_UNVERIFIED"
-        },
-        "total_2_5": {
-          "complete": true,
-          "history_consistent": false,
-          "provider_quality_status": "HISTORY_SKIPPED",
-          "quotes": {
-            "over": {
-              "blocked": false,
-              "history_status": "SKIPPED",
-              "history_value_matches_current": null,
-              "last_change_age_seconds": null,
-              "last_change_at": null,
-              "odds": 1.75,
-              "outcome": "over",
-              "outcome_id": "217",
-              "source_name": null,
-              "suspended": false
-            },
-            "under": {
-              "blocked": false,
-              "history_status": "SKIPPED",
-              "history_value_matches_current": null,
-              "last_change_age_seconds": null,
-              "last_change_at": null,
-              "odds": 2.1,
-              "outcome": "under",
-              "outcome_id": "292",
-              "source_name": null,
-              "suspended": false
-            }
-          },
-          "status": "HISTORY_UNVERIFIED"
-        }
-      },
-      "quote_observed_at": "2026-12-06T10:22:58.221810+00:00",
+      "quote_observed_at": "2026-12-06T11:18:57.453756+00:00",
       "quote_source_endpoint": "pari/matches"
     },
     {
@@ -4391,7 +4212,96 @@
           "status": "HISTORY_UNVERIFIED"
         }
       },
-      "quote_observed_at": "2026-12-06T10:22:58.221810+00:00",
+      "quote_observed_at": "2026-12-06T11:18:57.453756+00:00",
+      "quote_source_endpoint": "pari/matches"
+    },
+    {
+      "away_team": "Bournemouth",
+      "country": "England",
+      "detail_hydration_status": "NOT_REQUESTED",
+      "event_id": 70478257,
+      "home_team": "Arsenal",
+      "kickoff": "2026-12-13T17:00:00+03:00",
+      "league": "England. Premier League. Season 26/27",
+      "markets": {
+        "1x2": {
+          "complete": true,
+          "history_consistent": false,
+          "provider_quality_status": "HISTORY_SKIPPED",
+          "quotes": {
+            "away": {
+              "blocked": false,
+              "history_status": "SKIPPED",
+              "history_value_matches_current": null,
+              "last_change_age_seconds": null,
+              "last_change_at": null,
+              "odds": 5.5,
+              "outcome": "away",
+              "outcome_id": "8253",
+              "source_name": null,
+              "suspended": false
+            },
+            "draw": {
+              "blocked": false,
+              "history_status": "SKIPPED",
+              "history_value_matches_current": null,
+              "last_change_age_seconds": null,
+              "last_change_at": null,
+              "odds": 4.15,
+              "outcome": "draw",
+              "outcome_id": "8256",
+              "source_name": null,
+              "suspended": false
+            },
+            "home": {
+              "blocked": false,
+              "history_status": "SKIPPED",
+              "history_value_matches_current": null,
+              "last_change_age_seconds": null,
+              "last_change_at": null,
+              "odds": 1.6,
+              "outcome": "home",
+              "outcome_id": "8250",
+              "source_name": null,
+              "suspended": false
+            }
+          },
+          "status": "HISTORY_UNVERIFIED"
+        },
+        "total_2_5": {
+          "complete": true,
+          "history_consistent": false,
+          "provider_quality_status": "HISTORY_SKIPPED",
+          "quotes": {
+            "over": {
+              "blocked": false,
+              "history_status": "SKIPPED",
+              "history_value_matches_current": null,
+              "last_change_age_seconds": null,
+              "last_change_at": null,
+              "odds": 1.75,
+              "outcome": "over",
+              "outcome_id": "217",
+              "source_name": null,
+              "suspended": false
+            },
+            "under": {
+              "blocked": false,
+              "history_status": "SKIPPED",
+              "history_value_matches_current": null,
+              "last_change_age_seconds": null,
+              "last_change_at": null,
+              "odds": 2.1,
+              "outcome": "under",
+              "outcome_id": "292",
+              "source_name": null,
+              "suspended": false
+            }
+          },
+          "status": "HISTORY_UNVERIFIED"
+        }
+      },
+      "quote_observed_at": "2026-12-06T11:18:57.453756+00:00",
       "quote_source_endpoint": "pari/matches"
     },
     {
@@ -4480,7 +4390,7 @@
           "status": "HISTORY_UNVERIFIED"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:06.532454+00:00",
+      "quote_observed_at": "2026-12-06T11:19:05.683333+00:00",
       "quote_source_endpoint": "pari/matches"
     },
     {
@@ -4527,7 +4437,7 @@
               "history_value_matches_current": null,
               "last_change_age_seconds": null,
               "last_change_at": null,
-              "odds": 3.3,
+              "odds": 3.25,
               "outcome": "home",
               "outcome_id": "8250",
               "source_name": null,
@@ -4569,7 +4479,7 @@
           "status": "HISTORY_UNVERIFIED"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:14.595919+00:00",
+      "quote_observed_at": "2026-12-06T11:19:13.904365+00:00",
       "quote_source_endpoint": "pari/matches"
     },
     {
@@ -4658,7 +4568,7 @@
           "status": "HISTORY_UNVERIFIED"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:10.516297+00:00",
+      "quote_observed_at": "2026-12-06T11:19:09.815045+00:00",
       "quote_source_endpoint": "pari/matches"
     },
     {
@@ -4747,7 +4657,7 @@
           "status": "HISTORY_UNVERIFIED"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:02.343072+00:00",
+      "quote_observed_at": "2026-12-06T11:19:01.616116+00:00",
       "quote_source_endpoint": "pari/matches"
     },
     {
@@ -4770,7 +4680,7 @@
               "history_value_matches_current": null,
               "last_change_age_seconds": null,
               "last_change_at": null,
-              "odds": 2.9,
+              "odds": 2.85,
               "outcome": "away",
               "outcome_id": "8253",
               "source_name": null,
@@ -4836,7 +4746,7 @@
           "status": "HISTORY_UNVERIFIED"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:14.595919+00:00",
+      "quote_observed_at": "2026-12-06T11:19:13.904365+00:00",
       "quote_source_endpoint": "pari/matches"
     },
     {
@@ -4925,7 +4835,7 @@
           "status": "HISTORY_UNVERIFIED"
         }
       },
-      "quote_observed_at": "2026-12-06T10:22:58.221810+00:00",
+      "quote_observed_at": "2026-12-06T11:18:57.453756+00:00",
       "quote_source_endpoint": "pari/matches"
     },
     {
@@ -5014,7 +4924,7 @@
           "status": "HISTORY_UNVERIFIED"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:10.516297+00:00",
+      "quote_observed_at": "2026-12-06T11:19:09.815045+00:00",
       "quote_source_endpoint": "pari/matches"
     },
     {
@@ -5103,7 +5013,7 @@
           "status": "HISTORY_UNVERIFIED"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:06.532454+00:00",
+      "quote_observed_at": "2026-12-06T11:19:05.683333+00:00",
       "quote_source_endpoint": "pari/matches"
     },
     {
@@ -5192,7 +5102,7 @@
           "status": "HISTORY_UNVERIFIED"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:02.343072+00:00",
+      "quote_observed_at": "2026-12-06T11:19:01.616116+00:00",
       "quote_source_endpoint": "pari/matches"
     },
     {
@@ -5281,7 +5191,7 @@
           "status": "HISTORY_UNVERIFIED"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:10.516297+00:00",
+      "quote_observed_at": "2026-12-06T11:19:09.815045+00:00",
       "quote_source_endpoint": "pari/matches"
     },
     {
@@ -5370,7 +5280,7 @@
           "status": "HISTORY_UNVERIFIED"
         }
       },
-      "quote_observed_at": "2026-12-06T10:22:58.221810+00:00",
+      "quote_observed_at": "2026-12-06T11:18:57.453756+00:00",
       "quote_source_endpoint": "pari/matches"
     },
     {
@@ -5459,7 +5369,7 @@
           "status": "HISTORY_UNVERIFIED"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:06.532454+00:00",
+      "quote_observed_at": "2026-12-06T11:19:05.683333+00:00",
       "quote_source_endpoint": "pari/matches"
     },
     {
@@ -5548,7 +5458,7 @@
           "status": "HISTORY_UNVERIFIED"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:14.595919+00:00",
+      "quote_observed_at": "2026-12-06T11:19:13.904365+00:00",
       "quote_source_endpoint": "pari/matches"
     },
     {
@@ -5571,7 +5481,7 @@
               "history_value_matches_current": null,
               "last_change_age_seconds": null,
               "last_change_at": null,
-              "odds": 16.0,
+              "odds": 17.0,
               "outcome": "away",
               "outcome_id": "8253",
               "source_name": null,
@@ -5615,7 +5525,7 @@
               "history_value_matches_current": null,
               "last_change_age_seconds": null,
               "last_change_at": null,
-              "odds": 1.28,
+              "odds": 1.27,
               "outcome": "over",
               "outcome_id": "217",
               "source_name": null,
@@ -5637,7 +5547,7 @@
           "status": "HISTORY_UNVERIFIED"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:02.343072+00:00",
+      "quote_observed_at": "2026-12-06T11:19:01.616116+00:00",
       "quote_source_endpoint": "pari/matches"
     },
     {
@@ -5726,7 +5636,7 @@
           "status": "HISTORY_UNVERIFIED"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:06.532454+00:00",
+      "quote_observed_at": "2026-12-06T11:19:05.683333+00:00",
       "quote_source_endpoint": "pari/matches"
     },
     {
@@ -5815,7 +5725,7 @@
           "status": "HISTORY_UNVERIFIED"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:06.532454+00:00",
+      "quote_observed_at": "2026-12-06T11:19:05.683333+00:00",
       "quote_source_endpoint": "pari/matches"
     },
     {
@@ -5850,7 +5760,7 @@
               "history_value_matches_current": null,
               "last_change_age_seconds": null,
               "last_change_at": null,
-              "odds": 3.85,
+              "odds": 3.8,
               "outcome": "draw",
               "outcome_id": "8256",
               "source_name": null,
@@ -5904,7 +5814,7 @@
           "status": "HISTORY_UNVERIFIED"
         }
       },
-      "quote_observed_at": "2026-12-06T10:22:58.221810+00:00",
+      "quote_observed_at": "2026-12-06T11:18:57.453756+00:00",
       "quote_source_endpoint": "pari/matches"
     },
     {
@@ -5951,7 +5861,7 @@
               "history_value_matches_current": null,
               "last_change_age_seconds": null,
               "last_change_at": null,
-              "odds": 2.65,
+              "odds": 2.6,
               "outcome": "home",
               "outcome_id": "8250",
               "source_name": null,
@@ -5971,7 +5881,7 @@
               "history_value_matches_current": null,
               "last_change_age_seconds": null,
               "last_change_at": null,
-              "odds": 2.08,
+              "odds": 2.1,
               "outcome": "over",
               "outcome_id": "217",
               "source_name": null,
@@ -5993,10 +5903,10 @@
           "status": "HISTORY_UNVERIFIED"
         }
       },
-      "quote_observed_at": "2026-12-06T10:23:02.343072+00:00",
+      "quote_observed_at": "2026-12-06T11:19:01.616116+00:00",
       "quote_source_endpoint": "pari/matches"
     }
   ],
-  "quote_count": 335,
+  "quote_count": 330,
   "source": "SStats.net Pari.ru feed (third-party; experimental)"
 }
