@@ -24,6 +24,29 @@ _MARKET_OUTCOMES = {
 }
 
 
+def _forecast_diagnostics(forecast: dict[str, Any]) -> dict[str, Any]:
+    """Expose model probabilities and goal rates without inventing uncertainty bounds."""
+    available = bool(forecast.get("available"))
+    return {
+        "available": available,
+        "market_probabilities": forecast.get("market_probabilities") if available else None,
+        "goal_rates": forecast.get("goal_rates") if available else None,
+        "probability_uncertainty": {
+            "available": False,
+            "method": None,
+            "reason": (
+                "No calibrated out-of-sample uncertainty interval is implemented. "
+                "Point probabilities are experimental and must not be interpreted as confidence bounds."
+            ),
+            "required_for_estimation": [
+                "time-safe out-of-sample predictions",
+                "calibration analysis",
+                "empirical probability-error intervals",
+            ],
+        },
+    }
+
+
 def _normalize_bookmaker_name(value: str) -> str:
     return "".join(ch for ch in str(value).casefold() if ch.isalnum())
 
@@ -754,7 +777,9 @@ async def _predict_match_bet(
                 "season_statistics": analysis.get("season_statistics"),
                 "data_limitations": analysis.get("data_limitations"),
             },
+            "model": forecast.get("model"),
             "model_validated": False,
+            "forecast_diagnostics": _forecast_diagnostics(forecast),
             "primary_pick": None,
             "candidates": odds_only_candidates,
             "odds_source": odds_source,
@@ -816,8 +841,17 @@ async def _predict_match_bet(
         candidates.append(candidate)
 
     primary = select_primary_candidate(candidates)
+    valid_probability = lambda item: 0.0 < float(item.get("model_probability") or 0.0) < 1.0
     most_likely = max(
-        (item for item in candidates if 0.0 < float(item.get("model_probability") or 0.0) < 1.0),
+        (
+            item for item in candidates
+            if item.get("market") == "1X2" and valid_probability(item)
+        ),
+        key=lambda item: float(item["model_probability"]),
+        default=None,
+    )
+    most_likely_market = max(
+        (item for item in candidates if valid_probability(item)),
         key=lambda item: float(item["model_probability"]),
         default=None,
     )
@@ -835,8 +869,10 @@ async def _predict_match_bet(
         },
         "model": forecast.get("model"),
         "model_validated": False,
+        "forecast_diagnostics": _forecast_diagnostics(forecast),
         "primary_pick": primary,
         "most_likely_outcome": most_likely,
+        "most_likely_market": most_likely_market,
         "candidates": candidates,
         "available_odds": available_odds,
         "odds_source": odds_source,
