@@ -148,7 +148,7 @@ async def test_predict_match_bet_keeps_unvalidated_ev_as_lean_and_edge_is_explic
             "data": [{
                 "update": "2026-11-10T11:59:00+00:00",
                 "bookmakers": [{
-                    "name": "PARI",
+                    "name": "Book A",
                     "bets": [{
                         "name": "Match Winner",
                         "values": [
@@ -167,7 +167,7 @@ async def test_predict_match_bet_keeps_unvalidated_ev_as_lean_and_edge_is_explic
     result = await predict_match_bet(123)
     pick = result["primary_pick"]
     assert pick["odds"] == 2.0
-    assert pick["bookmaker"] == "PARI"
+    assert pick["bookmaker"] == "Book A"
     assert pick["expected_value"] == 0.2
     assert pick["no_vig_probability"] is not None
     assert pick["edge"] > 0
@@ -178,7 +178,7 @@ async def test_predict_match_bet_keeps_unvalidated_ev_as_lean_and_edge_is_explic
     assert result["most_likely_outcome"]["selection"] == "Home win"
 
 
-def test_pari_allowlist_excludes_other_bookmakers():
+def test_api_football_fallback_allowlist_is_exact_and_provider_neutral():
     response = {
         "success": True,
         "data": [{
@@ -188,7 +188,7 @@ def test_pari_allowlist_excludes_other_bookmakers():
                     {"value": "Draw", "odd": "3.30"},
                     {"value": "Away", "odd": "4.10"},
                 ]}]},
-                {"name": "PARI", "bets": [{"name": "Match Winner", "values": [
+                {"name": "Book A", "bets": [{"name": "Match Winner", "values": [
                     {"value": "Home", "odd": "2.00"},
                     {"value": "Draw", "odd": "3.20"},
                     {"value": "Away", "odd": "3.80"},
@@ -196,17 +196,18 @@ def test_pari_allowlist_excludes_other_bookmakers():
             ],
         }],
     }
-    prices = extract_best_prices(response, allowed_bookmakers={"PARI"})
+    prices = extract_best_prices(response, allowed_bookmakers={"Book A"})
     assert prices["home_win"]["odds"] == 2.00
-    assert prices["home_win"]["bookmaker"] == "PARI"
+    assert prices["home_win"]["bookmaker"] == "Book A"
+    assert prices["home_win"]["bookmaker_policy"] == "BEST_AVAILABLE"
 
 
-def test_pari_allowlist_rejects_names_that_only_start_with_pari():
+def test_api_football_fallback_does_not_match_bookmaker_prefixes():
     response = {
         "success": True,
         "data": [{
             "bookmakers": [{
-                "name": "PARI Exchange",
+                "name": "Book A Exchange",
                 "bets": [{"name": "Match Winner", "values": [
                     {"value": "Home", "odd": "2.00"},
                     {"value": "Draw", "odd": "3.20"},
@@ -215,4 +216,4 @@ def test_pari_allowlist_rejects_names_that_only_start_with_pari():
             }],
         }],
     }
-    assert extract_best_prices(response, allowed_bookmakers={"PARI"}) == {}
+    assert extract_best_prices(response, allowed_bookmakers={"Book A"}) == {}
