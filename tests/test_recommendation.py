@@ -661,3 +661,33 @@ async def test_open_matchday_fetches_and_journals_odds_when_model_data_is_insuff
     assert all(item["model_probability"] is None for item in saved_report["candidates"])
     assert all(item["fair_odds"] is None for item in saved_report["candidates"])
     assert all(item["odds_source"] == "The Odds API" for item in saved_report["candidates"])
+
+
+@pytest.mark.parametrize(
+    ("open_matchday_name", "odds_api_name"),
+    [
+        ("Man City", "Manchester City"),
+        ("Man Utd", "Manchester United"),
+        ("Paris", "Paris Saint-Germain"),
+        ("Leipzig", "RB Leipzig"),
+        ("Bayern München", "Bayern Munich"),
+    ],
+)
+def test_champions_league_provider_team_aliases_match_odds_api(open_matchday_name, odds_api_name):
+    fixture = {
+        "date": "2026-12-08T21:00:00+01:00",
+        "teams": {
+            "home": {"name": "Barcelona"},
+            "away": {"name": open_matchday_name},
+        },
+    }
+    event = {
+        "id": "ucl-event",
+        "commence_time": "2026-12-08T20:00:00Z",
+        "home_team": "Barcelona",
+        "away_team": odds_api_name,
+    }
+
+    result = match_odds_api_event_to_open_matchday_fixture(event, fixture)
+
+    assert result["status"] == "MATCHED"
