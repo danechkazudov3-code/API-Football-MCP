@@ -63,9 +63,10 @@ def extract_best_prices(
     by the same bookmaker; selections from different bookmakers are never
     combined to synthesize a market probability.
     """
-    best: dict[str, dict[str, Any]] = {}
+    best_complete: dict[str, dict[str, Any]] = {}
+    best_incomplete: dict[str, dict[str, Any]] = {}
     if not odds_response.get("success"):
-        return best
+        return {}
 
     allowed_names = (
         {_normalize_bookmaker_name(name) for name in allowed_bookmakers}
@@ -124,9 +125,13 @@ def extract_best_prices(
                         "odds_observed_at": observed_at,
                         "odds_source": "API-Football",
                     }
-                    current = best.get(key)
+                    destination = best_complete if complete else best_incomplete
+                    current = destination.get(key)
                     if current is None or price > current["odds"]:
-                        best[key] = quote
+                        destination[key] = quote
+
+    best = dict(best_incomplete)
+    best.update(best_complete)
     return best
 
 
