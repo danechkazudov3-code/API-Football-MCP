@@ -175,7 +175,12 @@ async def test_champions_league_quotes_are_exposed_without_fabricated_forecast_o
     monkeypatch.delenv("GITHUB_RUN_ID", raising=False)
     monkeypatch.setenv("THE_ODDS_API_KEY", "test-key")
     monkeypatch.setenv("PREDICTION_JOURNAL_DATABASE_URL", "postgresql://test/test")
-    monkeypatch.setattr(collector, "LEAGUES", {})
+    monkeypatch.setattr(collector, "LEAGUES", {39: ("ENG_1", "Premier League")})
+
+    async def no_domestic_fixtures(*args):
+        return {"success": True, "fixtures": []}
+
+    monkeypatch.setattr(collector, "fetch_open_matchday_scan", no_domestic_fixtures)
     odds_calls = []
 
     async def fake_odds(sport_key, **kwargs):
