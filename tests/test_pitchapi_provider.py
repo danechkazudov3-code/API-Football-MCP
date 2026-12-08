@@ -279,6 +279,7 @@ def test_pitchapi_diagnostic_rejects_invalid_inputs_without_provider_call(monkey
 def test_pitchapi_unauthorized_response_is_cached_without_repeating_requests(monkeypatch):
     monkeypatch.setenv("PITCHAPI_API_KEY", "pk_live_test-key")
     provider._AUTH_FAILURE_CACHE.clear()
+    provider._AUTH_FAILURE_CREDENTIAL_CACHE.clear()
     calls = []
 
     class FakeResponse:
@@ -335,6 +336,7 @@ def test_pitchapi_rejects_non_live_key_format_without_network_request(monkeypatc
 def test_pitchapi_concurrent_unauthorized_requests_share_one_inflight_failure(monkeypatch):
     monkeypatch.setenv("PITCHAPI_API_KEY", "pk_live_test-key")
     provider._AUTH_FAILURE_CACHE.clear()
+    provider._AUTH_FAILURE_CREDENTIAL_CACHE.clear()
     provider._AUTH_FAILURE_LOCKS.clear()
     provider._CACHE.clear()
     calls = []
@@ -381,6 +383,7 @@ def test_pitchapi_concurrent_unauthorized_requests_share_one_inflight_failure(mo
 def test_pitchapi_unauthorized_credential_blocks_other_endpoints(monkeypatch):
     monkeypatch.setenv("PITCHAPI_API_KEY", "pk_live_invalid-credential")
     provider._AUTH_FAILURE_CACHE.clear()
+    provider._AUTH_FAILURE_CREDENTIAL_CACHE.clear()
     provider._AUTH_FAILURE_CREDENTIAL_CACHE.clear()
     provider._AUTH_FAILURE_LOCKS.clear()
     provider._CACHE.clear()
