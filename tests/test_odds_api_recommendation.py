@@ -258,3 +258,49 @@ async def test_api_football_recommendation_is_saved_to_journal(monkeypatch):
     assert calls[0][1:] == ("api-football", "PREMATCH")
     assert calls[0][0][0]["model_validated"] is False
     assert calls[0][0][0]["candidates"][0]["odds_source"] == "The Odds API"
+
+
+def test_flags_best_price_outlier_without_hiding_the_quote():
+    event = _event()
+    event["bookmakers"].extend([
+        {
+            "key": "book_c",
+            "title": "Book C",
+            "markets": [{
+                "key": "h2h",
+                "outcomes": [
+                    {"name": "Arsenal", "price": 2.15},
+                    {"name": "Chelsea", "price": 3.35},
+                    {"name": "Draw", "price": 3.45},
+                ],
+            }],
+        },
+        {
+            "key": "book_d",
+            "title": "Book D",
+            "markets": [{
+                "key": "h2h",
+                "outcomes": [
+                    {"name": "Arsenal", "price": 2.80},
+                    {"name": "Chelsea", "price": 2.90},
+                    {"name": "Draw", "price": 3.10},
+                ],
+            }],
+        },
+    ])
+    response = {
+        "success": True,
+        "retrieved_at": "2026-12-06T15:55:00+00:00",
+        "data": [event],
+    }
+
+    prices, match = recommendation.extract_the_odds_api_prices(response, FIXTURE)
+
+    assert match["status"] == "MATCHED"
+    # Best price remains visible; quality is a review flag, not a hard filter.
+    assert prices["home_win"]["odds"] == 2.80
+    assert prices["home_win"]["bookmaker"] == "Book D"
+    assert prices["home_win"]["quote_quality"] == "POTENTIAL_OUTLIER"
+    assert prices["home_win"]["comparison_bookmakers"] == 4
+    assert prices["home_win"]["median_market_odds"] == pytest.approx(2.175)
+    assert prices["home_win"]["odds_vs_median_pct"] >= 20
