@@ -467,7 +467,7 @@ async def main() -> None:
             "Only matches with event data are available; known gaps are excluded.",
             "All matches listed in data_issues.csv are excluded.",
             "The openplay xG model is a separate provider model and has not been validated against StatZ.",
-            "Football-Data.co.uk odds are historical market references, not PARI prices.",
+            "Football-Data.co.uk odds are historical market references.",
         ],
         "method": {
             "goal_model": "Existing chronological goals-based Poisson baseline.",
@@ -520,7 +520,7 @@ async def main() -> None:
         ),
         "profitability_evaluated": False,
         "warning": (
-            "Research comparison only. No ROI, CLV or PARI strategy is evaluated. "
+             "Research comparison only. No ROI or CLV is evaluated. "
             "Do not enable VALUE_BET based on this report."
         ),
     }
