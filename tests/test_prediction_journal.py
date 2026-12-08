@@ -76,6 +76,7 @@ def test_journal_records_immutable_snapshot_candidates_and_odds(tmp_path, monkey
 
     unpriced = next(item for item in rows["items"] if item["selection"] == "Under 2.5")
     assert unpriced["initial_odds"] is None
+    assert unpriced["fair_odds"] == 1.818
 
     observation = asyncio.run(add_prediction_odds(
         candidate_id=unpriced["candidate_id"],

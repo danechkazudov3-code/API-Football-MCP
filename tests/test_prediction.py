@@ -10,6 +10,18 @@ def test_candidate_without_probability_is_visible_but_not_priced():
     assert result["expected_value"] is None
 
 
+def test_fair_odds_are_preserved_when_bookmaker_odds_are_missing():
+    result = evaluate_candidate({
+        "market": "Both teams to score", "selection": "Yes",
+        "model_probability": 0.522061, "odds": None,
+    })
+    assert result["status"] == "INSUFFICIENT_DATA"
+    assert result["fair_odds"] == 1.9155
+    assert result["implied_probability"] is None
+    assert result["expected_value"] is None
+    assert result["edge"] is None
+
+
 def test_positive_ev_without_validated_model_is_lean():
     result = evaluate_candidate({
         "market": "1X2", "selection": "Home", "odds": 2.2,
@@ -107,7 +119,7 @@ def test_non_finite_odds_are_rejected():
             "model_probability": 0.6, "no_vig_probability": 0.5,
         })
         assert result["status"] == "INSUFFICIENT_DATA"
-        assert result["fair_odds"] is None
+        assert result["fair_odds"] == 1.6667
         assert result["expected_value"] is None
 
 
