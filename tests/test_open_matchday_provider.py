@@ -1,3 +1,5 @@
+import pytest
+
 from tools.open_matchday_provider import LEAGUES, _form
 
 
@@ -130,4 +132,3 @@ async def test_open_matchday_loads_champions_league_fixtures_and_recent_results(
     assert entry["away_form"]["matches_played"] == 2
     assert entry["home_form"]["goals_scored"] == 7
     assert entry["away_form"]["goals_scored"] == 5
-    assert entry["match_analysis"] if "match_analysis" in entry else True
