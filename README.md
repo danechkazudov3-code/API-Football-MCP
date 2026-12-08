@@ -323,6 +323,19 @@ fail-closed. Open-Matchday is informational/non-commercial and supplies no xG,
 injuries or lineups. The model remains experimental.
 See [`docs/THE_ODDS_API_PROVIDER.md`](docs/THE_ODDS_API_PROVIDER.md).
 
+## Optional xG source: PitchAPI
+
+Configure `PITCHAPI_API_KEY` to enable the optional PitchAPI shot-level xG
+provider. Its published Free plan advertises 15,000 requests/day and access to
+the current and previous season. The initial integration is limited to UEFA
+Champions League forecasts: it aggregates each shot's xG into team xG/xGA
+for the five most recent covered matches. When both teams meet the minimum
+coverage, the experimental goal-rate estimate blends xG/xGA (70%) with recent
+actual goals (30%). If coverage is missing or the key is not configured, the
+forecast falls back to the existing goals-only path; missing xG is never
+replaced with zero or goals. PitchAPI is an alternative provider, not StatZ,
+and its xG data/model blend has not been independently validated.
+
 
 ### Production status (4 Dec 2026)
 
