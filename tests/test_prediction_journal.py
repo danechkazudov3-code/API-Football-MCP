@@ -226,3 +226,27 @@ def test_journal_preserves_provider_odds_observation_timestamps(tmp_path, monkey
         "2026-11-20T18:59:30+00:00",
         "2026-11-20T18:58:00+00:00",
     )
+
+
+
+def test_automatic_scan_idempotency_prevents_duplicate_snapshots(tmp_path, monkeypatch):
+    monkeypatch.setenv("PREDICTION_JOURNAL_DB_PATH", str(tmp_path / "idempotent.sqlite3"))
+    report = _sample_report()
+
+    first = record_scan_reports(
+        [report], data_source="daily-test", idempotency_key="daily:2026-12-08:2026-12-09"
+    )
+    second = record_scan_reports(
+        [report], data_source="daily-test", idempotency_key="daily:2026-12-08:2026-12-09"
+    )
+
+    assert first["enabled"] is True
+    assert first["recorded"] == 1
+    assert second["enabled"] is True
+    assert second["recorded"] == 0
+    assert second["duplicate"] is True
+
+    status = asyncio.run(get_prediction_journal_status())
+    assert status["snapshots"] == 1
+    assert status["candidates"] == 2
+    assert status["odds_observations"] == 1
