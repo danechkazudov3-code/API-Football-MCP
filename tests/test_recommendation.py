@@ -113,6 +113,75 @@ async def test_match_report_exposes_probabilities_and_separates_most_likely_1x2(
     assert result["most_likely_market"]["market"] == "Total goals 2.5"
 
 
+
+
+@pytest.mark.asyncio
+async def test_open_matchday_keeps_fair_odds_for_unpriced_btts_after_evaluation(monkeypatch):
+    import tools.recommendation as recommendation
+
+    def fake_forecast(*_args, **_kwargs):
+        return {
+            "available": True,
+            "model": "opponent_adjusted_time_weighted_poisson_v3",
+            "goal_rates": {"lambda_home": 1.2, "lambda_away": 1.1},
+            "market_probabilities": {"btts_yes": 0.522061, "btts_no": 0.477939},
+            "candidates": [
+                {
+                    "market": "Both teams to score",
+                    "selection": "Yes",
+                    "model_probability": 0.522061,
+                    "fair_odds": None,
+                    "odds": None,
+                },
+                {
+                    "market": "Both teams to score",
+                    "selection": "No",
+                    "model_probability": 0.477939,
+                    "fair_odds": None,
+                    "odds": None,
+                },
+            ],
+        }
+
+    monkeypatch.setattr(recommendation, "forecast_from_recent_form", fake_forecast)
+    entry = {
+        "fixture": {
+            "id": "test-fixture",
+            "date": "2026-12-12T18:00:00+00:00",
+            "league": {"id": 39, "name": "Premier League"},
+            "teams": {
+                "home": {"name": "Home FC"},
+                "away": {"name": "Away FC"},
+            },
+        },
+        "home_form": {},
+        "away_form": {},
+        "model_home_form": {},
+        "model_away_form": {},
+    }
+
+    result = await recommendation.predict_open_matchday_entry(
+        entry,
+        odds_response={"success": False, "error": "mocked; no live provider call", "data": []},
+        record_to_journal=False,
+    )
+
+    yes = next(
+        item for item in result["candidates"]
+        if item["market"] == "Both teams to score" and item["selection"] == "Yes"
+    )
+    no = next(
+        item for item in result["candidates"]
+        if item["market"] == "Both teams to score" and item["selection"] == "No"
+    )
+    assert yes["fair_odds"] == 1.9155
+    assert no["fair_odds"] == 2.0923
+    assert yes["status"] == "INSUFFICIENT_DATA"
+    assert no["status"] == "INSUFFICIENT_DATA"
+    assert result["journal_recorded"] is False
+    assert result["journal_write_status"]["skipped"] is True
+
+
 def test_no_vig_is_not_synthesized_from_different_bookmakers():
     response = {
         "success": True,
