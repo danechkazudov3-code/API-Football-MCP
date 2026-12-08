@@ -147,10 +147,29 @@ _THE_ODDS_API_SPORTS_BY_LEAGUE_ID = {
 _TEAM_NAME_RE = re.compile(r"[^a-z0-9]+")
 
 
+# Conservative aliases for common provider-specific club naming. Values are
+# canonical normalized identities; unknown names remain exact-match only.
+_TEAM_NAME_ALIASES = {
+    "athleticbilbao": "athleticclub",
+    "athleticclubdebilbao": "athleticclub",
+    "athleticclub": "athleticclub",
+    "internazionale": "internazionale",
+    "intermilan": "internazionale",
+    "fcinternazionalemilano": "internazionale",
+    "parissaintgermain": "parissaintgermain",
+    "psg": "parissaintgermain",
+    "fcparissaintgermain": "parissaintgermain",
+    "bayernmunich": "bayernmunich",
+    "fcbayernmunchen": "bayernmunich",
+    "fcbayern": "bayernmunich",
+}
+
+
 def _normalize_team_name(value: Any) -> str:
     folded = unicodedata.normalize("NFKD", str(value or "").casefold())
     ascii_text = "".join(ch for ch in folded if not unicodedata.combining(ch))
-    return _TEAM_NAME_RE.sub("", ascii_text)
+    normalized = _TEAM_NAME_RE.sub("", ascii_text)
+    return _TEAM_NAME_ALIASES.get(normalized, normalized)
 
 
 def _parse_utc_timestamp(value: Any) -> datetime | None:
