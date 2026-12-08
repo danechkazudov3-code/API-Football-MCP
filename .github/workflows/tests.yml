@@ -70,3 +70,24 @@ jobs:
         run: pytest tests/test_prediction_journal_storage.py -k postgres -v
         env:
           PREDICTION_JOURNAL_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/journal_test
+
+  pitchapi-live-readonly:
+    if: github.event_name == 'pull_request' && github.head_ref == 'diagnostics/pitchapi-live-readonly'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Check PitchAPI auth and real Champions League xG (read-only)
+        env:
+          PITCHAPI_API_KEY: ${{ secrets.PITCHAPI_API_KEY }}
+        run: python scripts/pitchapi_readonly_diagnostic.py
