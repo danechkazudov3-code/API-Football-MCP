@@ -731,7 +731,11 @@ async def predict_open_matchday_entry(
         "data_source": "open-matchday",
         "data_limitations": [
             "Open-Matchday is a daily snapshot, not a live feed.",
-            "Recent form is based on actual goals and partial match statistics; no xG is supplied.",
+            (
+                "Recent actual goals come from Open-Matchday; team xG/xGA comes from PitchAPI shot-level data."
+                if xg_provider_result.get("success") else
+                "Recent form is based on actual goals and partial match statistics; xG/xGA is unavailable."
+            ),
             "No injuries, confirmed lineups or live match data are supplied.",
             "The Open-Matchday source is informational and non-commercial; attribution is required.",
             "The Odds API prices are live provider observations and may differ by bookmaker and update time.",
@@ -743,9 +747,13 @@ async def predict_open_matchday_entry(
             "if any, are quote-only observations. The experimental Poisson model is not calibrated "
             "or validated as a profitable betting strategy."
             if not forecast.get("available") else
-            "Experimental goals-based Poisson forecast. This path is not calibrated or validated "
-            "as a profitable betting strategy. If odds are missing, fair odds are model estimates "
-            "only and the result is not a bet recommendation."
+            (
+                "Experimental Poisson forecast using PitchAPI xG/xGA blended with recent actual goals. "
+                if forecast.get("goal_rates", {}).get("xg_form_used") else
+                "Experimental goals-based Poisson forecast. "
+            )
+            + "This path is not calibrated or validated as a profitable betting strategy. "
+            "If odds are missing, fair odds are model estimates only and the result is not a bet recommendation."
         ),
     }
     if record_to_journal:
