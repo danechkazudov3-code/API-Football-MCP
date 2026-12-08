@@ -189,6 +189,13 @@ _TEAM_NAME_ALIASES = {
     "sevillafutbolclub": "sevilla",
     "ajauxerre": "auxerre",
     "toulousefc": "toulouse",
+    # Open-Matchday Champions League provider spellings.
+    "paris": "parissaintgermain",
+    "mancity": "manchestercity",
+    "manutd": "manchesterunited",
+    "leipzig": "rbleipzig",
+    "bdortmund": "borussiadortmund",
+    "bayernmunchen": "bayernmunich",
 }
 
 
