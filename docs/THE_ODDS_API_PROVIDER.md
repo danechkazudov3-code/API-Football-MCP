@@ -58,8 +58,7 @@ market.
 
 If The Odds API is unavailable, the league is unsupported, no exact event
 matches, or no usable market is returned, API-Football odds may be used as an
-explicitly labelled fallback. PARI is not preferred, required, or integrated
-as a special case. Fallback prices are not presented as The Odds API prices.
+explicitly labelled fallback. Fallback prices are not presented as The Odds API prices.
 
 A successful production smoke test on 2026-12-04 also matched three provider
 events to the Open-Matchday daily EPL fixture snapshot. One experimental
