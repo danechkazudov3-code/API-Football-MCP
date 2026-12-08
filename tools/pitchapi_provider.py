@@ -599,3 +599,108 @@ async def get_team_xg_form(
         season=season,
         history_matches=history_matches,
     )
+
+
+@mcp.tool()
+async def test_pitchapi_xg_connection(
+    home_team: str,
+    away_team: str,
+    history_matches: int = 5,
+) -> dict[str, Any]:
+    """Run a read-only PitchAPI xG coverage diagnostic for two Champions League clubs.
+
+    Fetches real Champions League match and shot data from PitchAPI. It does not
+    generate a match forecast, evaluate betting markets, or write to the journal.
+    Requires PITCHAPI_API_KEY. Use exact club names where possible.
+    """
+    home_team = str(home_team or "").strip()
+    away_team = str(away_team or "").strip()
+    if not home_team or not away_team or home_team.casefold() == away_team.casefold():
+        return {
+            "success": False,
+            "status": "INVALID_INPUT",
+            "provider": "PitchAPI",
+            "competition": "Champions League",
+            "error": "Provide two different, non-empty Champions League club names.",
+            "forecast_generated": False,
+            "journal_write_performed": False,
+        }
+    if not 5 <= history_matches <= 10:
+        return {
+            "success": False,
+            "status": "INVALID_INPUT",
+            "provider": "PitchAPI",
+            "competition": "Champions League",
+            "error": "history_matches must be between 5 and 10 for this diagnostic.",
+            "forecast_generated": False,
+            "journal_write_performed": False,
+        }
+
+    key_configured = bool(os.getenv("PITCHAPI_API_KEY", "").strip())
+    if not key_configured:
+        return {
+            "success": False,
+            "status": "DISABLED",
+            "provider": "PitchAPI",
+            "competition": "Champions League",
+            "key_configured": False,
+            "error": "PITCHAPI_API_KEY is not configured; no external request was made.",
+            "forecast_generated": False,
+            "journal_write_performed": False,
+        }
+
+    try:
+        result = await _fetch_team_xg_form(
+            "Champions League",
+            home_team,
+            away_team,
+            history_matches=history_matches,
+        )
+    except Exception as exc:
+        return {
+            "success": False,
+            "status": "PROVIDER_ERROR",
+            "provider": "PitchAPI",
+            "competition": "Champions League",
+            "key_configured": True,
+            "error": f"PitchAPI diagnostic failed ({type(exc).__name__}).",
+            "forecast_generated": False,
+            "journal_write_performed": False,
+        }
+
+    teams = result.get("teams") or {}
+    home = teams.get("home") or {}
+    away = teams.get("away") or {}
+    return {
+        "success": bool(result.get("success")),
+        "status": result.get("status", "UNKNOWN"),
+        "provider": "PitchAPI",
+        "competition": "Champions League",
+        "key_configured": True,
+        "league": result.get("league"),
+        "history_matches_requested": history_matches,
+        "teams": {
+            "home": {
+                "name": home_team,
+                "matches_with_xg": home.get("sample_size", 0),
+                "xg_for_per_match": home.get("xg_for_per_match"),
+                "xg_against_per_match": home.get("xg_against_per_match"),
+                "npxg_for_per_match": home.get("npxg_for_per_match"),
+                "npxg_against_per_match": home.get("npxg_against_per_match"),
+            },
+            "away": {
+                "name": away_team,
+                "matches_with_xg": away.get("sample_size", 0),
+                "xg_for_per_match": away.get("xg_for_per_match"),
+                "xg_against_per_match": away.get("xg_against_per_match"),
+                "npxg_for_per_match": away.get("npxg_for_per_match"),
+                "npxg_against_per_match": away.get("npxg_against_per_match"),
+            },
+        },
+        "data_quality": result.get("data_quality"),
+        "error": result.get("error"),
+        "warning": result.get("warning"),
+        "forecast_generated": False,
+        "journal_write_performed": False,
+        "secret_values_returned": False,
+    }

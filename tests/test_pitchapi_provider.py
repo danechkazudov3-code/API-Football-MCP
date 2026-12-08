@@ -195,3 +195,82 @@ def test_previous_season_resolution():
 )
 def test_open_matchday_club_names_normalize_to_pitchapi_names(open_matchday_name, pitchapi_name):
     assert provider._normalize_name(open_matchday_name) == provider._normalize_name(pitchapi_name)
+
+
+def test_pitchapi_diagnostic_is_disabled_without_key_and_does_not_call_provider(monkeypatch):
+    monkeypatch.delenv("PITCHAPI_API_KEY", raising=False)
+
+    async def unexpected_call(*args, **kwargs):
+        raise AssertionError("PitchAPI must not be called without a configured key")
+
+    monkeypatch.setattr(provider, "_fetch_team_xg_form", unexpected_call)
+    result = asyncio.run(provider.test_pitchapi_xg_connection("Arsenal", "Real Madrid"))
+
+    assert result["success"] is False
+    assert result["status"] == "DISABLED"
+    assert result["key_configured"] is False
+    assert result["forecast_generated"] is False
+    assert result["journal_write_performed"] is False
+
+
+def test_pitchapi_diagnostic_returns_real_xg_coverage_without_forecast_or_journal(monkeypatch):
+    monkeypatch.setenv("PITCHAPI_API_KEY", "test-key")
+    calls = []
+
+    async def fake_fetch(league_name, home_team, away_team, *, history_matches):
+        calls.append((league_name, home_team, away_team, history_matches))
+        return {
+            "success": True,
+            "status": "OK",
+            "league": {"id": "ucl", "name": "Champions League", "season": "2026/2027"},
+            "teams": {
+                "home": {
+                    "sample_size": 5,
+                    "xg_for_per_match": 1.42,
+                    "xg_against_per_match": 0.91,
+                    "npxg_for_per_match": 1.21,
+                    "npxg_against_per_match": 0.82,
+                },
+                "away": {
+                    "sample_size": 5,
+                    "xg_for_per_match": 1.18,
+                    "xg_against_per_match": 1.06,
+                    "npxg_for_per_match": 1.02,
+                    "npxg_against_per_match": 0.94,
+                },
+            },
+            "data_quality": {
+                "matches_requested": 10,
+                "matches_with_shots": 10,
+                "matches_missing_xg": 0,
+            },
+            "warning": "Diagnostic only.",
+        }
+
+    monkeypatch.setattr(provider, "_fetch_team_xg_form", fake_fetch)
+    result = asyncio.run(provider.test_pitchapi_xg_connection("Arsenal", "Real Madrid"))
+
+    assert calls == [("Champions League", "Arsenal", "Real Madrid", 5)]
+    assert result["success"] is True
+    assert result["teams"]["home"]["xg_for_per_match"] == pytest.approx(1.42)
+    assert result["teams"]["away"]["xg_against_per_match"] == pytest.approx(1.06)
+    assert result["data_quality"]["matches_with_shots"] == 10
+    assert result["forecast_generated"] is False
+    assert result["journal_write_performed"] is False
+    assert result["secret_values_returned"] is False
+
+
+def test_pitchapi_diagnostic_rejects_invalid_inputs_without_provider_call(monkeypatch):
+    monkeypatch.setenv("PITCHAPI_API_KEY", "test-key")
+
+    async def unexpected_call(*args, **kwargs):
+        raise AssertionError("Invalid input must not call PitchAPI")
+
+    monkeypatch.setattr(provider, "_fetch_team_xg_form", unexpected_call)
+    same_team = asyncio.run(provider.test_pitchapi_xg_connection("Arsenal", "Arsenal"))
+    too_many = asyncio.run(provider.test_pitchapi_xg_connection("Arsenal", "Real Madrid", 11))
+
+    assert same_team["status"] == "INVALID_INPUT"
+    assert too_many["status"] == "INVALID_INPUT"
+    assert same_team["journal_write_performed"] is False
+    assert too_many["journal_write_performed"] is False
