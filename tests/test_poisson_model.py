@@ -2,7 +2,7 @@ import pytest
 from tools.poisson_model import (
     build_score_matrix, derive_market_probabilities, estimate_goal_rates,
     forecast_from_recent_form, extract_team_rates, extract_league_goal_baseline,
-    extract_standings_team_strengths, adjust_recent_form_for_opponents,
+    extract_standings_team_strengths, adjust_recent_form_for_opponents, adjust_recent_xg_form,
 )
 
 
@@ -169,3 +169,55 @@ def test_recent_form_adjustment_accepts_string_opponent_keys():
     assert result["opponent_adjusted_matches"] == 1
     assert result["average_goals_scored"] == pytest.approx(2 / 0.60, abs=1e-4)
     assert result["average_goals_conceded"] == pytest.approx(1 / 1.5, abs=1e-4)
+
+
+def test_recent_xg_form_is_time_weighted_and_missing_rows_are_ignored():
+    result = adjust_recent_xg_form({
+        "source": "PitchAPI",
+        "recent_matches": [
+            {"date": "2026-10-01", "xg_for": 0.8, "xg_against": 1.2},
+            {"date": "2026-10-08", "xg_for": 1.2, "xg_against": 0.8},
+            {"date": "2026-10-15", "xg_for": 1.5, "xg_against": 0.5},
+            {"date": "2026-10-22", "xg_for": None, "xg_against": None},
+        ],
+    })
+    assert result["xg_form_available"] is True
+    assert result["xg_matches_played"] == 3
+    assert result["average_xg_for"] == pytest.approx((1.5 + 1.2 * 0.5**0.25 + 0.8 * 0.5**0.5) / (1 + 0.5**0.25 + 0.5**0.5), abs=1e-4)
+    assert result["xg_source"] == "PitchAPI"
+
+
+def test_goal_rates_use_xg_xga_when_both_teams_have_sufficient_coverage():
+    home = {
+        **_form(1.0, 1.0),
+        "xg_form_available": True, "xg_matches_played": 5,
+        "average_xg_for": 2.0, "average_xg_against": 0.6,
+    }
+    away = {
+        **_form(1.0, 1.0),
+        "xg_form_available": True, "xg_matches_played": 5,
+        "average_xg_for": 0.7, "average_xg_against": 1.8,
+    }
+    result = estimate_goal_rates(home, away)
+    assert result["xg_form_used"] is True
+    assert result["xg_matches_home"] == 5
+    assert result["xg_matches_away"] == 5
+    assert result["xg_blend_weight"] == pytest.approx(0.70)
+    assert result["method"] == "pitchapi_xg_xga_blended_with_recent_goals_fallback"
+    assert result["lambda_home"] > result["lambda_away"]
+
+
+def test_goal_rates_fall_back_to_goals_if_xg_coverage_is_incomplete():
+    home = {
+        **_form(1.8, 0.9),
+        "xg_form_available": True, "xg_matches_played": 5,
+        "average_xg_for": 2.0, "average_xg_against": 0.6,
+    }
+    away = {
+        **_form(1.0, 1.2),
+        "xg_form_available": False, "xg_matches_played": 2,
+        "average_xg_for": None, "average_xg_against": None,
+    }
+    result = estimate_goal_rates(home, away)
+    assert result["xg_form_used"] is False
+    assert result["method"] == "opponent_adjusted_time_weighted_recent_form_fallback"
