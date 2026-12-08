@@ -15,14 +15,14 @@ def _bookmaker(name, home, draw, away):
     }
 
 
-def test_best_complete_bookmaker_market_is_selected_without_pari_preference():
+def test_best_complete_bookmaker_market_is_selected_without_provider_preference():
     response = {
         "success": True,
         "retrieved_at": "2026-12-04T12:00:00+00:00",
         "data": [{
             "update": "2026-12-04T11:55:00+00:00",
             "bookmakers": [
-                _bookmaker("PARI", 1.90, 3.50, 4.20),
+                _bookmaker("SampleBook", 1.90, 3.50, 4.20),
                 _bookmaker("Bet365", 2.05, 3.60, 4.40),
             ],
         }],

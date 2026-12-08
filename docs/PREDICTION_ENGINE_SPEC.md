@@ -85,7 +85,7 @@ Do not implement a pretend predictive model. Build and validate in stages.
 
 ## 7. Provider independence
 
-- Do not hardwire the model to Bet365, PARI or any single bookmaker.
+- Do not hardwire the model to any single bookmaker.
 - Preserve all bookmakers returned by the live odds endpoint.
 - For pre-match odds, allow configurable bookmaker selection and/or best available price across eligible bookmakers.
 - Keep odds-provider adapters separate from probability modelling.

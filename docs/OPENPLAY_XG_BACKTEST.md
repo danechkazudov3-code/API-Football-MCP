@@ -24,7 +24,7 @@ The openplay data licence is CC-BY 4.0. Its README says the underlying event dat
 - For each fixture, only earlier completed matches contribute to team xG/xGA history. Same-calendar-day results are added only after every fixture that day has been forecast.
 - Team attack/defence strength and league baseline are estimated from prior xG/xGA in the xG model.
 - Each model receives its own temperature calibration fitted only on the two training seasons.
-- Historical Football-Data.co.uk closing prices are joined only on exact competition, date, home/away team alias and final-score agreement. These prices are market references, not PARI odds.
+- Historical Football-Data.co.uk closing prices are joined only on exact competition, date, home/away team alias and final-score agreement. These prices are historical market references only.
 - Paired bootstrap confidence intervals compare xG vs goals and each model vs the same-match no-vig market.
 
 ## Data-quality rules
@@ -39,7 +39,7 @@ The openplay data licence is CC-BY 4.0. Its README says the underlying event dat
 
 ## Interpretation
 
-This is an independent research benchmark, not a production feature. Even if xG improves the goals baseline, that alone does not establish a betting edge, positive ROI, closing-line value, or PARI-specific performance. Production forecasts remain unchanged until the source, calibration and multiple later holdouts are validated.
+This is an independent research benchmark, not a production feature. Even if xG improves the goals baseline, that alone does not establish a betting edge, positive ROI, closing-line value, or live-market performance. Production forecasts remain unchanged until the source, calibration and multiple later holdouts are validated.
 
 
 ## Results: 2025/26 holdout (run 2026-12-04)
@@ -61,7 +61,7 @@ Positive differences mean the xG-driven variant is worse. Both intervals are abo
 
 ### Comparison with historical closing market
 
-The market comparison uses 1,324 holdout matches with complete Football-Data.co.uk average closing 1X2 prices. These are not PARI prices.
+The market comparison uses 1,324 holdout matches with complete Football-Data.co.uk average closing 1X2 prices. These are historical market references.
 
 | Model | Log Loss | Model minus market (95% CI) | Brier | Model minus market (95% CI) |
 |---|---:|---:|---:|---:|
