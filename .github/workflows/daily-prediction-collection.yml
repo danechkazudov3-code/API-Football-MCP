@@ -3,15 +3,11 @@ name: Daily MyAnalytics prediction collection
 on:
   push:
     branches:
-      - master
+      - automation/daily-prediction-collector
     paths:
       - ".github/workflows/daily-prediction-collection.yml"
-      - "scripts/daily_prediction_collector.py"
-      - "tools/recommendation.py"
-      - "tools/open_matchday_provider.py"
-      - "tests/test_recommendation.py"
-      - "tools/recommendation.py"
-      - "tools/open_matchday_provider.py"
+  pull_request:
+    branches: [master]
   schedule:
     - cron: "15 6 * * *"
   workflow_dispatch:
@@ -24,7 +20,32 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  collector-tests:
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out prediction-engine source
+        uses: actions/checkout@v4
+        with:
+          ref: feature/prediction-engine
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Test collector and journal safeguards
+        run: pytest tests/test_daily_prediction_collector.py tests/test_prediction_journal.py tests/test_prediction_journal_storage.py -v
+      - name: Check Python syntax
+        run: python -m compileall -q tools scripts tests
+
   collect:
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -39,32 +60,34 @@ jobs:
         with:
           python-version: "3.13"
 
-      - name: Check required secrets
-        id: config
+      - name: Verify required secrets
         env:
           THE_ODDS_API_KEY: ${{ secrets.THE_ODDS_API_KEY }}
           PREDICTION_JOURNAL_DATABASE_URL: ${{ secrets.PREDICTION_JOURNAL_DATABASE_URL }}
         run: |
-          if [ -z "$THE_ODDS_API_KEY" ] || [ -z "$PREDICTION_JOURNAL_DATABASE_URL" ]; then
-            echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Collection skipped: add THE_ODDS_API_KEY and PREDICTION_JOURNAL_DATABASE_URL as repository Actions secrets."
-          else
-            echo "configured=true" >> "$GITHUB_OUTPUT"
-          fi
+          python - <<'PY'
+          import os
+          missing = [
+              name for name in ("THE_ODDS_API_KEY", "PREDICTION_JOURNAL_DATABASE_URL")
+              if not os.getenv(name, "").strip()
+          ]
+          if missing:
+              print("Missing GitHub Actions secrets: " + ", ".join(missing))
+              raise SystemExit(1)
+          print("Required secrets are present; values are not displayed.")
+          PY
 
       - name: Install application dependencies
-        if: steps.config.outputs.configured == 'true'
         working-directory: project
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
       - name: Collect daily forecasts and bookmaker odds
-        if: steps.config.outputs.configured == 'true'
         working-directory: project
         env:
           THE_ODDS_API_KEY: ${{ secrets.THE_ODDS_API_KEY }}
           PREDICTION_JOURNAL_DATABASE_URL: ${{ secrets.PREDICTION_JOURNAL_DATABASE_URL }}
         run: |
-          # Four-day lookahead keeps odds coverage useful while bounding free-tier API usage.
+          # Four-day lookahead, capped at five fixtures per league.
           python scripts/daily_prediction_collector.py --days-ahead 4 --max-fixtures-per-league 5
