@@ -466,3 +466,77 @@ async def test_insufficient_model_data_persists_quote_only_observations(monkeypa
     assert quote["model_probability"] is None
     assert quote["fair_odds"] is None
     assert quote["status"] == "INSUFFICIENT_DATA"
+
+
+@pytest.mark.asyncio
+async def test_open_matchday_fetches_and_journals_odds_when_model_data_is_insufficient(monkeypatch):
+    import tools.recommendation as recommendation
+
+    def unavailable_forecast(*_args, **_kwargs):
+        return {
+            "available": False,
+            "reason": "Not enough completed matches for a reliable estimate.",
+            "candidates": [],
+        }
+
+    journal_calls = []
+
+    def fake_record(reports, **kwargs):
+        journal_calls.append((reports, kwargs))
+        return {"enabled": True, "recorded": 1}
+
+    monkeypatch.setattr(recommendation, "forecast_from_recent_form", unavailable_forecast)
+    monkeypatch.setattr(recommendation, "record_scan_reports", fake_record)
+
+    entry = {
+        "fixture": {
+            "id": "open-matchday:39:2026-12-10:Home FC:Away FC",
+            "date": "2026-12-10T20:00:00+00:00",
+            "league": {"id": 39, "name": "Premier League"},
+            "teams": {"home": {"name": "Home FC"}, "away": {"name": "Away FC"}},
+        },
+        "home_form": {"available": False},
+        "away_form": {"available": False},
+    }
+    odds_response = {
+        "success": True,
+        "retrieved_at": "2026-12-08T07:00:00+00:00",
+        "quota": {"requests_used": 1},
+        "data": [{
+            "id": "odds-event-456",
+            "home_team": "Home FC",
+            "away_team": "Away FC",
+            "commence_time": "2026-12-10T20:00:00+00:00",
+            "bookmakers": [{
+                "key": "examplebook",
+                "title": "ExampleBook",
+                "markets": [{
+                    "key": "h2h",
+                    "outcomes": [
+                        {"name": "Home FC", "price": 2.15},
+                        {"name": "Draw", "price": 3.25},
+                        {"name": "Away FC", "price": 3.50},
+                    ],
+                }],
+            }],
+        }],
+    }
+
+    result = await recommendation.predict_open_matchday_entry(
+        entry, odds_response=odds_response, record_to_journal=True
+    )
+
+    assert result["success"] is True
+    assert result["status"] == "INSUFFICIENT_DATA"
+    assert result["primary_pick"] is None
+    assert result["odds_available"] is True
+    assert len(result["available_odds"]) == 3
+    assert result["journal_recorded"] is True
+    assert len(journal_calls) == 1
+    saved_report = journal_calls[0][0][0]
+    assert saved_report["status"] == "INSUFFICIENT_DATA"
+    assert len(saved_report["candidates"]) == 3
+    assert all(item["quote_only"] for item in saved_report["candidates"])
+    assert all(item["model_probability"] is None for item in saved_report["candidates"])
+    assert all(item["fair_odds"] is None for item in saved_report["candidates"])
+    assert all(item["odds_source"] == "The Odds API" for item in saved_report["candidates"])

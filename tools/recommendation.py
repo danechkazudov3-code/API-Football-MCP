@@ -502,18 +502,6 @@ async def predict_open_matchday_entry(
         opponent_strengths,
     )
     forecast = forecast_from_recent_form(home_input, away_input)
-    if not forecast.get("available"):
-        return {
-            "success": False,
-            "status": "INSUFFICIENT_DATA",
-            "stage": "model",
-            "fixture": fixture,
-            "forecast": forecast,
-            "reason": forecast.get("reason", "Open-Matchday recent form is insufficient."),
-            "data_source": "open-matchday",
-            "model_validated": False,
-        }
-
     provider_response: dict[str, Any] = odds_response or {
         "success": False,
         "error": "The Odds API league mapping is unavailable.",
@@ -601,6 +589,27 @@ async def predict_open_matchday_entry(
         {"selection_key": key, **quote}
         for key, quote in sorted(best_prices.items())
     ]
+    if not forecast.get("available"):
+        # Expose and journal prices without inventing model probabilities.
+        candidates = [
+            {
+                "market": quote.get("market"),
+                "selection": quote.get("selection"),
+                "status": "INSUFFICIENT_DATA",
+                "model_probability": None,
+                "fair_odds": None,
+                "odds": quote.get("odds"),
+                "bookmaker": quote.get("bookmaker"),
+                "odds_source": quote.get("odds_source") or "The Odds API",
+                "odds_observed_at": quote.get("odds_observed_at"),
+                "provider_updated_at": quote.get("provider_updated_at"),
+                "implied_probability": quote.get("implied_probability"),
+                "no_vig_probability": quote.get("no_vig_probability"),
+                "market_complete": quote.get("market_complete"),
+                "quote_only": True,
+            }
+            for quote in available_odds
+        ]
 
     report = {
         "success": True,
@@ -653,6 +662,10 @@ async def predict_open_matchday_entry(
         "model_validated": False,
         "journal_recorded": False,
         "warning": (
+            "No model pick was generated because recent-form data is insufficient. Saved odds, "
+            "if any, are quote-only observations. The experimental Poisson model is not calibrated "
+            "or validated as a profitable betting strategy."
+            if not forecast.get("available") else
             "Experimental goals-based Poisson forecast. This path is not calibrated or validated "
             "as a profitable betting strategy. If odds are missing, fair odds are model estimates "
             "only and the result is not a bet recommendation."
