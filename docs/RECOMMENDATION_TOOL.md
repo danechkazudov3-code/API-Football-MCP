@@ -6,7 +6,7 @@ The MCP tool `predict_match_bet(fixture_id)` provides a first end-to-end pre-mat
 
 1. Calls `analyze_match` to load the fixture, recent form and experimental Poisson market probabilities.
 2. Makes one pre-match `/odds` request for that fixture.
-3. Prefers PARI quotes for each selection. If PARI has no quote for a selection, the best available non-PARI quote is retained and explicitly marked as a fallback.
+3. Requests The Odds API first for mapped competitions. If no usable matching event or market is available, API-Football odds may be used as an explicitly labelled fallback.
 4. Finds the preferred bookmaker's decimal price where available for supported selections:
    - Match Winner: Home / Draw / Away
    - Goals Over/Under: Over 2.5 / Under 2.5
@@ -53,7 +53,7 @@ For each complete supported market:
 - point-estimate EV remains model probability multiplied by the selected
   decimal price, minus 1 (for the supported markets without push settlement).
 
-The preferred bookmaker's selection price remains authoritative even when its market is incomplete. In that case no-vig probability, overround and edge are null; the system does not silently replace it with another bookmaker's quote. A non-PARI price is used only when PARI has no quote for that specific selection, and the returned candidate carries `bookmaker_policy=NON_PREFERRED_FALLBACK`, `bookmaker_fallback=true`, and an explicit reason. No-vig probabilities remain sourced from one complete bookmaker market.
+For each selection, the best eligible price is retained with its bookmaker identity. No-vig probabilities, overround and edge are calculated only from a complete market supplied by that same bookmaker. Incomplete markets do not receive a synthesized no-vig probability, and prices from different bookmakers are never combined.
 
 Each quoted price retains:
 - provider_updated_at: API-Football's fixture update timestamp for the odds feed;
@@ -84,7 +84,7 @@ probabilities remain experimental and VALUE_BET remains disabled.
 
 ## Current bookmaker policy
 
-The automatic pre-match recommendation tool prioritizes PARI. For each selection, a PARI quote wins even if another bookmaker offers a higher price. If PARI has no quote for that selection, the highest available non-PARI quote may be shown, but it is explicitly marked as a fallback. Each quote retains its bookmaker identity and fallback metadata. No-vig probabilities are calculated only from a complete market supplied by that same bookmaker; prices from different bookmakers are never combined to synthesize a market.
+The Odds API is the primary pre-match price source for mapped competitions. API-Football odds are used only as an explicitly labelled fallback when The Odds API cannot supply a matching usable event and market. No bookmaker receives a special priority. Each candidate retains its bookmaker identity and source. No-vig probabilities are calculated only from a complete market supplied by one bookmaker; prices from different bookmakers are never combined.
 
 A candidate can be `LEAN` only when both point-estimate EV is non-negative and no-vig edge is strictly positive. `VALUE_BET` additionally requires validated model status, an uncertainty lower bound, positive conservative edge, and the configured conservative EV threshold.
 
