@@ -376,3 +376,43 @@ def test_pitchapi_concurrent_unauthorized_requests_share_one_inflight_failure(mo
     assert all(result["status"] == "UNAUTHORIZED" for result in results)
     assert sum(result.get("cached") is True for result in results) == 17
 
+
+
+def test_pitchapi_unauthorized_credential_blocks_other_endpoints(monkeypatch):
+    monkeypatch.setenv("PITCHAPI_API_KEY", "pk_live_invalid-credential")
+    provider._AUTH_FAILURE_CACHE.clear()
+    provider._AUTH_FAILURE_CREDENTIAL_CACHE.clear()
+    provider._AUTH_FAILURE_LOCKS.clear()
+    provider._CACHE.clear()
+    calls = []
+
+    class FakeResponse:
+        status_code = 401
+
+        @staticmethod
+        def json():
+            return {"error": {"code": "UNAUTHORIZED", "message": "API key is invalid."}}
+
+    class FakeAsyncClient:
+        def __init__(self, *, timeout):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, exc_type, exc, traceback):
+            return False
+
+        async def get(self, url, *, headers, params):
+            calls.append(url)
+            return FakeResponse()
+
+    monkeypatch.setattr(provider.httpx, "AsyncClient", FakeAsyncClient)
+
+    first = asyncio.run(provider._get_json("/leagues"))
+    second = asyncio.run(provider._get_json("/matches/m_test/shots"))
+
+    assert first["status"] == "UNAUTHORIZED"
+    assert second["status"] == "UNAUTHORIZED"
+    assert second["cached"] is True
+    assert len(calls) == 1
