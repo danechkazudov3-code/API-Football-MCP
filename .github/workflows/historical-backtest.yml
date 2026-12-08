@@ -90,7 +90,7 @@ jobs:
               available = False
 
           with open(__import__("os").environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write(f"available={'true' if available else 'false'}\\n")
+              output.write(f"available={'true' if available else 'false'}\n")
 
           if not available:
               print("::notice::xG historical evaluation will be skipped; the upstream OpenPlay data release is unavailable.")
