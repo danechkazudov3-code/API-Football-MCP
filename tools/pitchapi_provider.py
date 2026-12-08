@@ -27,10 +27,21 @@ _CACHE: dict[str, tuple[float, Any]] = {}
 _CACHE_LOCK = threading.RLock()
 
 
+_TEAM_NAME_ALIASES = {
+    "man city": "manchester city",
+    "man utd": "manchester united",
+    "paris": "paris saint germain",
+    "leipzig": "rb leipzig",
+    "bayern munchen": "bayern munich",
+    "atletico": "atletico madrid",
+}
+
+
 def _normalize_name(value: str) -> str:
     decomposed = unicodedata.normalize("NFKD", str(value or ""))
     ascii_value = decomposed.encode("ascii", "ignore").decode("ascii").casefold()
-    return " ".join(re.sub(r"[^a-z0-9]+", " ", ascii_value).split())
+    normalized = " ".join(re.sub(r"[^a-z0-9]+", " ", ascii_value).split())
+    return _TEAM_NAME_ALIASES.get(normalized, normalized)
 
 
 def _cache_key(path: str, params: dict[str, Any] | None, api_key: str) -> str:
@@ -519,8 +530,9 @@ async def _fetch_team_xg_form(
             "replaced with zero or actual goals."
         ),
         "warning": (
-            "PitchAPI is an optional secondary xG source. This result is not yet "
-            "validated against StatZ or integrated into the production forecast."
+            "PitchAPI is an optional secondary xG source. The forecast may use these "
+            "xG/xGA rates when coverage is sufficient; they are not validated against "
+            "StatZ or calibrated as a profitable betting model."
         ),
     }
 

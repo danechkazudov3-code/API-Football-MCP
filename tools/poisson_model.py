@@ -178,6 +178,45 @@ def adjust_recent_form_for_opponents(
     }
 
 
+
+def adjust_recent_xg_form(
+    xg_form: dict[str, Any] | None,
+    *,
+    half_life_matches: float = 4.0,
+) -> dict[str, Any]:
+    """Time-weight PitchAPI xG/xGA observations without filling missing matches."""
+    if not isinstance(xg_form, dict):
+        return {"xg_form_available": False, "xg_matches_played": 0}
+    rows = sorted(
+        xg_form.get("recent_matches") or [],
+        key=lambda row: row.get("date") or "",
+    )
+    weighted = {"for": 0.0, "against": 0.0}
+    total_weight = 0.0
+    count = 0
+    for age, row in enumerate(reversed(rows)):
+        try:
+            xg_for = float(row.get("xg_for"))
+            xga = float(row.get("xg_against"))
+        except (TypeError, ValueError):
+            continue
+        if not (math.isfinite(xg_for) and math.isfinite(xga) and xg_for >= 0 and xga >= 0):
+            continue
+        weight = 0.5 ** (age / max(1.0, half_life_matches))
+        weighted["for"] += xg_for * weight
+        weighted["against"] += xga * weight
+        total_weight += weight
+        count += 1
+    available = count >= 3 and total_weight > 0
+    return {
+        "xg_form_available": available,
+        "xg_matches_played": count,
+        "average_xg_for": round(weighted["for"] / total_weight, 4) if available else None,
+        "average_xg_against": round(weighted["against"] / total_weight, 4) if available else None,
+        "xg_source": xg_form.get("source") or "PitchAPI",
+        "xg_recency_weighting": "exponential_half_life_4_matches",
+    }
+
 def estimate_goal_rates(
     home_form: dict[str, Any],
     away_form: dict[str, Any],
@@ -200,6 +239,24 @@ def estimate_goal_rates(
     ac = _rate(away_form, "average_goals_conceded")
     home_n = int(home_form.get("matches_played") or 0)
     away_n = int(away_form.get("matches_played") or 0)
+
+    home_xgf = _rate(home_form, "average_xg_for")
+    home_xga = _rate(home_form, "average_xg_against")
+    away_xgf = _rate(away_form, "average_xg_for")
+    away_xga = _rate(away_form, "average_xg_against")
+    xg_home_n = int(home_form.get("xg_matches_played") or 0)
+    xg_away_n = int(away_form.get("xg_matches_played") or 0)
+    xg_form_used = (
+        None not in (home_xgf, home_xga, away_xgf, away_xga)
+        and xg_home_n >= 3 and xg_away_n >= 3
+    )
+    if xg_form_used:
+        # xG is the primary recent process signal; actual goals retain a 30% weight.
+        hs = 0.70 * home_xgf + 0.30 * hs if hs is not None else home_xgf
+        hc = 0.70 * home_xga + 0.30 * hc if hc is not None else home_xga
+        ass = 0.70 * away_xgf + 0.30 * ass if ass is not None else away_xgf
+        ac = 0.70 * away_xga + 0.30 * ac if ac is not None else away_xga
+
     recent_available = None not in (hs, hc, ass, ac)
 
     season_available = bool(h.get("available") and a.get("available") and baseline)
@@ -217,7 +274,11 @@ def estimate_goal_rates(
         else:
             recent_weight = 0.0
             lambda_home, lambda_away = lambda_home_season, lambda_away_season
-        method = "venue_season_rates_blended_with_opponent_adjusted_recent_form"
+        method = (
+            "pitchapi_xg_xga_blended_with_goals_and_venue_season_rates"
+            if xg_form_used else
+            "venue_season_rates_blended_with_opponent_adjusted_recent_form"
+        )
         limitations = [
             "Recent form is time-decayed and opponent-adjusted using current season table strength where opponent rows are available.",
             "Current standings are a present-time snapshot; this feature must not be used as-is for historical walk-forward backtests.",
@@ -233,7 +294,11 @@ def estimate_goal_rates(
         lambda_home = (home_attack + away_defence) / 2 * home_advantage
         lambda_away = (away_attack + home_defence) / 2 / home_advantage
         recent_weight = None
-        method = "opponent_adjusted_time_weighted_recent_form_fallback"
+        method = (
+            "pitchapi_xg_xga_blended_with_recent_goals_fallback"
+            if xg_form_used else
+            "opponent_adjusted_time_weighted_recent_form_fallback"
+        )
         limitations = [
             "No complete season venue-rate baseline was available; a generic league prior was used.",
             "Opponent adjustment is only as complete as the current standings snapshot.",
@@ -261,7 +326,14 @@ def estimate_goal_rates(
         "away_recent_matches": away_n,
         "league_baseline": round(baseline, 4) if baseline else None,
         "home_advantage": home_advantage,
-        "limitations": limitations + ["Experimental model; not calibrated or validated for betting."],
+        "xg_form_used": xg_form_used,
+        "xg_matches_home": xg_home_n,
+        "xg_matches_away": xg_away_n,
+        "xg_blend_weight": 0.70 if xg_form_used else None,
+        "limitations": limitations + (
+            ["PitchAPI xG/xGA was blended 70/30 with recent actual goals; provider coverage and model calibration remain unverified."]
+            if xg_form_used else []
+        ) + ["Experimental model; not calibrated or validated for betting."],
     }
 
 def build_score_matrix(

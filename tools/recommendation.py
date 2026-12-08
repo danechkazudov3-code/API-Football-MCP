@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import os
 import re
 import unicodedata
 from datetime import datetime, timezone
@@ -13,7 +14,8 @@ from server import mcp
 from tools.analyzer import analyze_match
 from tools.prediction import evaluate_candidate, select_primary_candidate
 from tools.the_odds_api_provider import get_the_odds_api_soccer_odds
-from tools.poisson_model import adjust_recent_form_for_opponents, forecast_from_recent_form
+from tools.poisson_model import adjust_recent_form_for_opponents, adjust_recent_xg_form, forecast_from_recent_form
+from tools.pitchapi_provider import _fetch_team_xg_form
 from tools.prediction_journal import record_scan_reports
 
 
@@ -531,6 +533,30 @@ async def predict_open_matchday_entry(
         entry.get("model_away_form") or entry.get("away_form") or {},
         opponent_strengths,
     )
+    xg_provider_result: dict[str, Any] = {
+        "success": False,
+        "status": "NOT_APPLICABLE" if league_id != 2 else "NOT_CONFIGURED",
+        "provider": "PitchAPI",
+    }
+    if league_id == 2 and os.getenv("PITCHAPI_API_KEY", "").strip():
+        try:
+            xg_provider_result = await _fetch_team_xg_form(
+                "Champions League",
+                str(home_team.get("name") or ""),
+                str(away_team.get("name") or ""),
+                history_matches=5,
+            )
+        except Exception as exc:
+            xg_provider_result = {
+                "success": False,
+                "status": "PROVIDER_ERROR",
+                "provider": "PitchAPI",
+                "error": f"PitchAPI enrichment failed: {type(exc).__name__}",
+            }
+        if xg_provider_result.get("success"):
+            xg_teams = xg_provider_result.get("teams") or {}
+            home_input.update(adjust_recent_xg_form(xg_teams.get("home")))
+            away_input.update(adjust_recent_xg_form(xg_teams.get("away")))
     forecast = forecast_from_recent_form(home_input, away_input)
     provider_response: dict[str, Any] = odds_response or {
         "success": False,
@@ -666,6 +692,13 @@ async def predict_open_matchday_entry(
         "odds_error": odds_error,
         "odds_provider_match": provider_match,
         "odds_provider_quota": provider_response.get("quota"),
+        "xg_provider": {
+            "provider": "PitchAPI",
+            "status": xg_provider_result.get("status"),
+            "available": bool(xg_provider_result.get("success")),
+            "used_for_model": bool(forecast.get("goal_rates", {}).get("xg_form_used")),
+            "error": xg_provider_result.get("error"),
+        },
         "match_analysis": {
             "recent_form": {
                 "home": entry.get("home_form"),
@@ -679,12 +712,30 @@ async def predict_open_matchday_entry(
             "head_to_head": {"available": False, "reason": "Not supplied by Open-Matchday."},
             "injuries": {"available": False, "reason": "Not supplied by Open-Matchday."},
             "lineups": {"available": False, "reason": "Not supplied by Open-Matchday."},
-            "xg": {"available": False, "reason": "Open-Matchday does not supply xG/xGA."},
+            "xg": {
+                "available": bool(xg_provider_result.get("success")),
+                "provider": "PitchAPI" if xg_provider_result.get("success") else None,
+                "status": xg_provider_result.get("status"),
+                "used_for_model": bool(
+                    forecast.get("goal_rates", {}).get("xg_form_used")
+                ),
+                "teams": xg_provider_result.get("teams") if xg_provider_result.get("success") else None,
+                "data_quality": xg_provider_result.get("data_quality"),
+                "error": xg_provider_result.get("error"),
+                "reason": (
+                    None if xg_provider_result.get("success") else
+                    "PitchAPI xG/xGA is optional; the forecast falls back to actual-goals form."
+                ),
+            },
         },
         "data_source": "open-matchday",
         "data_limitations": [
             "Open-Matchday is a daily snapshot, not a live feed.",
-            "Recent form is based on actual goals and partial match statistics; no xG is supplied.",
+            (
+                "Recent actual goals come from Open-Matchday; team xG/xGA comes from PitchAPI shot-level data."
+                if xg_provider_result.get("success") else
+                "Recent form is based on actual goals and partial match statistics; xG/xGA is unavailable."
+            ),
             "No injuries, confirmed lineups or live match data are supplied.",
             "The Open-Matchday source is informational and non-commercial; attribution is required.",
             "The Odds API prices are live provider observations and may differ by bookmaker and update time.",
@@ -696,9 +747,13 @@ async def predict_open_matchday_entry(
             "if any, are quote-only observations. The experimental Poisson model is not calibrated "
             "or validated as a profitable betting strategy."
             if not forecast.get("available") else
-            "Experimental goals-based Poisson forecast. This path is not calibrated or validated "
-            "as a profitable betting strategy. If odds are missing, fair odds are model estimates "
-            "only and the result is not a bet recommendation."
+            (
+                "Experimental Poisson forecast using PitchAPI xG/xGA blended with recent actual goals. "
+                if forecast.get("goal_rates", {}).get("xg_form_used") else
+                "Experimental goals-based Poisson forecast. "
+            )
+            + "This path is not calibrated or validated as a profitable betting strategy. "
+            "If odds are missing, fair odds are model estimates only and the result is not a bet recommendation."
         ),
     }
     if record_to_journal:
