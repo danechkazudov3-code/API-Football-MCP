@@ -31,7 +31,7 @@ This report records the reproducible temporal holdout evaluation run on 4 Decemb
 - Holdout odds coverage: 1,709/1,709.
 - Data provider: Football-Data.co.uk.
 - Historical market reference: same-source average closing 1X2 odds, converted to no-vig probabilities.
-- These historical prices are **not PARI odds** and are not substituted for PARI in the live recommendation flow.
+- These historical prices are an offline benchmark only; live recommendations use the configured live odds providers.
 
 The backtest is chronological. Team identifiers are unified by league and normalized team name across seasons. Team form and opponent-strength inputs use only results available before each fixture. Venue-specific rates require at least three prior matches at each venue and are shrunk toward the prior league scoring rate.
 
@@ -109,11 +109,11 @@ Intervals are paired percentile bootstrap intervals for match-level model-minus-
 4. The model/market blend is not enabled: its training-fitted model weight was zero.
 5. `VALUE_BET` remains disabled until independent, time-safe validation and uncertainty bounds are established. Positive point-estimate EV may only be shown as a tentative `LEAN`, not as proof of value.
 6. ROI, closing-line value (CLV), staking performance and drawdown have not been evaluated. No profitability claim is made.
-7. Current historical odds are Football-Data.co.uk average closing prices, not PARI. Live PARI snapshots must be collected separately before a PARI-specific strategy can be evaluated.
+7. Current historical odds are Football-Data.co.uk average closing prices. They are not interchangeable with live bookmaker quotes.
 
 ## Required next work
 
-- Collect and persist timestamped The Odds API odds without mixing bookmakers; keep bookmaker identity and provider update times. PARI is no longer a required source.
+- Collect and persist timestamped The Odds API odds without mixing bookmakers; keep bookmaker identity and provider update times.
 - If a free PitchAPI key becomes available, evaluate its xG/xGA data as a research-only input. Do not enable it in production unless it improves later untouched holdouts.
 - Build chronological backtests from timestamped odds actually observed by The Odds API; the free tier does not include historical odds snapshots. Do not automatically ingest Football-Data.co.uk because its terms restrict automated bots/scrapers/AI.
 - Use paired match-level bootstrap intervals for market-comparison uncertainty, then assess calibration stability across leagues and time.
@@ -129,7 +129,7 @@ On 1,708 holdout matches, the xG variant underperformed the goals baseline:
 - Log Loss difference (xG minus goals): +0.00852; paired bootstrap 95% CI +0.00214 to +0.01488.
 - Brier difference: +0.00623; paired bootstrap 95% CI +0.00166 to +0.01054.
 
-On the 1,324 holdout matches with complete Football-Data.co.uk average closing 1X2 prices, both models also underperformed the no-vig market. The xG variant did not improve the baseline and is not promoted into production. These odds are not PARI prices; no ROI or CLV was evaluated.
+On the 1,324 holdout matches with complete Football-Data.co.uk average closing 1X2 prices, both models also underperformed the no-vig market. The xG variant did not improve the baseline and is not promoted into production. No ROI or CLV was evaluated.
 
 Full methodology and results: [OPENPLAY_XG_BACKTEST.md](OPENPLAY_XG_BACKTEST.md).
 
@@ -142,4 +142,4 @@ The historical backtest now compares Over/Under 2.5 against a complete same-sour
 - Goals baseline Brier 0.24742 vs market 0.24128; difference +0.00614 (95% CI +0.00251 to +0.01005).
 - xG-driven Brier 0.24553 vs market 0.24128; difference +0.00425 (95% CI +0.00077 to +0.00787).
 
-The xG variant's paired improvement over the goals baseline on totals is inconclusive: Log Loss difference -0.00150 (95% CI -0.00635 to +0.00337), Brier difference -0.00075 (95% CI -0.00305 to +0.00151). Both intervals include zero. The closing market remains better than either model on this holdout. These are historical market averages, not PARI prices; no ROI or CLV was evaluated.
+The xG variant's paired improvement over the goals baseline on totals is inconclusive: Log Loss difference -0.00150 (95% CI -0.00635 to +0.00337), Brier difference -0.00075 (95% CI -0.00305 to +0.00151). Both intervals include zero. The closing market remains better than either model on this holdout. These are historical market averages; no ROI or CLV was evaluated.
