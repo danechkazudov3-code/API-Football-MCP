@@ -411,6 +411,25 @@ async def _load_fixture_odds(analysis: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _summarize_odds_provider_events(
+    events: list[dict[str, Any]],
+    matches: list[tuple[dict[str, Any], dict[str, Any]]],
+    *,
+    limit: int = 10,
+) -> list[dict[str, Any]]:
+    """Expose names/dates/status only to diagnose provider event resolution."""
+    summaries = []
+    for event, result in matches[:limit]:
+        summaries.append({
+            "event_id": event.get("id"),
+            "home_team": event.get("home_team"),
+            "away_team": event.get("away_team"),
+            "commence_time": event.get("commence_time"),
+            "match_status": result.get("status"),
+        })
+    return summaries
+
+
 def match_odds_api_event_to_open_matchday_fixture(
     event: dict[str, Any],
     fixture: dict[str, Any],
@@ -546,6 +565,8 @@ async def predict_open_matchday_entry(
                         if date_mismatch else
                         "No exact Odds API event matched the Open-Matchday fixture."
                     ),
+                    "events_checked": len(events),
+                    "event_candidates": _summarize_odds_provider_events(events, matches),
                 }
                 odds_error = provider_match["reason"]
         else:

@@ -302,3 +302,50 @@ def test_open_matchday_alias_does_not_allow_home_away_swap():
     result = match_odds_api_event_to_open_matchday_fixture(event, fixture)
 
     assert result["status"] == "NOT_FOUND"
+
+
+
+def test_rayo_athletic_open_matchday_kickoff_matches_odds_api_utc_time():
+    fixture = {
+        "id": "open-matchday:140:2026-12-09:Rayo Vallecano:Athletic Club",
+        "date": "2026-12-09T20:00:00+01:00",
+        "teams": {
+            "home": {"name": "Rayo Vallecano"},
+            "away": {"name": "Athletic Club"},
+        },
+    }
+    event = {
+        "id": "odds-event-rayo-athletic",
+        "home_team": "Rayo Vallecano",
+        "away_team": "Athletic Bilbao",
+        "commence_time": "2026-12-09T19:00:00Z",
+    }
+
+    result = match_odds_api_event_to_open_matchday_fixture(event, fixture)
+
+    assert result["status"] == "MATCHED"
+    assert result["date_delta_days"] == 0
+
+
+
+def test_odds_provider_event_diagnostics_exclude_prices_and_keys():
+    from tools.recommendation import _summarize_odds_provider_events
+
+    event = {
+        "id": "event-1",
+        "home_team": "Rayo Vallecano",
+        "away_team": "Athletic Bilbao",
+        "commence_time": "2026-12-09T19:00:00Z",
+        "bookmakers": [{"key": "private-market", "markets": [{"price": 2.0}]}],
+    }
+    result = {"status": "NOT_FOUND", "reason": "team names differ"}
+
+    summary = _summarize_odds_provider_events([event], [(event, result)])
+
+    assert summary == [{
+        "event_id": "event-1",
+        "home_team": "Rayo Vallecano",
+        "away_team": "Athletic Bilbao",
+        "commence_time": "2026-12-09T19:00:00Z",
+        "match_status": "NOT_FOUND",
+    }]

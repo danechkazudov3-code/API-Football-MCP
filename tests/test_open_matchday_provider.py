@@ -82,3 +82,10 @@ def test_opponent_strengths_use_only_supplied_completed_results():
     ])
     assert set(strengths) == {"Strong", "Weak", "Average"}
     assert strengths["Strong"]["attack_index"] > strengths["Weak"]["attack_index"]
+
+
+
+def test_open_matchday_fixture_kickoff_uses_documented_fixed_cet_offset():
+    from tools.open_matchday_provider import _fixture_kickoff
+
+    assert _fixture_kickoff("2026-12-09", "20:00") == "2026-12-09T20:00:00+01:00"
