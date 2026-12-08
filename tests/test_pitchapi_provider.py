@@ -180,3 +180,18 @@ def test_previous_season_resolution():
     assert provider._previous_season("2026/2027") == "2025/2026"
     assert provider._previous_season("2026") == "2025"
     assert provider._previous_season("unknown") is None
+
+
+@pytest.mark.parametrize(
+    ("open_matchday_name", "pitchapi_name"),
+    [
+        ("Man City", "Manchester City"),
+        ("Man Utd", "Manchester United"),
+        ("Paris", "Paris Saint-Germain"),
+        ("Leipzig", "RB Leipzig"),
+        ("Bayern München", "Bayern Munich"),
+        ("Atlético", "Atletico Madrid"),
+    ],
+)
+def test_open_matchday_club_names_normalize_to_pitchapi_names(open_matchday_name, pitchapi_name):
+    assert provider._normalize_name(open_matchday_name) == provider._normalize_name(pitchapi_name)
