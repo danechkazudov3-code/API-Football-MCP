@@ -55,14 +55,13 @@ def extract_best_prices(
     odds_response: dict[str, Any],
     *,
     allowed_bookmakers: set[str] | None = None,
-    preferred_bookmaker: str = "PARI",
 ) -> dict[str, dict[str, Any]]:
-    """Prefer the configured bookmaker; explicitly label other-book fallback prices.
+    """Select the best available API-Football quote without a bookmaker preference.
 
-    An optional allowlist can restrict providers, using exact normalized names.
-    PARI is preferred by default. If it has no quote for a selection, the best
-    available non-PARI quote is returned with an explicit fallback marker.
-    No-vig probabilities are never synthesized across bookmakers.
+    An optional allowlist restricts providers using exact normalized names.
+    Each no-vig probability is calculated only from a complete market offered
+    by the same bookmaker; selections from different bookmakers are never
+    combined to synthesize a market probability.
     """
     best: dict[str, dict[str, Any]] = {}
     if not odds_response.get("success"):
@@ -72,7 +71,6 @@ def extract_best_prices(
         {_normalize_bookmaker_name(name) for name in allowed_bookmakers}
         if allowed_bookmakers is not None else None
     )
-    preferred_name = _normalize_bookmaker_name(preferred_bookmaker)
     observed_at = odds_response.get("retrieved_at")
     for fixture in odds_response.get("data") or []:
         provider_updated_at = fixture.get("update")
@@ -92,7 +90,7 @@ def extract_best_prices(
                         price = float(value.get("odd"))
                     except (TypeError, ValueError):
                         continue
-                    if price <= 1.0:
+                    if not math.isfinite(price) or price <= 1.0:
                         continue
                     group = _market_group(key)
                     if group:
@@ -103,24 +101,18 @@ def extract_best_prices(
                 complete = required.issubset(selections)
                 implied = {key: 1.0 / selections[key] for key in required if key in selections}
                 overround = sum(implied.values()) if complete else None
-                if complete and (overround is None or overround <= 0):
+                if complete and (overround is None or not math.isfinite(overround) or overround <= 0):
                     complete = False
                     overround = None
 
                 for key, price in selections.items():
-                    is_preferred = bool(preferred_name) and (
-                        _normalize_bookmaker_name(book_name) == preferred_name
-                    )
                     quote = {
                         "odds": price,
                         "bookmaker": book_name,
-                        "preferred_bookmaker": preferred_bookmaker,
-                        "bookmaker_policy": "PREFERRED" if is_preferred else "NON_PREFERRED_FALLBACK",
-                        "bookmaker_fallback": not is_preferred,
-                        "bookmaker_fallback_reason": (
-                            None if is_preferred else
-                            f"{preferred_bookmaker} quote unavailable for this selection"
-                        ),
+                        "preferred_bookmaker": None,
+                        "bookmaker_policy": "BEST_AVAILABLE",
+                        "bookmaker_fallback": False,
+                        "bookmaker_fallback_reason": None,
                         "implied_probability": round(1.0 / price, 6),
                         "no_vig_probability": (
                             round(implied[key] / overround, 6)
@@ -133,14 +125,7 @@ def extract_best_prices(
                         "odds_source": "API-Football",
                     }
                     current = best.get(key)
-                    if (
-                        current is None
-                        or (current.get("bookmaker_fallback") and not quote["bookmaker_fallback"])
-                        or (
-                            current.get("bookmaker_fallback") == quote["bookmaker_fallback"]
-                            and price > current["odds"]
-                        )
-                    ):
+                    if current is None or price > current["odds"]:
                         best[key] = quote
     return best
 
@@ -391,9 +376,9 @@ async def _load_fixture_odds(analysis: dict[str, Any]) -> dict[str, Any]:
         "best_prices": fallback_prices,
         "response": fallback_response,
         "source": (
-            "API-Football fallback (PARI preferred; non-PARI quotes explicitly marked)"
+            "API-Football fallback (best available bookmaker; explicitly labelled)"
             if fallback_used else
-            "API-Football (PARI preferred; non-PARI quotes explicitly marked)"
+            "API-Football odds (best available bookmaker; explicitly labelled)"
         ),
         "fallback_reason": provider_error,
         "provider_match": provider_match,
