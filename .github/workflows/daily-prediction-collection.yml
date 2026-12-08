@@ -66,4 +66,4 @@ jobs:
           THE_ODDS_API_KEY: ${{ secrets.THE_ODDS_API_KEY }}
           PREDICTION_JOURNAL_DATABASE_URL: ${{ secrets.PREDICTION_JOURNAL_DATABASE_URL }}
         run: |
-          python scripts/daily_prediction_collector.py --days-ahead 2 --max-fixtures-per-league 5
+          python scripts/daily_prediction_collector.py --days-ahead 4 --max-fixtures-per-league 5
