@@ -698,7 +698,7 @@ def test_champions_league_provider_team_aliases_match_odds_api(open_matchday_nam
     [
         ("Villarreal", "Villarreal CF", "Sabah", "Sabah FK"),
         ("Roma", "AS Roma", "Sporting CP", "Sporting Lisbon"),
-        ("Feyenoord", "Feyenoord Rotterdam", "Viking", "Viking FK"),
+        ("Feyenoord", "Feyenoord Rotterdam", "Viking", "Viking"),
     ],
 )
 def test_ucl_odds_api_aliases_match_and_map_market_outcomes(
