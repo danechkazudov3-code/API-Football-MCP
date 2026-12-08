@@ -1,15 +1,27 @@
 # The Odds API provider
 
-Status: **read-only adapter implemented; live account and coverage not yet verified**.
+Status: live key verified; read-only odds integration exercised against the production provider on 2026-12-04.
 
-## Why this provider
+## Provider and free-tier operation
 
-The Odds API publishes a free tier with 500 credits per month, soccer competition
-coverage, EU/UK bookmaker regions, and the featured markets h2h (1X2), spreads,
-and totals. Its sports catalogue endpoint does not consume quota. A normal odds
-request costs one credit per market per region; therefore the default h2h +
-totals request in one region costs two credits. The free tier does not include
-historical odds snapshots.
+The Odds API is the primary bookmaker-odds source. The Render service has
+THE_ODDS_API_KEY configured. A production smoke test on 2026-12-04 succeeded
+using the EU region and returned:
+
+- 40 soccer competitions in the provider catalogue;
+- 20 upcoming EPL events;
+- 24 bookmakers;
+- 410 complete 1X2 markets;
+- 276 totals markets, including 195 complete Over/Under 2.5 lines.
+
+The observed free-tier quota at that smoke test was 489 credits remaining after
+11 credits used. These are historical test observations, not a guarantee of
+current event coverage or remaining quota.
+
+The sports catalogue endpoint does not consume monthly odds credits. A normal
+request for h2h and totals in one region costs two credits. The free tier does
+not include historical odds snapshots. The system must not enable paid billing
+or create paid resources.
 
 Official references:
 - https://the-odds-api.com/
@@ -17,58 +29,55 @@ Official references:
 
 ## Configuration
 
-Set the Render environment variable `THE_ODDS_API_KEY` after obtaining a free
-provider key. The key is sent only in the `x-api-key` header; it is not returned
-in tool output or logged by this adapter. No paid plan or resource is required.
+Render environment variable: THE_ODDS_API_KEY. The key is sent only in the
+x-api-key header. It is not returned in tool output or logged by this adapter.
 
 ## MCP tools
 
-- `get_the_odds_api_soccer_sports(include_inactive=False)`: lists supported
-  soccer competition keys. The catalogue request does not consume monthly
-  odds credits.
-- `get_the_odds_api_soccer_odds(sport_key, regions="eu", markets="h2h,totals")`:
-  fetches upcoming/live events and bookmaker markets. Use exact `soccer_*`
+- get_the_odds_api_soccer_sports(include_inactive=False): lists supported
+  soccer competition keys. The catalogue request does not consume quota.
+- get_the_odds_api_soccer_odds(sport_key, regions="eu", markets="h2h,totals"):
+  fetches upcoming/live events and bookmaker markets. Use exact soccer_*
   keys from the catalogue. The response preserves event IDs, team names,
   kickoff, bookmaker keys, market outcomes, prices, and provider update times.
   Quota counters are returned when present.
 
-## Safety and integration boundary
-
-This adapter is read-only. It does not place bets, modify the prediction journal,
-or feed the production recommendation engine. The model integration remains
-disabled until all of the following are checked against a real free-tier key:
-
-1. Soccer competitions needed by the project are actually available.
-2. EU/UK regions return useful bookmaker coverage on the free tier.
-3. Full 1X2 markets and the required totals lines are returned for target events.
-4. Event matching to the project's fixture IDs is deterministic using teams,
-   competition, and kickoff; ambiguous matches fail closed.
-5. Quote timestamps and suspended/closed market behaviour are handled.
-6. Free-tier usage is sufficient for the selected polling schedule.
-
-The provider's free tier is a constrained source for a hobby workflow, not a
-guarantee of continuous high-frequency live odds. Do not silently substitute
-another bookmaker or mix bookmakers when computing no-vig market probabilities.
-Do not enable paid billing.
-
-
 ## Recommendation integration
 
-The pre-match recommendation workflow uses this provider first for mapped
-competitions (API-Football league IDs 39, 140, 135, 78, 61, 2 and 3). It
-requests EU-region h2h and totals markets, then accepts an event only when
-normalized home/away team names match exactly and kickoff is within 15 minutes
-of the API-Football fixture. Ambiguous or unmatched events are rejected.
+The pre-match workflow calls The Odds API first for mapped competitions
+(API-Football league IDs 39, 140, 135, 78, 61, 2 and 3). It requests EU-region
+h2h and totals markets, then accepts an event only when normalized home/away
+team names match exactly and kickoff is within 15 minutes of the fixture.
+Ambiguous or unmatched events are rejected.
 
-The pricing layer extracts 1X2 and the Over/Under 2.5 line. No-vig probabilities
-are computed only from complete markets from the same bookmaker. If The Odds
-API is unavailable, unsupported for the league, has no exact event match, or
-returns no usable market, API-Football odds are used as an explicitly labelled
-fallback. Prices from different providers are not mixed in one recommendation.
+The pricing layer extracts 1X2 and Over/Under 2.5. A no-vig probability is
+calculated only from a complete market supplied by one bookmaker. The best
+available price for each selection is retained with its bookmaker identity;
+prices from different bookmakers are never combined to synthesize a no-vig
+market.
 
-The integration does not make the Poisson model validated. `VALUE_BET` remains
-disabled until chronological out-of-sample calibration and validation pass.
+If The Odds API is unavailable, the league is unsupported, no exact event
+matches, or no usable market is returned, API-Football odds may be used as an
+explicitly labelled fallback. PARI is not preferred, required, or integrated
+as a special case. Fallback prices are not presented as The Odds API prices.
 
+A successful production smoke test on 2026-12-04 also matched three provider
+events to the Open-Matchday daily EPL fixture snapshot. One experimental
+forecast smoke test successfully attached The Odds API prices to a matched
+fixture. That test did not create a prediction-journal entry.
+
+## Safety and limitations
+
+- The adapter is read-only and does not place bets.
+- Live bookmaker availability, suspended markets, and timestamps must be
+  checked on each request; historical smoke-test coverage is not a live quote.
+- Open-Matchday is a daily fixture/form snapshot, not a live match-data feed.
+- The Odds API free tier is constrained and is not a guarantee of continuous
+  high-frequency polling.
+- Do not silently substitute another bookmaker or mix bookmakers when
+  computing no-vig probabilities.
+- The model remains experimental. VALUE_BET stays disabled until
+  chronological out-of-sample calibration and validation pass.
 
 ## Current-season fixture/form fallback
 
@@ -76,10 +85,10 @@ When API-Football cannot provide current-season fixtures, the recommendation
 workflow can use the existing Open-Matchday daily snapshot for five major
 European leagues. It uses exact normalized team names and a date filter to
 resolve the fixture, then matches it to a The Odds API event by exact teams
-and calendar date within one day. The Odds API event kickoff is used for
-strict 15-minute event/fixture matching before market extraction.
+and calendar date within one day. The Odds API event kickoff is then used for
+strict 15-minute matching before market extraction.
 
 Open-Matchday is informational/non-commercial, refreshed daily, and does not
-supply xG, injuries, lineups or live data. This fallback does not write
-prediction journal records. It remains experimental and must not be presented
-as a validated betting strategy.
+supply xG, injuries, lineups, or live data. This fallback does not write
+prediction-journal records unless explicitly requested by a caller, and it
+remains experimental.
