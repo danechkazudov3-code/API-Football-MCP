@@ -3,6 +3,9 @@ import asyncio
 import json
 import os
 import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from tools.pitchapi_provider import (
     get_pitchapi_xg_provider_status,
