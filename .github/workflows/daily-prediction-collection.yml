@@ -9,6 +9,7 @@ on:
       - "scripts/daily_prediction_collector.py"
       - "tools/recommendation.py"
       - "tools/open_matchday_provider.py"
+      - "tests/test_recommendation.py"
       - "tools/recommendation.py"
       - "tools/open_matchday_provider.py"
   schedule:
