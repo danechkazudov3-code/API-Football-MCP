@@ -21,6 +21,7 @@ LEAGUES = {
     135: ("ITA_1_serie-a", "Serie A"),
     78: ("GER_1_bundesliga", "Bundesliga"),
     61: ("FRA_1_ligue-1", "Ligue 1"),
+    2: ("UEFA_1_champions-league", "UEFA Champions League"),
 }
 SEASON_CODE = "2627"
 SOURCE = "open-matchday"
