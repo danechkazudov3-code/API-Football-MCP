@@ -1,3 +1,5 @@
+import pytest
+
 from tools.open_matchday_provider import LEAGUES, _form
 
 
@@ -7,6 +9,7 @@ def test_open_matchday_maps_major_european_leagues():
     assert LEAGUES[135][0] == "ITA_1_serie-a"
     assert LEAGUES[78][0] == "GER_1_bundesliga"
     assert LEAGUES[61][0] == "FRA_1_ligue-1"
+    assert LEAGUES[2] == ("UEFA_1_champions-league", "UEFA Champions League")
 
 
 def test_open_matchday_form_uses_only_completed_matches_and_limits_to_ten():
@@ -89,3 +92,43 @@ def test_open_matchday_fixture_kickoff_uses_documented_fixed_cet_offset():
     from tools.open_matchday_provider import _fixture_kickoff
 
     assert _fixture_kickoff("2026-12-09", "20:00") == "2026-12-09T20:00:00+01:00"
+
+
+@pytest.mark.asyncio
+async def test_open_matchday_loads_champions_league_fixtures_and_recent_results(monkeypatch):
+    from tools import open_matchday_provider as provider
+
+    fixture_rows = [{
+        "gw": "6", "date": "2026-12-08", "time": "21:00",
+        "home": "Barcelona", "away": "Man City",
+    }]
+    result_rows = [
+        {"date": "2026-11-25", "home": "Sabah", "away": "Barcelona", "ft_home": "1", "ft_away": "4"},
+        {"date": "2026-11-24", "home": "Man City", "away": "Napoli", "ft_home": "2", "ft_away": "2"},
+        {"date": "2026-11-04", "home": "Barcelona", "away": "Aston Villa", "ft_home": "3", "ft_away": "0"},
+        {"date": "2026-11-04", "home": "Leipzig", "away": "Man City", "ft_home": "2", "ft_away": "3"},
+    ]
+
+    async def fake_csv_rows(url):
+        if "fixtures_2627.csv" in url:
+            return fixture_rows
+        if "results_2627.csv" in url:
+            return result_rows
+        raise AssertionError(f"Unexpected Open-Matchday URL: {url}")
+
+    monkeypatch.setattr(provider, "_csv_rows", fake_csv_rows)
+
+    result = await provider.fetch_open_matchday_scan(
+        2, "2026-12-08", "2026-12-08", 10
+    )
+
+    assert result["success"] is True
+    assert result["league"] == "UEFA Champions League"
+    assert len(result["fixtures"]) == 1
+    entry = result["fixtures"][0]
+    assert entry["fixture"]["teams"]["home"]["name"] == "Barcelona"
+    assert entry["fixture"]["teams"]["away"]["name"] == "Man City"
+    assert entry["home_form"]["matches_played"] == 2
+    assert entry["away_form"]["matches_played"] == 2
+    assert entry["home_form"]["goals_scored"] == 7
+    assert entry["away_form"]["goals_scored"] == 5
