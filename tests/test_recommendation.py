@@ -2,7 +2,12 @@
 
 import pytest
 
-from tools.recommendation import extract_best_prices, predict_match_bet
+from tools.recommendation import (
+    extract_best_prices,
+    extract_the_odds_api_prices,
+    match_odds_api_event_to_open_matchday_fixture,
+    predict_match_bet,
+)
 
 
 def test_extract_best_prices_and_no_vig_are_bookmaker_consistent():
@@ -217,3 +222,83 @@ def test_api_football_fallback_does_not_match_bookmaker_prefixes():
         }],
     }
     assert extract_best_prices(response, allowed_bookmakers={"Book A"}) == {}
+
+
+
+def test_open_matchday_matches_verified_provider_alias_athletic_bilbao():
+    fixture = {
+        "id": "open-matchday:140:2026-12-09:Athletic Club:Real Madrid",
+        "date": "2026-12-09T20:00:00",
+        "teams": {
+            "home": {"name": "Athletic Club"},
+            "away": {"name": "Real Madrid"},
+        },
+    }
+    event = {
+        "id": "odds-event-1",
+        "home_team": "Athletic Bilbao",
+        "away_team": "Real Madrid",
+        "commence_time": "2026-12-09T20:00:00Z",
+    }
+
+    result = match_odds_api_event_to_open_matchday_fixture(event, fixture)
+
+    assert result["status"] == "MATCHED"
+
+
+def test_open_matchday_alias_is_used_for_market_outcome_mapping():
+    fixture = {
+        "id": "fixture-1",
+        "date": "2026-12-09T20:00:00",
+        "teams": {
+            "home": {"name": "Athletic Club"},
+            "away": {"name": "Real Madrid"},
+        },
+    }
+    response = {
+        "success": True,
+        "retrieved_at": "2026-12-08T05:07:49Z",
+        "data": [{
+            "id": "odds-event-1",
+            "home_team": "Athletic Bilbao",
+            "away_team": "Real Madrid",
+            "commence_time": "2026-12-09T20:00:00Z",
+            "bookmakers": [{
+                "key": "testbook",
+                "title": "TestBook",
+                "markets": [{
+                    "key": "h2h",
+                    "outcomes": [
+                        {"name": "Athletic Bilbao", "price": 2.10},
+                        {"name": "Real Madrid", "price": 3.40},
+                        {"name": "Draw", "price": 3.20},
+                    ],
+                }],
+            }],
+        }],
+    }
+
+    prices, match = extract_the_odds_api_prices(response, fixture)
+
+    assert match["status"] == "MATCHED"
+    assert prices["home_win"]["odds"] == 2.10
+    assert prices["home_win"]["bookmaker"] == "TestBook"
+
+
+def test_open_matchday_alias_does_not_allow_home_away_swap():
+    fixture = {
+        "date": "2026-12-09T20:00:00",
+        "teams": {
+            "home": {"name": "Athletic Club"},
+            "away": {"name": "Real Madrid"},
+        },
+    }
+    event = {
+        "home_team": "Real Madrid",
+        "away_team": "Athletic Bilbao",
+        "commence_time": "2026-12-09T20:00:00Z",
+    }
+
+    result = match_odds_api_event_to_open_matchday_fixture(event, fixture)
+
+    assert result["status"] == "NOT_FOUND"
