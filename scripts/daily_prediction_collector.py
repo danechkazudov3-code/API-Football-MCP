@@ -13,7 +13,14 @@ import math
 import os
 import sys
 from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
 from typing import Any
+
+# Running this file by path sets sys.path[0] to scripts/, not the repository root.
+# Add the project root so imports from the top-level tools package work in CI.
+PROJECT_ROOT = str(Path(__file__).resolve().parents[1])
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
 
 from tools.open_matchday_provider import LEAGUES, fetch_open_matchday_scan
 from tools.prediction_journal import record_scan_reports
