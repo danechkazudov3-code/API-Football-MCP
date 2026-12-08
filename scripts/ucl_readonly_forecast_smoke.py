@@ -10,8 +10,14 @@ import argparse
 import asyncio
 import json
 import os
+import sys
 from datetime import date, datetime, timezone
+from pathlib import Path
 from typing import Any
+
+PROJECT_ROOT = str(Path(__file__).resolve().parents[1])
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
 
 from tools.open_matchday_provider import fetch_open_matchday_scan
 from tools.recommendation import (
