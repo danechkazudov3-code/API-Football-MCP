@@ -25,6 +25,7 @@ BASE_URL = "https://api.pitchapi.dev/v1"
 _TIMEOUT_SECONDS = 20.0
 _CACHE: dict[str, tuple[float, Any]] = {}
 _AUTH_FAILURE_CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
+_AUTH_FAILURE_LOCKS: dict[str, asyncio.Lock] = {}
 _AUTH_FAILURE_TTL_SECONDS = 900
 _CACHE_LOCK = threading.RLock()
 
@@ -91,6 +92,25 @@ def _auth_failure_set(key: str, value: dict[str, Any]) -> None:
         )
 
 
+
+def _auth_failure_lock(key: str) -> asyncio.Lock:
+    """Return a per-event-loop, per-request lock to coalesce concurrent auth failures."""
+    loop_key = f"{id(asyncio.get_running_loop())}:{key}"
+    with _CACHE_LOCK:
+        lock = _AUTH_FAILURE_LOCKS.get(loop_key)
+        if lock is None:
+            # Bound lock bookkeeping across short-lived event loops and unique requests.
+            if len(_AUTH_FAILURE_LOCKS) >= 1024:
+                for stale_key, stale_lock in list(_AUTH_FAILURE_LOCKS.items()):
+                    if not stale_lock.locked():
+                        _AUTH_FAILURE_LOCKS.pop(stale_key, None)
+                    if len(_AUTH_FAILURE_LOCKS) < 768:
+                        break
+            lock = asyncio.Lock()
+            _AUTH_FAILURE_LOCKS[loop_key] = lock
+        return lock
+
+
 async def _get_json(
     path: str,
     *,
@@ -112,63 +132,64 @@ async def _get_json(
         }
 
     key = _cache_key(path, params, api_key)
-    auth_failure = _auth_failure_get(key)
-    if auth_failure is not None:
-        return auth_failure
-    if ttl_seconds:
-        cached = _cache_get(key)
-        if cached is not None:
-            return {"success": True, "status": "OK", "data": cached, "cached": True}
+    async with _auth_failure_lock(key):
+        auth_failure = _auth_failure_get(key)
+        if auth_failure is not None:
+            return auth_failure
+        if ttl_seconds:
+            cached = _cache_get(key)
+            if cached is not None:
+                return {"success": True, "status": "OK", "data": cached, "cached": True}
 
-    try:
-        async with httpx.AsyncClient(timeout=_TIMEOUT_SECONDS) as client:
-            response = await client.get(
-                f"{BASE_URL}{path}",
-                headers={"X-API-KEY": api_key},
-                params=params,
-            )
-    except httpx.TimeoutException:
-        return {"success": False, "status": "TIMEOUT", "error": "PitchAPI request timed out."}
-    except httpx.HTTPError as exc:
-        return {"success": False, "status": "NETWORK_ERROR", "error": str(exc)}
+        try:
+            async with httpx.AsyncClient(timeout=_TIMEOUT_SECONDS) as client:
+                response = await client.get(
+                    f"{BASE_URL}{path}",
+                    headers={"X-API-KEY": api_key},
+                    params=params,
+                )
+        except httpx.TimeoutException:
+            return {"success": False, "status": "TIMEOUT", "error": "PitchAPI request timed out."}
+        except httpx.HTTPError as exc:
+            return {"success": False, "status": "NETWORK_ERROR", "error": str(exc)}
 
-    try:
-        payload = response.json()
-    except ValueError:
-        return {
-            "success": False,
-            "status": "INVALID_RESPONSE",
-            "http_status": response.status_code,
-            "error": "PitchAPI returned a non-JSON response.",
-        }
+        try:
+            payload = response.json()
+        except ValueError:
+            return {
+                "success": False,
+                "status": "INVALID_RESPONSE",
+                "http_status": response.status_code,
+                "error": "PitchAPI returned a non-JSON response.",
+            }
 
-    if response.status_code >= 400:
-        error = payload.get("error") if isinstance(payload, dict) else {}
-        error = error if isinstance(error, dict) else {}
-        code = str(error.get("code") or f"HTTP_{response.status_code}")
-        message = str(error.get("message") or "PitchAPI request failed.")
-        failure = {
-            "success": False,
-            "status": code,
-            "http_status": response.status_code,
-            "error": message,
-        }
-        if response.status_code == 401 or code == "UNAUTHORIZED":
-            _auth_failure_set(key, failure)
-        return failure
+        if response.status_code >= 400:
+            error = payload.get("error") if isinstance(payload, dict) else {}
+            error = error if isinstance(error, dict) else {}
+            code = str(error.get("code") or f"HTTP_{response.status_code}")
+            message = str(error.get("message") or "PitchAPI request failed.")
+            failure = {
+                "success": False,
+                "status": code,
+                "http_status": response.status_code,
+                "error": message,
+            }
+            if response.status_code == 401 or code == "UNAUTHORIZED":
+                _auth_failure_set(key, failure)
+            return failure
 
-    data = payload.get("data") if isinstance(payload, dict) else None
-    if data is None:
-        return {
-            "success": False,
-            "status": "INVALID_RESPONSE",
-            "http_status": response.status_code,
-            "error": "PitchAPI success response did not contain data.",
-        }
+        data = payload.get("data") if isinstance(payload, dict) else None
+        if data is None:
+            return {
+                "success": False,
+                "status": "INVALID_RESPONSE",
+                "http_status": response.status_code,
+                "error": "PitchAPI success response did not contain data.",
+            }
 
-    if ttl_seconds:
-        _cache_set(key, data, ttl_seconds)
-    return {"success": True, "status": "OK", "data": data, "cached": False}
+        if ttl_seconds:
+            _cache_set(key, data, ttl_seconds)
+        return {"success": True, "status": "OK", "data": data, "cached": False}
 
 
 def _previous_season(season: str) -> str | None:

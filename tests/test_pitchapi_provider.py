@@ -330,3 +330,49 @@ def test_pitchapi_rejects_non_live_key_format_without_network_request(monkeypatc
 
     assert result["success"] is False
     assert result["status"] == "INVALID_KEY_FORMAT"
+
+
+def test_pitchapi_concurrent_unauthorized_requests_share_one_inflight_failure(monkeypatch):
+    monkeypatch.setenv("PITCHAPI_API_KEY", "pk_live_test-key")
+    provider._AUTH_FAILURE_CACHE.clear()
+    provider._AUTH_FAILURE_LOCKS.clear()
+    provider._CACHE.clear()
+    calls = []
+
+    class FakeResponse:
+        status_code = 401
+
+        @staticmethod
+        def json():
+            return {"error": {"code": "UNAUTHORIZED", "message": "API key is invalid."}}
+
+    class FakeAsyncClient:
+        def __init__(self, *, timeout):
+            assert timeout == provider._TIMEOUT_SECONDS
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, exc_type, exc, traceback):
+            return False
+
+        async def get(self, url, *, headers, params):
+            calls.append((url, headers.get("X-API-KEY"), params))
+            await asyncio.sleep(0.01)
+            return FakeResponse()
+
+    monkeypatch.setattr(provider.httpx, "AsyncClient", FakeAsyncClient)
+
+    async def run_concurrently():
+        return await asyncio.gather(*(
+            provider._get_json("/leagues", ttl_seconds=21600)
+            for _ in range(18)
+        ))
+
+    results = asyncio.run(run_concurrently())
+
+    assert len(calls) == 1
+    assert all(result["success"] is False for result in results)
+    assert all(result["status"] == "UNAUTHORIZED" for result in results)
+    assert sum(result.get("cached") is True for result in results) == 17
+
