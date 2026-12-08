@@ -274,3 +274,59 @@ def test_pitchapi_diagnostic_rejects_invalid_inputs_without_provider_call(monkey
     assert too_many["status"] == "INVALID_INPUT"
     assert same_team["journal_write_performed"] is False
     assert too_many["journal_write_performed"] is False
+
+
+def test_pitchapi_unauthorized_response_is_cached_without_repeating_requests(monkeypatch):
+    monkeypatch.setenv("PITCHAPI_API_KEY", "pk_live_test-key")
+    provider._AUTH_FAILURE_CACHE.clear()
+    calls = []
+
+    class FakeResponse:
+        status_code = 401
+
+        @staticmethod
+        def json():
+            return {"error": {"code": "UNAUTHORIZED", "message": "API key is invalid."}}
+
+    class FakeAsyncClient:
+        def __init__(self, *, timeout):
+            assert timeout == provider._TIMEOUT_SECONDS
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, exc_type, exc, traceback):
+            return False
+
+        async def get(self, url, *, headers, params):
+            calls.append((url, headers.get("X-API-KEY"), params))
+            return FakeResponse()
+
+    monkeypatch.setattr(provider.httpx, "AsyncClient", FakeAsyncClient)
+
+    first = asyncio.run(provider._get_json("/leagues"))
+    second = asyncio.run(provider._get_json("/leagues"))
+
+    assert first["success"] is False
+    assert first["status"] == "UNAUTHORIZED"
+    assert second["status"] == "UNAUTHORIZED"
+    assert second["cached"] is True
+    assert len(calls) == 1
+    assert calls[0][1] == "pk_live_test-key"
+
+
+def test_pitchapi_rejects_non_live_key_format_without_network_request(monkeypatch):
+    monkeypatch.setenv("PITCHAPI_API_KEY", "not-a-pitchapi-key")
+
+    async def unexpected_request(*args, **kwargs):
+        raise AssertionError("Invalid key format must not make a network request")
+
+    class UnexpectedAsyncClient:
+        def __init__(self, **kwargs):
+            raise AssertionError("Invalid key format must not create an HTTP client")
+
+    monkeypatch.setattr(provider.httpx, "AsyncClient", UnexpectedAsyncClient)
+    result = asyncio.run(provider._get_json("/leagues"))
+
+    assert result["success"] is False
+    assert result["status"] == "INVALID_KEY_FORMAT"

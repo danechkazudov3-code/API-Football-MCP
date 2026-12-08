@@ -24,6 +24,8 @@ from server import mcp
 BASE_URL = "https://api.pitchapi.dev/v1"
 _TIMEOUT_SECONDS = 20.0
 _CACHE: dict[str, tuple[float, Any]] = {}
+_AUTH_FAILURE_CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
+_AUTH_FAILURE_TTL_SECONDS = 900
 _CACHE_LOCK = threading.RLock()
 
 
@@ -68,6 +70,27 @@ def _cache_set(key: str, value: Any, ttl_seconds: int) -> None:
         _CACHE[key] = (time.monotonic() + ttl_seconds, copy.deepcopy(value))
 
 
+def _auth_failure_get(key: str) -> dict[str, Any] | None:
+    now = time.monotonic()
+    with _CACHE_LOCK:
+        entry = _AUTH_FAILURE_CACHE.get(key)
+        if entry is None:
+            return None
+        expires_at, value = entry
+        if expires_at <= now:
+            _AUTH_FAILURE_CACHE.pop(key, None)
+            return None
+        return {**copy.deepcopy(value), "cached": True}
+
+
+def _auth_failure_set(key: str, value: dict[str, Any]) -> None:
+    with _CACHE_LOCK:
+        _AUTH_FAILURE_CACHE[key] = (
+            time.monotonic() + _AUTH_FAILURE_TTL_SECONDS,
+            copy.deepcopy(value),
+        )
+
+
 async def _get_json(
     path: str,
     *,
@@ -81,8 +104,17 @@ async def _get_json(
             "status": "DISABLED",
             "error": "PITCHAPI_API_KEY is not configured.",
         }
+    if not api_key.startswith("pk_live_"):
+        return {
+            "success": False,
+            "status": "INVALID_KEY_FORMAT",
+            "error": "PitchAPI keys must use the pk_live_ prefix; no request was made.",
+        }
 
     key = _cache_key(path, params, api_key)
+    auth_failure = _auth_failure_get(key)
+    if auth_failure is not None:
+        return auth_failure
     if ttl_seconds:
         cached = _cache_get(key)
         if cached is not None:
@@ -115,12 +147,15 @@ async def _get_json(
         error = error if isinstance(error, dict) else {}
         code = str(error.get("code") or f"HTTP_{response.status_code}")
         message = str(error.get("message") or "PitchAPI request failed.")
-        return {
+        failure = {
             "success": False,
             "status": code,
             "http_status": response.status_code,
             "error": message,
         }
+        if response.status_code == 401 or code == "UNAUTHORIZED":
+            _auth_failure_set(key, failure)
+        return failure
 
     data = payload.get("data") if isinstance(payload, dict) else None
     if data is None:
