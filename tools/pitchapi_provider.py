@@ -530,8 +530,9 @@ async def _fetch_team_xg_form(
             "replaced with zero or actual goals."
         ),
         "warning": (
-            "PitchAPI is an optional secondary xG source. This result is not yet "
-            "validated against StatZ or integrated into the production forecast."
+            "PitchAPI is an optional secondary xG source. The forecast may use these "
+            "xG/xGA rates when coverage is sufficient; they are not validated against "
+            "StatZ or calibrated as a profitable betting model."
         ),
     }
 
