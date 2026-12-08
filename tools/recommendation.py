@@ -198,6 +198,15 @@ _TEAM_NAME_ALIASES = {
     "leipzig": "rbleipzig",
     "bdortmund": "borussiadortmund",
     "bayernmunchen": "bayernmunich",
+    # Additional Open-Matchday / The Odds API spellings observed in UCL fixtures.
+    "feyenoordrotterdam": "feyenoord",
+    "villarrealcf": "villarreal",
+    "sabahfk": "sabah",
+    "sabahfc": "sabah",
+    "asroma": "roma",
+    "sportingcp": "sportingcp",
+    "sportinglisbon": "sportingcp",
+    "sportingclubedeportugal": "sportingcp",
 }
 
 
