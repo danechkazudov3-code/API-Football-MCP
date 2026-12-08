@@ -51,6 +51,7 @@ async def test_collector_requires_persistent_postgres_before_fetching(monkeypatc
 
 @pytest.mark.asyncio
 async def test_daily_collector_reuses_one_odds_request_per_league_and_records_valid_forecasts(monkeypatch):
+    monkeypatch.delenv("GITHUB_RUN_ID", raising=False)
     monkeypatch.setenv("THE_ODDS_API_KEY", "test-key")
     monkeypatch.setenv("PREDICTION_JOURNAL_DATABASE_URL", "postgresql://test/test")
     monkeypatch.setattr(collector, "LEAGUES", {39: ("ENG_1", "Premier League")})
