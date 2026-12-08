@@ -98,7 +98,7 @@ async def collect_daily_predictions(
     for league_id, (_, league_name) in LEAGUES.items():
         # The Champions League has up to nine fixtures on a matchday; include
         # all of them while preserving the configured cap for domestic leagues.
-        league_fixture_limit = 10 if league_id == 2 else max_fixtures_per_league
+        league_fixture_limit = 20 if league_id == 2 else max_fixtures_per_league
         fixture_result = await fetch_open_matchday_scan(
             league_id, start.isoformat(), end.isoformat(), league_fixture_limit
         )
