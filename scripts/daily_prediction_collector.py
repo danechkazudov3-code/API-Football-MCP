@@ -39,6 +39,18 @@ def _valid_probability(value: Any) -> bool:
     return math.isfinite(number) and 0.0 < number < 1.0
 
 
+def _collection_idempotency_key(start: date, end: date) -> str:
+    """Deduplicate retries of one Actions run, while allowing later price snapshots.
+
+    GitHub keeps GITHUB_RUN_ID stable across reruns of the same workflow run and
+    assigns a new ID to a deliberate new collection. Local runs retain the
+    date-window key because they have no workflow execution identity.
+    """
+    run_id = os.getenv("GITHUB_RUN_ID", "").strip()
+    base = f"daily:{start.isoformat()}:{end.isoformat()}"
+    return f"{base}:run:{run_id}" if run_id else base
+
+
 def is_recordable_forecast(report: dict[str, Any]) -> bool:
     """Reject failed/insufficient forecasts; never create empty or synthetic snapshots."""
     if not report.get("success"):
@@ -165,7 +177,7 @@ async def collect_daily_predictions(
             "reason": "No fixture had a usable model forecast; no journal rows were created.",
         }
 
-    idempotency_key = f"daily:{start.isoformat()}:{end.isoformat()}"
+    idempotency_key = _collection_idempotency_key(start, end)
     journal = record_scan_reports(
         reports,
         data_source="open-matchday+the-odds-api",

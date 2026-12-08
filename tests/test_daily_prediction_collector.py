@@ -51,6 +51,7 @@ async def test_collector_requires_persistent_postgres_before_fetching(monkeypatc
 
 @pytest.mark.asyncio
 async def test_daily_collector_reuses_one_odds_request_per_league_and_records_valid_forecasts(monkeypatch):
+    monkeypatch.delenv("GITHUB_RUN_ID", raising=False)
     monkeypatch.setenv("THE_ODDS_API_KEY", "test-key")
     monkeypatch.setenv("PREDICTION_JOURNAL_DATABASE_URL", "postgresql://test/test")
     monkeypatch.setattr(collector, "LEAGUES", {39: ("ENG_1", "Premier League")})
@@ -107,3 +108,22 @@ async def test_daily_collector_reuses_one_odds_request_per_league_and_records_va
     assert len(odds_calls) == 1
     assert len(writes) == 1
     assert writes[0][1]["idempotency_key"] == "daily:2026-12-08:2026-12-09"
+
+
+
+def test_collection_idempotency_key_uses_stable_github_run_id(monkeypatch):
+    from datetime import date
+
+    monkeypatch.setenv("GITHUB_RUN_ID", "47992929939")
+    key = collector._collection_idempotency_key(date(2026, 12, 8), date(2026, 12, 9))
+
+    assert key == "daily:2026-12-08:2026-12-09:run:47992929939"
+
+
+def test_collection_idempotency_key_keeps_local_date_window_fallback(monkeypatch):
+    from datetime import date
+
+    monkeypatch.delenv("GITHUB_RUN_ID", raising=False)
+    key = collector._collection_idempotency_key(date(2026, 12, 8), date(2026, 12, 9))
+
+    assert key == "daily:2026-12-08:2026-12-09"
