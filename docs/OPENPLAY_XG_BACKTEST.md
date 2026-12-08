@@ -11,6 +11,7 @@ The pipeline uses the public [openplay data-v0.1.0 release](https://github.com/n
 - The package is pinned to `openplay==0.1.0`; its downloader verifies release-file SHA-256 checksums.
 - Only the small `matches.parquet`, `team_match_stats.parquet`, and `data_issues.csv` assets are downloaded by the evaluation job. The 41.6-million-event dataset is not downloaded.
 - This is a snapshot, not a live feed. The release is marked preview. Matches with known issues are excluded.
+- Availability limitation (checked 2026-12-08): the package downloader's configured public data repository/release endpoint returns HTTP 404. The historical results below are preserved from the successful 2026-12-04 run, but the xG evaluation is not currently reproducible until the upstream data release is restored or its maintainer publishes a replacement. CI checks the release first and marks the xG job as skipped when the dataset is unavailable; a skip is not a successful xG validation.
 
 The openplay data licence is CC-BY 4.0. Its README says the underlying event data was collected from public match pages and provides a rights-holder removal contact. This project uses the dataset for internal, non-commercial research and preserves attribution; it is not represented as a first-party or official league data feed.
 
