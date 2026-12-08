@@ -66,7 +66,7 @@
     "selected_event_ids": [],
     "skipped_limit": 0
   },
-  "generated_at": "2026-12-07T23:51:24.825119+00:00",
+  "generated_at": "2026-12-08T02:20:36.932204+00:00",
   "last_change_recency_threshold_seconds": 900,
   "limitations": [
     "Third-party SStats.net Pari.ru feed; not an official PARI API.",
@@ -3416,7 +3416,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:44.554574+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:56.509888+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -7003,7 +7003,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:40.522818+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:52.366280+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -10120,7 +10120,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:48.497012+00:00",
+      "quotes_observed_at": "2026-12-08T02:21:00.451349+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -10142,7 +10142,7 @@
             "parameter": null,
             "period": "FullTime"
           },
-          "odds": 3.5,
+          "odds": 3.55,
           "outcome_id": "8250"
         },
         {
@@ -10158,7 +10158,7 @@
             "parameter": null,
             "period": "FullTime"
           },
-          "odds": 2.13,
+          "odds": 2.1,
           "outcome_id": "8253"
         },
         {
@@ -10190,7 +10190,7 @@
             "parameter": null,
             "period": "FirstHalf"
           },
-          "odds": 3.85,
+          "odds": 3.95,
           "outcome_id": "8248"
         },
         {
@@ -10206,7 +10206,7 @@
             "parameter": null,
             "period": "FirstHalf"
           },
-          "odds": 2.7,
+          "odds": 2.6,
           "outcome_id": "8251"
         },
         {
@@ -10222,7 +10222,7 @@
             "parameter": null,
             "period": "FirstHalf"
           },
-          "odds": 2.2,
+          "odds": 2.25,
           "outcome_id": "8254"
         },
         {
@@ -10286,7 +10286,7 @@
             "parameter": -2.5,
             "period": "FullTime"
           },
-          "odds": 7.8,
+          "odds": 8.0,
           "outcome_id": "63"
         },
         {
@@ -10302,7 +10302,7 @@
             "parameter": -2.0,
             "period": "FullTime"
           },
-          "odds": 6.8,
+          "odds": 7.0,
           "outcome_id": "64"
         },
         {
@@ -10318,7 +10318,7 @@
             "parameter": -1.5,
             "period": "FullTime"
           },
-          "odds": 3.8,
+          "odds": 3.85,
           "outcome_id": "65"
         },
         {
@@ -10350,7 +10350,7 @@
             "parameter": 0.0,
             "period": "FullTime"
           },
-          "odds": 1.55,
+          "odds": 1.53,
           "outcome_id": "68"
         },
         {
@@ -10366,7 +10366,7 @@
             "parameter": 1.0,
             "period": "FullTime"
           },
-          "odds": 1.09,
+          "odds": 1.08,
           "outcome_id": "70"
         },
         {
@@ -10398,7 +10398,7 @@
             "parameter": -1.5,
             "period": "FullTime"
           },
-          "odds": 6.5,
+          "odds": 6.6,
           "outcome_id": "146"
         },
         {
@@ -10414,7 +10414,7 @@
             "parameter": -1.0,
             "period": "FullTime"
           },
-          "odds": 5.7,
+          "odds": 5.9,
           "outcome_id": "147"
         },
         {
@@ -10478,7 +10478,7 @@
             "parameter": 2.0,
             "period": "FullTime"
           },
-          "odds": 1.06,
+          "odds": 1.05,
           "outcome_id": "153"
         },
         {
@@ -10494,7 +10494,7 @@
             "parameter": 2.5,
             "period": "FullTime"
           },
-          "odds": 1.05,
+          "odds": 1.04,
           "outcome_id": "154"
         },
         {
@@ -10510,7 +10510,7 @@
             "parameter": -1.5,
             "period": "FirstHalf"
           },
-          "odds": 6.7,
+          "odds": 6.8,
           "outcome_id": "11"
         },
         {
@@ -10542,7 +10542,7 @@
             "parameter": 0.0,
             "period": "FirstHalf"
           },
-          "odds": 1.6,
+          "odds": 1.55,
           "outcome_id": "14"
         },
         {
@@ -10558,7 +10558,7 @@
             "parameter": 0.0,
             "period": "FirstHalf"
           },
-          "odds": 2.2,
+          "odds": 2.3,
           "outcome_id": "95"
         },
         {
@@ -10606,7 +10606,7 @@
             "parameter": -1.5,
             "period": "SecondHalf"
           },
-          "odds": 5.9,
+          "odds": 6.2,
           "outcome_id": "38"
         },
         {
@@ -10622,7 +10622,7 @@
             "parameter": -1.0,
             "period": "SecondHalf"
           },
-          "odds": 4.7,
+          "odds": 4.9,
           "outcome_id": "39"
         },
         {
@@ -10638,7 +10638,7 @@
             "parameter": 0.0,
             "period": "SecondHalf"
           },
-          "odds": 1.57,
+          "odds": 1.55,
           "outcome_id": "41"
         },
         {
@@ -10670,7 +10670,7 @@
             "parameter": 1.0,
             "period": "SecondHalf"
           },
-          "odds": 1.13,
+          "odds": 1.12,
           "outcome_id": "124"
         },
         {
@@ -10686,7 +10686,7 @@
             "parameter": 1.5,
             "period": "SecondHalf"
           },
-          "odds": 1.08,
+          "odds": 1.07,
           "outcome_id": "125"
         },
         {
@@ -10702,7 +10702,7 @@
             "parameter": 0.5,
             "period": "FullTime"
           },
-          "odds": 1.04,
+          "odds": 1.03,
           "outcome_id": "213"
         },
         {
@@ -10750,7 +10750,7 @@
             "parameter": 2.0,
             "period": "FullTime"
           },
-          "odds": 1.5,
+          "odds": 1.48,
           "outcome_id": "216"
         },
         {
@@ -10814,7 +10814,7 @@
             "parameter": 4.0,
             "period": "FullTime"
           },
-          "odds": 5.2,
+          "odds": 5.1,
           "outcome_id": "220"
         },
         {
@@ -10830,7 +10830,7 @@
             "parameter": 4.5,
             "period": "FullTime"
           },
-          "odds": 5.9,
+          "odds": 5.8,
           "outcome_id": "221"
         },
         {
@@ -10846,7 +10846,7 @@
             "parameter": 0.5,
             "period": "FullTime"
           },
-          "odds": 8.0,
+          "odds": 8.5,
           "outcome_id": "288"
         },
         {
@@ -10862,7 +10862,7 @@
             "parameter": 1.0,
             "period": "FullTime"
           },
-          "odds": 7.0,
+          "odds": 7.1,
           "outcome_id": "289"
         },
         {
@@ -10974,7 +10974,7 @@
             "parameter": 4.5,
             "period": "FullTime"
           },
-          "odds": 1.08,
+          "odds": 1.09,
           "outcome_id": "296"
         },
         {
@@ -10990,7 +10990,7 @@
             "parameter": 0.5,
             "period": "FirstHalf"
           },
-          "odds": 1.38,
+          "odds": 1.35,
           "outcome_id": "163"
         },
         {
@@ -11006,7 +11006,7 @@
             "parameter": 1.0,
             "period": "FirstHalf"
           },
-          "odds": 1.85,
+          "odds": 1.8,
           "outcome_id": "164"
         },
         {
@@ -11038,7 +11038,7 @@
             "parameter": 2.0,
             "period": "FirstHalf"
           },
-          "odds": 5.6,
+          "odds": 5.4,
           "outcome_id": "166"
         },
         {
@@ -11054,7 +11054,7 @@
             "parameter": 2.5,
             "period": "FirstHalf"
           },
-          "odds": 6.7,
+          "odds": 6.4,
           "outcome_id": "167"
         },
         {
@@ -11070,7 +11070,7 @@
             "parameter": 0.5,
             "period": "FirstHalf"
           },
-          "odds": 2.8,
+          "odds": 2.9,
           "outcome_id": "238"
         },
         {
@@ -11086,7 +11086,7 @@
             "parameter": 1.0,
             "period": "FirstHalf"
           },
-          "odds": 1.85,
+          "odds": 1.9,
           "outcome_id": "239"
         },
         {
@@ -11102,7 +11102,7 @@
             "parameter": 1.5,
             "period": "FirstHalf"
           },
-          "odds": 1.38,
+          "odds": 1.4,
           "outcome_id": "240"
         },
         {
@@ -11118,7 +11118,7 @@
             "parameter": 2.0,
             "period": "FirstHalf"
           },
-          "odds": 1.09,
+          "odds": 1.1,
           "outcome_id": "241"
         },
         {
@@ -11134,7 +11134,7 @@
             "parameter": 2.5,
             "period": "FirstHalf"
           },
-          "odds": 1.06,
+          "odds": 1.07,
           "outcome_id": "242"
         },
         {
@@ -11150,7 +11150,7 @@
             "parameter": 0.5,
             "period": "SecondHalf"
           },
-          "odds": 1.22,
+          "odds": 1.23,
           "outcome_id": "188"
         },
         {
@@ -11166,7 +11166,7 @@
             "parameter": 1.0,
             "period": "SecondHalf"
           },
-          "odds": 1.43,
+          "odds": 1.45,
           "outcome_id": "189"
         },
         {
@@ -11182,7 +11182,7 @@
             "parameter": 1.5,
             "period": "SecondHalf"
           },
-          "odds": 2.12,
+          "odds": 2.15,
           "outcome_id": "190"
         },
         {
@@ -11198,7 +11198,7 @@
             "parameter": 2.0,
             "period": "SecondHalf"
           },
-          "odds": 3.55,
+          "odds": 3.65,
           "outcome_id": "191"
         },
         {
@@ -11214,7 +11214,7 @@
             "parameter": 2.5,
             "period": "SecondHalf"
           },
-          "odds": 4.4,
+          "odds": 4.5,
           "outcome_id": "192"
         },
         {
@@ -11230,7 +11230,7 @@
             "parameter": 0.5,
             "period": "SecondHalf"
           },
-          "odds": 3.8,
+          "odds": 3.75,
           "outcome_id": "263"
         },
         {
@@ -11246,7 +11246,7 @@
             "parameter": 1.0,
             "period": "SecondHalf"
           },
-          "odds": 2.65,
+          "odds": 2.55,
           "outcome_id": "264"
         },
         {
@@ -11262,7 +11262,7 @@
             "parameter": 1.5,
             "period": "SecondHalf"
           },
-          "odds": 1.64,
+          "odds": 1.62,
           "outcome_id": "265"
         },
         {
@@ -11310,7 +11310,7 @@
             "parameter": null,
             "period": "FullTime"
           },
-          "odds": 1.95,
+          "odds": 1.98,
           "outcome_id": "8262"
         },
         {
@@ -11326,7 +11326,7 @@
             "parameter": null,
             "period": "FullTime"
           },
-          "odds": 1.8,
+          "odds": 1.78,
           "outcome_id": "8259"
         },
         {
@@ -11358,7 +11358,7 @@
             "parameter": null,
             "period": "FirstHalf"
           },
-          "odds": 4.4,
+          "odds": 4.3,
           "outcome_id": "8257"
         },
         {
@@ -11870,7 +11870,7 @@
             "parameter": 1.0,
             "period": "FullTime"
           },
-          "odds": 1.92,
+          "odds": 1.9,
           "outcome_id": "4370"
         },
         {
@@ -11918,7 +11918,7 @@
             "parameter": 1.0,
             "period": "FullTime"
           },
-          "odds": 1.82,
+          "odds": 1.85,
           "outcome_id": "4415"
         },
         {
@@ -11950,7 +11950,7 @@
             "parameter": 0.5,
             "period": "FirstHalf"
           },
-          "odds": 2.3,
+          "odds": 2.35,
           "outcome_id": "4339"
         },
         {
@@ -11966,7 +11966,7 @@
             "parameter": 0.5,
             "period": "FirstHalf"
           },
-          "odds": 1.55,
+          "odds": 1.53,
           "outcome_id": "4384"
         },
         {
@@ -11998,7 +11998,7 @@
             "parameter": 1.0,
             "period": "SecondHalf"
           },
-          "odds": 4.1,
+          "odds": 4.15,
           "outcome_id": "4355"
         },
         {
@@ -12238,7 +12238,7 @@
             "parameter": null,
             "period": "FullTime"
           },
-          "odds": 1.7,
+          "odds": 1.75,
           "outcome_id": "8433"
         },
         {
@@ -12286,7 +12286,7 @@
             "parameter": null,
             "period": "FirstHalf"
           },
-          "odds": 1.4,
+          "odds": 1.45,
           "outcome_id": "8431"
         },
         {
@@ -12302,7 +12302,7 @@
             "parameter": null,
             "period": "FirstHalf"
           },
-          "odds": 1.22,
+          "odds": 1.2,
           "outcome_id": "8434"
         },
         {
@@ -12318,7 +12318,7 @@
             "parameter": null,
             "period": "FirstHalf"
           },
-          "odds": 1.6,
+          "odds": 1.57,
           "outcome_id": "8428"
         },
         {
@@ -12398,7 +12398,7 @@
             "parameter": 1.0,
             "period": "FullTime"
           },
-          "odds": 1.43,
+          "odds": 1.4,
           "outcome_id": "6113"
         },
         {
@@ -12414,7 +12414,7 @@
             "parameter": 1.5,
             "period": "FullTime"
           },
-          "odds": 2.15,
+          "odds": 2.12,
           "outcome_id": "6114"
         },
         {
@@ -12462,7 +12462,7 @@
             "parameter": 0.5,
             "period": "FullTime"
           },
-          "odds": 3.95,
+          "odds": 4.15,
           "outcome_id": "6157"
         },
         {
@@ -12478,7 +12478,7 @@
             "parameter": 1.0,
             "period": "FullTime"
           },
-          "odds": 2.65,
+          "odds": 2.7,
           "outcome_id": "6158"
         },
         {
@@ -12494,7 +12494,7 @@
             "parameter": 1.5,
             "period": "FullTime"
           },
-          "odds": 1.67,
+          "odds": 1.68,
           "outcome_id": "6159"
         },
         {
@@ -12510,7 +12510,7 @@
             "parameter": 2.0,
             "period": "FullTime"
           },
-          "odds": 1.25,
+          "odds": 1.27,
           "outcome_id": "6160"
         },
         {
@@ -12526,7 +12526,7 @@
             "parameter": 2.5,
             "period": "FullTime"
           },
-          "odds": 1.17,
+          "odds": 1.16,
           "outcome_id": "6161"
         },
         {
@@ -12542,7 +12542,7 @@
             "parameter": 0.5,
             "period": "FirstHalf"
           },
-          "odds": 1.93,
+          "odds": 1.9,
           "outcome_id": "6082"
         },
         {
@@ -12558,7 +12558,7 @@
             "parameter": 1.0,
             "period": "FirstHalf"
           },
-          "odds": 3.9,
+          "odds": 3.75,
           "outcome_id": "6083"
         },
         {
@@ -12574,7 +12574,7 @@
             "parameter": 1.5,
             "period": "FirstHalf"
           },
-          "odds": 5.3,
+          "odds": 5.1,
           "outcome_id": "6084"
         },
         {
@@ -12590,7 +12590,7 @@
             "parameter": 0.5,
             "period": "FirstHalf"
           },
-          "odds": 1.77,
+          "odds": 1.8,
           "outcome_id": "6127"
         },
         {
@@ -12606,7 +12606,7 @@
             "parameter": 1.0,
             "period": "FirstHalf"
           },
-          "odds": 1.2,
+          "odds": 1.23,
           "outcome_id": "6128"
         },
         {
@@ -12622,7 +12622,7 @@
             "parameter": 1.5,
             "period": "FirstHalf"
           },
-          "odds": 1.11,
+          "odds": 1.12,
           "outcome_id": "6129"
         },
         {
@@ -12654,7 +12654,7 @@
             "parameter": 1.0,
             "period": "SecondHalf"
           },
-          "odds": 2.75,
+          "odds": 2.8,
           "outcome_id": "6098"
         },
         {
@@ -12702,7 +12702,7 @@
             "parameter": 1.0,
             "period": "SecondHalf"
           },
-          "odds": 1.4,
+          "odds": 1.38,
           "outcome_id": "6143"
         },
         {
@@ -12718,7 +12718,7 @@
             "parameter": 1.5,
             "period": "SecondHalf"
           },
-          "odds": 1.19,
+          "odds": 1.18,
           "outcome_id": "6144"
         },
         {
@@ -13269,7 +13269,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:36.319939+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:48.280446+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -16610,7 +16610,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:36.319939+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:48.280446+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -16776,7 +16776,7 @@
             "parameter": -1.5,
             "period": "FullTime"
           },
-          "odds": 5.3,
+          "odds": 5.4,
           "outcome_id": "65"
         },
         {
@@ -16808,7 +16808,7 @@
             "parameter": 0.0,
             "period": "FullTime"
           },
-          "odds": 2.02,
+          "odds": 2.03,
           "outcome_id": "68"
         },
         {
@@ -16872,7 +16872,7 @@
             "parameter": -1.0,
             "period": "FullTime"
           },
-          "odds": 3.95,
+          "odds": 4.0,
           "outcome_id": "147"
         },
         {
@@ -16920,7 +16920,7 @@
             "parameter": 1.5,
             "period": "FullTime"
           },
-          "odds": 1.11,
+          "odds": 1.1,
           "outcome_id": "152"
         },
         {
@@ -17000,7 +17000,7 @@
             "parameter": -1.0,
             "period": "FirstHalf"
           },
-          "odds": 6.7,
+          "odds": 6.8,
           "outcome_id": "93"
         },
         {
@@ -17032,7 +17032,7 @@
             "parameter": -1.5,
             "period": "SecondHalf"
           },
-          "odds": 7.4,
+          "odds": 7.3,
           "outcome_id": "38"
         },
         {
@@ -17048,7 +17048,7 @@
             "parameter": -1.0,
             "period": "SecondHalf"
           },
-          "odds": 6.3,
+          "odds": 6.2,
           "outcome_id": "39"
         },
         {
@@ -17256,7 +17256,7 @@
             "parameter": 2.5,
             "period": "FullTime"
           },
-          "odds": 2.0,
+          "odds": 2.02,
           "outcome_id": "217"
         },
         {
@@ -17288,7 +17288,7 @@
             "parameter": 3.5,
             "period": "FullTime"
           },
-          "odds": 3.15,
+          "odds": 3.2,
           "outcome_id": "219"
         },
         {
@@ -17304,7 +17304,7 @@
             "parameter": 4.0,
             "period": "FullTime"
           },
-          "odds": 5.0,
+          "odds": 5.1,
           "outcome_id": "220"
         },
         {
@@ -17320,7 +17320,7 @@
             "parameter": 4.5,
             "period": "FullTime"
           },
-          "odds": 5.6,
+          "odds": 5.7,
           "outcome_id": "221"
         },
         {
@@ -17336,7 +17336,7 @@
             "parameter": 0.5,
             "period": "FullTime"
           },
-          "odds": 7.8,
+          "odds": 7.6,
           "outcome_id": "288"
         },
         {
@@ -17352,7 +17352,7 @@
             "parameter": 1.0,
             "period": "FullTime"
           },
-          "odds": 6.8,
+          "odds": 6.6,
           "outcome_id": "289"
         },
         {
@@ -17368,7 +17368,7 @@
             "parameter": 1.5,
             "period": "FullTime"
           },
-          "odds": 3.25,
+          "odds": 3.15,
           "outcome_id": "290"
         },
         {
@@ -17384,7 +17384,7 @@
             "parameter": 2.0,
             "period": "FullTime"
           },
-          "odds": 2.5,
+          "odds": 2.45,
           "outcome_id": "291"
         },
         {
@@ -17416,7 +17416,7 @@
             "parameter": 3.0,
             "period": "FullTime"
           },
-          "odds": 1.45,
+          "odds": 1.43,
           "outcome_id": "293"
         },
         {
@@ -17480,7 +17480,7 @@
             "parameter": 0.5,
             "period": "FirstHalf"
           },
-          "odds": 1.38,
+          "odds": 1.4,
           "outcome_id": "163"
         },
         {
@@ -17496,7 +17496,7 @@
             "parameter": 1.0,
             "period": "FirstHalf"
           },
-          "odds": 1.85,
+          "odds": 1.88,
           "outcome_id": "164"
         },
         {
@@ -17512,7 +17512,7 @@
             "parameter": 1.5,
             "period": "FirstHalf"
           },
-          "odds": 2.8,
+          "odds": 2.85,
           "outcome_id": "165"
         },
         {
@@ -17560,7 +17560,7 @@
             "parameter": 0.5,
             "period": "FirstHalf"
           },
-          "odds": 2.8,
+          "odds": 2.75,
           "outcome_id": "238"
         },
         {
@@ -17576,7 +17576,7 @@
             "parameter": 1.0,
             "period": "FirstHalf"
           },
-          "odds": 1.85,
+          "odds": 1.82,
           "outcome_id": "239"
         },
         {
@@ -17592,7 +17592,7 @@
             "parameter": 1.5,
             "period": "FirstHalf"
           },
-          "odds": 1.38,
+          "odds": 1.37,
           "outcome_id": "240"
         },
         {
@@ -17656,7 +17656,7 @@
             "parameter": 1.0,
             "period": "SecondHalf"
           },
-          "odds": 1.45,
+          "odds": 1.47,
           "outcome_id": "189"
         },
         {
@@ -17672,7 +17672,7 @@
             "parameter": 1.5,
             "period": "SecondHalf"
           },
-          "odds": 2.1,
+          "odds": 2.12,
           "outcome_id": "190"
         },
         {
@@ -17688,7 +17688,7 @@
             "parameter": 2.0,
             "period": "SecondHalf"
           },
-          "odds": 3.6,
+          "odds": 3.65,
           "outcome_id": "191"
         },
         {
@@ -17720,7 +17720,7 @@
             "parameter": 0.5,
             "period": "SecondHalf"
           },
-          "odds": 3.55,
+          "odds": 3.5,
           "outcome_id": "263"
         },
         {
@@ -17752,7 +17752,7 @@
             "parameter": 1.5,
             "period": "SecondHalf"
           },
-          "odds": 1.65,
+          "odds": 1.64,
           "outcome_id": "265"
         },
         {
@@ -17800,7 +17800,7 @@
             "parameter": null,
             "period": "FullTime"
           },
-          "odds": 2.0,
+          "odds": 1.97,
           "outcome_id": "8262"
         },
         {
@@ -17816,7 +17816,7 @@
             "parameter": null,
             "period": "FullTime"
           },
-          "odds": 1.75,
+          "odds": 1.77,
           "outcome_id": "8259"
         },
         {
@@ -17848,7 +17848,7 @@
             "parameter": null,
             "period": "FirstHalf"
           },
-          "odds": 4.2,
+          "odds": 4.3,
           "outcome_id": "8257"
         },
         {
@@ -18344,7 +18344,7 @@
             "parameter": 0.5,
             "period": "FullTime"
           },
-          "odds": 1.27,
+          "odds": 1.28,
           "outcome_id": "4369"
         },
         {
@@ -18392,7 +18392,7 @@
             "parameter": 2.0,
             "period": "FullTime"
           },
-          "odds": 4.3,
+          "odds": 4.1,
           "outcome_id": "4372"
         },
         {
@@ -18424,7 +18424,7 @@
             "parameter": 0.5,
             "period": "FullTime"
           },
-          "odds": 3.4,
+          "odds": 3.35,
           "outcome_id": "4414"
         },
         {
@@ -18440,7 +18440,7 @@
             "parameter": 1.0,
             "period": "FullTime"
           },
-          "odds": 2.3,
+          "odds": 2.25,
           "outcome_id": "4415"
         },
         {
@@ -18456,7 +18456,7 @@
             "parameter": 1.5,
             "period": "FullTime"
           },
-          "odds": 1.55,
+          "odds": 1.53,
           "outcome_id": "4416"
         },
         {
@@ -18472,7 +18472,7 @@
             "parameter": 2.0,
             "period": "FullTime"
           },
-          "odds": 1.2,
+          "odds": 1.18,
           "outcome_id": "4417"
         },
         {
@@ -18504,7 +18504,7 @@
             "parameter": 0.5,
             "period": "FirstHalf"
           },
-          "odds": 2.03,
+          "odds": 2.05,
           "outcome_id": "4339"
         },
         {
@@ -18552,7 +18552,7 @@
             "parameter": 0.5,
             "period": "FirstHalf"
           },
-          "odds": 1.7,
+          "odds": 1.68,
           "outcome_id": "4384"
         },
         {
@@ -19016,7 +19016,7 @@
             "parameter": 1.0,
             "period": "FullTime"
           },
-          "odds": 1.7,
+          "odds": 1.72,
           "outcome_id": "6113"
         },
         {
@@ -19096,7 +19096,7 @@
             "parameter": 1.0,
             "period": "FullTime"
           },
-          "odds": 2.1,
+          "odds": 2.05,
           "outcome_id": "6158"
         },
         {
@@ -19128,7 +19128,7 @@
             "parameter": 2.0,
             "period": "FullTime"
           },
-          "odds": 1.14,
+          "odds": 1.13,
           "outcome_id": "6160"
         },
         {
@@ -19160,7 +19160,7 @@
             "parameter": 0.5,
             "period": "FirstHalf"
           },
-          "odds": 2.18,
+          "odds": 2.2,
           "outcome_id": "6082"
         },
         {
@@ -19208,7 +19208,7 @@
             "parameter": 0.5,
             "period": "FirstHalf"
           },
-          "odds": 1.61,
+          "odds": 1.6,
           "outcome_id": "6127"
         },
         {
@@ -19224,7 +19224,7 @@
             "parameter": 1.0,
             "period": "FirstHalf"
           },
-          "odds": 1.12,
+          "odds": 1.11,
           "outcome_id": "6128"
         },
         {
@@ -19256,7 +19256,7 @@
             "parameter": 0.5,
             "period": "SecondHalf"
           },
-          "odds": 1.83,
+          "odds": 1.85,
           "outcome_id": "6097"
         },
         {
@@ -19304,7 +19304,7 @@
             "parameter": 0.5,
             "period": "SecondHalf"
           },
-          "odds": 1.87,
+          "odds": 1.85,
           "outcome_id": "6142"
         },
         {
@@ -19336,7 +19336,7 @@
             "parameter": 1.5,
             "period": "SecondHalf"
           },
-          "odds": 1.12,
+          "odds": 1.13,
           "outcome_id": "6144"
         },
         {
@@ -19887,7 +19887,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:40.522818+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:52.366280+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -23607,7 +23607,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:44.554574+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:56.509888+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -23661,7 +23661,7 @@
             "parameter": null,
             "period": "FullTime"
           },
-          "odds": 5.6,
+          "odds": 5.5,
           "outcome_id": "8256"
         },
         {
@@ -23677,7 +23677,7 @@
             "parameter": null,
             "period": "FirstHalf"
           },
-          "odds": 1.73,
+          "odds": 1.72,
           "outcome_id": "8248"
         },
         {
@@ -23693,7 +23693,7 @@
             "parameter": null,
             "period": "FirstHalf"
           },
-          "odds": 6.0,
+          "odds": 6.1,
           "outcome_id": "8251"
         },
         {
@@ -23821,7 +23821,7 @@
             "parameter": 2.0,
             "period": "FullTime"
           },
-          "odds": 1.48,
+          "odds": 1.5,
           "outcome_id": "72"
         },
         {
@@ -23965,7 +23965,7 @@
             "parameter": -1.0,
             "period": "FullTime"
           },
-          "odds": 1.53,
+          "odds": 1.55,
           "outcome_id": "147"
         },
         {
@@ -24077,7 +24077,7 @@
             "parameter": -2.5,
             "period": "FirstHalf"
           },
-          "odds": 7.4,
+          "odds": 7.3,
           "outcome_id": "90"
         },
         {
@@ -24365,7 +24365,7 @@
             "parameter": 2.5,
             "period": "FullTime"
           },
-          "odds": 1.38,
+          "odds": 1.37,
           "outcome_id": "217"
         },
         {
@@ -24477,7 +24477,7 @@
             "parameter": 1.0,
             "period": "FullTime"
           },
-          "odds": 11.5,
+          "odds": 11.0,
           "outcome_id": "289"
         },
         {
@@ -24525,7 +24525,7 @@
             "parameter": 2.5,
             "period": "FullTime"
           },
-          "odds": 2.8,
+          "odds": 2.85,
           "outcome_id": "292"
         },
         {
@@ -24845,7 +24845,7 @@
             "parameter": 2.0,
             "period": "SecondHalf"
           },
-          "odds": 2.07,
+          "odds": 2.08,
           "outcome_id": "191"
         },
         {
@@ -24893,7 +24893,7 @@
             "parameter": 3.5,
             "period": "SecondHalf"
           },
-          "odds": 5.7,
+          "odds": 5.6,
           "outcome_id": "194"
         },
         {
@@ -25357,7 +25357,7 @@
             "parameter": 9.5,
             "period": "FullTime"
           },
-          "odds": 1.57,
+          "odds": 1.56,
           "outcome_id": "739"
         },
         {
@@ -25421,7 +25421,7 @@
             "parameter": 9.5,
             "period": "FullTime"
           },
-          "odds": 2.25,
+          "odds": 2.27,
           "outcome_id": "892"
         },
         {
@@ -26045,7 +26045,7 @@
             "parameter": 2.5,
             "period": "SecondHalf"
           },
-          "odds": 4.5,
+          "odds": 4.4,
           "outcome_id": "4358"
         },
         {
@@ -26093,7 +26093,7 @@
             "parameter": 1.5,
             "period": "SecondHalf"
           },
-          "odds": 1.58,
+          "odds": 1.57,
           "outcome_id": "4401"
         },
         {
@@ -26109,7 +26109,7 @@
             "parameter": 2.0,
             "period": "SecondHalf"
           },
-          "odds": 1.23,
+          "odds": 1.25,
           "outcome_id": "4402"
         },
         {
@@ -26333,7 +26333,7 @@
             "parameter": null,
             "period": "FullTime"
           },
-          "odds": 1.14,
+          "odds": 1.15,
           "outcome_id": "8430"
         },
         {
@@ -26573,7 +26573,7 @@
             "parameter": 0.5,
             "period": "SecondHalf"
           },
-          "odds": 2.12,
+          "odds": 2.1,
           "outcome_id": "6097"
         },
         {
@@ -26621,7 +26621,7 @@
             "parameter": 0.5,
             "period": "SecondHalf"
           },
-          "odds": 1.64,
+          "odds": 1.65,
           "outcome_id": "6142"
         },
         {
@@ -26765,7 +26765,7 @@
             "parameter": 1.5,
             "period": "FirstHalf"
           },
-          "odds": 1.94,
+          "odds": 1.9,
           "outcome_id": "6174"
         },
         {
@@ -26781,7 +26781,7 @@
             "parameter": 1.5,
             "period": "FirstHalf"
           },
-          "odds": 1.77,
+          "odds": 1.8,
           "outcome_id": "6267"
         },
         {
@@ -27183,7 +27183,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:44.554574+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:56.509888+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -30887,7 +30887,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:44.554574+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:56.509888+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -34538,7 +34538,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:44.554574+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:56.509888+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -37015,7 +37015,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:32.228866+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:44.178501+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -39556,7 +39556,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:32.228866+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:44.178501+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -41969,7 +41969,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:32.228866+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:44.178501+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -45524,7 +45524,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:36.319939+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:48.280446+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -48967,7 +48967,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:48.497012+00:00",
+      "quotes_observed_at": "2026-12-08T02:21:00.451349+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -48989,7 +48989,7 @@
             "parameter": null,
             "period": "FullTime"
           },
-          "odds": 2.55,
+          "odds": 2.5,
           "outcome_id": "8250"
         },
         {
@@ -49037,7 +49037,7 @@
             "parameter": null,
             "period": "FirstHalf"
           },
-          "odds": 3.05,
+          "odds": 3.0,
           "outcome_id": "8248"
         },
         {
@@ -49085,7 +49085,7 @@
             "parameter": null,
             "period": "SecondHalf"
           },
-          "odds": 2.85,
+          "odds": 2.75,
           "outcome_id": "8249"
         },
         {
@@ -49117,7 +49117,7 @@
             "parameter": null,
             "period": "SecondHalf"
           },
-          "odds": 2.5,
+          "odds": 2.55,
           "outcome_id": "8255"
         },
         {
@@ -49133,7 +49133,7 @@
             "parameter": -1.5,
             "period": "FullTime"
           },
-          "odds": 4.9,
+          "odds": 4.7,
           "outcome_id": "65"
         },
         {
@@ -49149,7 +49149,7 @@
             "parameter": -1.0,
             "period": "FullTime"
           },
-          "odds": 4.05,
+          "odds": 4.15,
           "outcome_id": "66"
         },
         {
@@ -49165,7 +49165,7 @@
             "parameter": 0.0,
             "period": "FullTime"
           },
-          "odds": 1.95,
+          "odds": 1.98,
           "outcome_id": "68"
         },
         {
@@ -49181,7 +49181,7 @@
             "parameter": 1.0,
             "period": "FullTime"
           },
-          "odds": 1.2,
+          "odds": 1.23,
           "outcome_id": "70"
         },
         {
@@ -49197,8 +49197,72 @@
             "parameter": 1.5,
             "period": "FullTime"
           },
-          "odds": 1.14,
+          "odds": 1.16,
           "outcome_id": "71"
+        },
+        {
+          "descriptor_matched": true,
+          "history_status": "SKIPPED",
+          "history_value_matches_current": null,
+          "market_descriptor": {
+            "id": 72,
+            "market": "Handicap",
+            "market_description": "Asian Handicap",
+            "market_id": 2,
+            "name": "Away",
+            "parameter": 2.0,
+            "period": "FullTime"
+          },
+          "odds": 1.05,
+          "outcome_id": "72"
+        },
+        {
+          "descriptor_matched": true,
+          "history_status": "SKIPPED",
+          "history_value_matches_current": null,
+          "market_descriptor": {
+            "id": 73,
+            "market": "Handicap",
+            "market_description": "Asian Handicap",
+            "market_id": 2,
+            "name": "Away",
+            "parameter": 2.5,
+            "period": "FullTime"
+          },
+          "odds": 1.04,
+          "outcome_id": "73"
+        },
+        {
+          "descriptor_matched": true,
+          "history_status": "SKIPPED",
+          "history_value_matches_current": null,
+          "market_descriptor": {
+            "id": 144,
+            "market": "Handicap",
+            "market_description": "Asian Handicap",
+            "market_id": 2,
+            "name": "Home",
+            "parameter": -2.5,
+            "period": "FullTime"
+          },
+          "odds": 8.5,
+          "outcome_id": "144"
+        },
+        {
+          "descriptor_matched": true,
+          "history_status": "SKIPPED",
+          "history_value_matches_current": null,
+          "market_descriptor": {
+            "id": 145,
+            "market": "Handicap",
+            "market_description": "Asian Handicap",
+            "market_id": 2,
+            "name": "Home",
+            "parameter": -2.0,
+            "period": "FullTime"
+          },
+          "odds": 7.2,
+          "outcome_id": "145"
         },
         {
           "descriptor_matched": true,
@@ -49213,7 +49277,7 @@
             "parameter": -1.5,
             "period": "FullTime"
           },
-          "odds": 4.6,
+          "odds": 4.3,
           "outcome_id": "146"
         },
         {
@@ -49229,7 +49293,7 @@
             "parameter": -1.0,
             "period": "FullTime"
           },
-          "odds": 3.9,
+          "odds": 3.7,
           "outcome_id": "147"
         },
         {
@@ -49245,7 +49309,7 @@
             "parameter": 0.0,
             "period": "FullTime"
           },
-          "odds": 1.85,
+          "odds": 1.82,
           "outcome_id": "149"
         },
         {
@@ -49261,7 +49325,7 @@
             "parameter": 1.0,
             "period": "FullTime"
           },
-          "odds": 1.18,
+          "odds": 1.2,
           "outcome_id": "151"
         },
         {
@@ -49277,7 +49341,7 @@
             "parameter": 1.5,
             "period": "FullTime"
           },
-          "odds": 1.13,
+          "odds": 1.14,
           "outcome_id": "152"
         },
         {
@@ -49309,7 +49373,7 @@
             "parameter": -1.0,
             "period": "FirstHalf"
           },
-          "odds": 6.9,
+          "odds": 7.0,
           "outcome_id": "12"
         },
         {
@@ -49325,7 +49389,7 @@
             "parameter": 0.0,
             "period": "FirstHalf"
           },
-          "odds": 1.9,
+          "odds": 1.93,
           "outcome_id": "14"
         },
         {
@@ -49373,7 +49437,7 @@
             "parameter": -1.5,
             "period": "FirstHalf"
           },
-          "odds": 7.8,
+          "odds": 7.7,
           "outcome_id": "92"
         },
         {
@@ -49405,7 +49469,7 @@
             "parameter": 0.0,
             "period": "FirstHalf"
           },
-          "odds": 1.8,
+          "odds": 1.77,
           "outcome_id": "95"
         },
         {
@@ -49421,7 +49485,7 @@
             "parameter": 1.0,
             "period": "FirstHalf"
           },
-          "odds": 1.06,
+          "odds": 1.05,
           "outcome_id": "97"
         },
         {
@@ -49453,7 +49517,7 @@
             "parameter": -1.5,
             "period": "SecondHalf"
           },
-          "odds": 6.7,
+          "odds": 6.4,
           "outcome_id": "38"
         },
         {
@@ -49469,7 +49533,7 @@
             "parameter": -1.0,
             "period": "SecondHalf"
           },
-          "odds": 5.6,
+          "odds": 5.4,
           "outcome_id": "39"
         },
         {
@@ -49485,7 +49549,7 @@
             "parameter": 0.0,
             "period": "SecondHalf"
           },
-          "odds": 1.9,
+          "odds": 1.93,
           "outcome_id": "41"
         },
         {
@@ -49501,7 +49565,7 @@
             "parameter": 1.0,
             "period": "SecondHalf"
           },
-          "odds": 1.1,
+          "odds": 1.12,
           "outcome_id": "43"
         },
         {
@@ -49517,7 +49581,7 @@
             "parameter": 1.5,
             "period": "SecondHalf"
           },
-          "odds": 1.07,
+          "odds": 1.08,
           "outcome_id": "44"
         },
         {
@@ -49533,7 +49597,7 @@
             "parameter": -1.5,
             "period": "SecondHalf"
           },
-          "odds": 6.3,
+          "odds": 6.0,
           "outcome_id": "119"
         },
         {
@@ -49549,7 +49613,7 @@
             "parameter": -1.0,
             "period": "SecondHalf"
           },
-          "odds": 5.3,
+          "odds": 5.1,
           "outcome_id": "120"
         },
         {
@@ -49565,7 +49629,7 @@
             "parameter": 0.0,
             "period": "SecondHalf"
           },
-          "odds": 1.8,
+          "odds": 1.77,
           "outcome_id": "122"
         },
         {
@@ -49581,7 +49645,7 @@
             "parameter": 1.0,
             "period": "SecondHalf"
           },
-          "odds": 1.09,
+          "odds": 1.1,
           "outcome_id": "124"
         },
         {
@@ -49597,7 +49661,7 @@
             "parameter": 1.5,
             "period": "SecondHalf"
           },
-          "odds": 1.06,
+          "odds": 1.07,
           "outcome_id": "125"
         },
         {
@@ -49645,7 +49709,7 @@
             "parameter": 1.5,
             "period": "FullTime"
           },
-          "odds": 1.23,
+          "odds": 1.22,
           "outcome_id": "215"
         },
         {
@@ -49661,7 +49725,7 @@
             "parameter": 2.0,
             "period": "FullTime"
           },
-          "odds": 1.35,
+          "odds": 1.33,
           "outcome_id": "216"
         },
         {
@@ -49677,7 +49741,7 @@
             "parameter": 2.5,
             "period": "FullTime"
           },
-          "odds": 1.8,
+          "odds": 1.75,
           "outcome_id": "217"
         },
         {
@@ -49693,7 +49757,7 @@
             "parameter": 3.0,
             "period": "FullTime"
           },
-          "odds": 2.3,
+          "odds": 2.17,
           "outcome_id": "218"
         },
         {
@@ -49709,7 +49773,7 @@
             "parameter": 3.5,
             "period": "FullTime"
           },
-          "odds": 2.8,
+          "odds": 2.85,
           "outcome_id": "219"
         },
         {
@@ -49725,7 +49789,7 @@
             "parameter": 4.0,
             "period": "FullTime"
           },
-          "odds": 4.15,
+          "odds": 3.95,
           "outcome_id": "220"
         },
         {
@@ -49741,7 +49805,7 @@
             "parameter": 4.5,
             "period": "FullTime"
           },
-          "odds": 4.7,
+          "odds": 4.5,
           "outcome_id": "221"
         },
         {
@@ -49789,7 +49853,7 @@
             "parameter": 1.5,
             "period": "FullTime"
           },
-          "odds": 3.7,
+          "odds": 3.85,
           "outcome_id": "290"
         },
         {
@@ -49805,7 +49869,7 @@
             "parameter": 2.0,
             "period": "FullTime"
           },
-          "odds": 2.9,
+          "odds": 3.05,
           "outcome_id": "291"
         },
         {
@@ -49821,7 +49885,7 @@
             "parameter": 2.5,
             "period": "FullTime"
           },
-          "odds": 2.02,
+          "odds": 2.1,
           "outcome_id": "292"
         },
         {
@@ -49837,7 +49901,7 @@
             "parameter": 3.0,
             "period": "FullTime"
           },
-          "odds": 1.6,
+          "odds": 1.65,
           "outcome_id": "293"
         },
         {
@@ -49853,7 +49917,7 @@
             "parameter": 3.5,
             "period": "FullTime"
           },
-          "odds": 1.38,
+          "odds": 1.4,
           "outcome_id": "294"
         },
         {
@@ -49869,7 +49933,7 @@
             "parameter": 4.0,
             "period": "FullTime"
           },
-          "odds": 1.17,
+          "odds": 1.2,
           "outcome_id": "295"
         },
         {
@@ -49885,7 +49949,7 @@
             "parameter": 4.5,
             "period": "FullTime"
           },
-          "odds": 1.13,
+          "odds": 1.15,
           "outcome_id": "296"
         },
         {
@@ -49917,7 +49981,7 @@
             "parameter": 1.0,
             "period": "FirstHalf"
           },
-          "odds": 1.7,
+          "odds": 1.68,
           "outcome_id": "164"
         },
         {
@@ -49933,7 +49997,7 @@
             "parameter": 1.5,
             "period": "FirstHalf"
           },
-          "odds": 2.5,
+          "odds": 2.45,
           "outcome_id": "165"
         },
         {
@@ -49949,7 +50013,7 @@
             "parameter": 2.0,
             "period": "FirstHalf"
           },
-          "odds": 4.4,
+          "odds": 4.2,
           "outcome_id": "166"
         },
         {
@@ -49965,7 +50029,7 @@
             "parameter": 2.5,
             "period": "FirstHalf"
           },
-          "odds": 5.3,
+          "odds": 5.1,
           "outcome_id": "167"
         },
         {
@@ -49997,7 +50061,7 @@
             "parameter": 1.0,
             "period": "FirstHalf"
           },
-          "odds": 2.02,
+          "odds": 2.05,
           "outcome_id": "239"
         },
         {
@@ -50013,7 +50077,7 @@
             "parameter": 1.5,
             "period": "FirstHalf"
           },
-          "odds": 1.45,
+          "odds": 1.48,
           "outcome_id": "240"
         },
         {
@@ -50029,7 +50093,7 @@
             "parameter": 2.0,
             "period": "FirstHalf"
           },
-          "odds": 1.15,
+          "odds": 1.17,
           "outcome_id": "241"
         },
         {
@@ -50045,7 +50109,7 @@
             "parameter": 2.5,
             "period": "FirstHalf"
           },
-          "odds": 1.1,
+          "odds": 1.11,
           "outcome_id": "242"
         },
         {
@@ -50061,7 +50125,7 @@
             "parameter": 0.5,
             "period": "SecondHalf"
           },
-          "odds": 1.2,
+          "odds": 1.19,
           "outcome_id": "188"
         },
         {
@@ -50077,7 +50141,7 @@
             "parameter": 1.0,
             "period": "SecondHalf"
           },
-          "odds": 1.35,
+          "odds": 1.33,
           "outcome_id": "189"
         },
         {
@@ -50093,7 +50157,7 @@
             "parameter": 1.5,
             "period": "SecondHalf"
           },
-          "odds": 1.93,
+          "odds": 1.85,
           "outcome_id": "190"
         },
         {
@@ -50109,7 +50173,7 @@
             "parameter": 2.0,
             "period": "SecondHalf"
           },
-          "odds": 3.1,
+          "odds": 2.9,
           "outcome_id": "191"
         },
         {
@@ -50125,7 +50189,7 @@
             "parameter": 2.5,
             "period": "SecondHalf"
           },
-          "odds": 4.05,
+          "odds": 3.85,
           "outcome_id": "192"
         },
         {
@@ -50141,7 +50205,7 @@
             "parameter": 0.5,
             "period": "SecondHalf"
           },
-          "odds": 4.0,
+          "odds": 4.15,
           "outcome_id": "263"
         },
         {
@@ -50157,7 +50221,7 @@
             "parameter": 1.0,
             "period": "SecondHalf"
           },
-          "odds": 2.9,
+          "odds": 3.05,
           "outcome_id": "264"
         },
         {
@@ -50173,7 +50237,7 @@
             "parameter": 1.5,
             "period": "SecondHalf"
           },
-          "odds": 1.77,
+          "odds": 1.85,
           "outcome_id": "265"
         },
         {
@@ -50189,7 +50253,7 @@
             "parameter": 2.0,
             "period": "SecondHalf"
           },
-          "odds": 1.32,
+          "odds": 1.35,
           "outcome_id": "266"
         },
         {
@@ -50205,7 +50269,7 @@
             "parameter": 2.5,
             "period": "SecondHalf"
           },
-          "odds": 1.2,
+          "odds": 1.22,
           "outcome_id": "267"
         },
         {
@@ -50221,7 +50285,7 @@
             "parameter": null,
             "period": "FullTime"
           },
-          "odds": 2.2,
+          "odds": 2.25,
           "outcome_id": "8262"
         },
         {
@@ -50237,7 +50301,7 @@
             "parameter": null,
             "period": "FullTime"
           },
-          "odds": 1.65,
+          "odds": 1.62,
           "outcome_id": "8259"
         },
         {
@@ -50253,7 +50317,7 @@
             "parameter": null,
             "period": "FirstHalf"
           },
-          "odds": 1.22,
+          "odds": 1.23,
           "outcome_id": "8260"
         },
         {
@@ -50269,7 +50333,7 @@
             "parameter": null,
             "period": "FirstHalf"
           },
-          "odds": 3.85,
+          "odds": 3.75,
           "outcome_id": "8257"
         },
         {
@@ -50301,7 +50365,7 @@
             "parameter": null,
             "period": "SecondHalf"
           },
-          "odds": 2.95,
+          "odds": 2.9,
           "outcome_id": "8258"
         },
         {
@@ -50317,7 +50381,7 @@
             "parameter": null,
             "period": "FullTime"
           },
-          "odds": 1.58,
+          "odds": 1.6,
           "outcome_id": "8268"
         },
         {
@@ -50333,7 +50397,7 @@
             "parameter": null,
             "period": "FullTime"
           },
-          "odds": 2.85,
+          "odds": 2.8,
           "outcome_id": "8265"
         },
         {
@@ -50365,7 +50429,7 @@
             "parameter": null,
             "period": "FirstHalf"
           },
-          "odds": 1.82,
+          "odds": 1.83,
           "outcome_id": "8266"
         },
         {
@@ -50413,7 +50477,7 @@
             "parameter": 0.0,
             "period": "FullTime"
           },
-          "odds": 2.55,
+          "odds": 2.52,
           "outcome_id": "440"
         },
         {
@@ -50429,7 +50493,7 @@
             "parameter": 1.5,
             "period": "FullTime"
           },
-          "odds": 1.72,
+          "odds": 1.73,
           "outcome_id": "443"
         },
         {
@@ -50445,7 +50509,7 @@
             "parameter": 2.5,
             "period": "FullTime"
           },
-          "odds": 1.46,
+          "odds": 1.47,
           "outcome_id": "445"
         },
         {
@@ -50461,7 +50525,7 @@
             "parameter": -2.5,
             "period": "FullTime"
           },
-          "odds": 2.52,
+          "odds": 2.5,
           "outcome_id": "588"
         },
         {
@@ -50477,7 +50541,7 @@
             "parameter": -1.5,
             "period": "FullTime"
           },
-          "odds": 2.0,
+          "odds": 1.99,
           "outcome_id": "590"
         },
         {
@@ -50493,7 +50557,7 @@
             "parameter": 0.0,
             "period": "FullTime"
           },
-          "odds": 1.45,
+          "odds": 1.46,
           "outcome_id": "593"
         },
         {
@@ -50557,7 +50621,7 @@
             "parameter": 8.5,
             "period": "FullTime"
           },
-          "odds": 1.65,
+          "odds": 1.62,
           "outcome_id": "737"
         },
         {
@@ -50621,7 +50685,7 @@
             "parameter": 8.5,
             "period": "FullTime"
           },
-          "odds": 2.1,
+          "odds": 2.15,
           "outcome_id": "890"
         },
         {
@@ -50781,7 +50845,7 @@
             "parameter": 1.0,
             "period": "FullTime"
           },
-          "odds": 1.48,
+          "odds": 1.45,
           "outcome_id": "4370"
         },
         {
@@ -50797,7 +50861,7 @@
             "parameter": 1.5,
             "period": "FullTime"
           },
-          "odds": 2.2,
+          "odds": 2.1,
           "outcome_id": "4371"
         },
         {
@@ -50813,7 +50877,7 @@
             "parameter": 2.0,
             "period": "FullTime"
           },
-          "odds": 3.7,
+          "odds": 3.45,
           "outcome_id": "4372"
         },
         {
@@ -50829,7 +50893,7 @@
             "parameter": 2.5,
             "period": "FullTime"
           },
-          "odds": 4.5,
+          "odds": 4.2,
           "outcome_id": "4373"
         },
         {
@@ -50861,7 +50925,7 @@
             "parameter": 1.0,
             "period": "FullTime"
           },
-          "odds": 2.55,
+          "odds": 2.65,
           "outcome_id": "4415"
         },
         {
@@ -50877,7 +50941,7 @@
             "parameter": 1.5,
             "period": "FullTime"
           },
-          "odds": 1.65,
+          "odds": 1.7,
           "outcome_id": "4416"
         },
         {
@@ -50893,7 +50957,7 @@
             "parameter": 2.0,
             "period": "FullTime"
           },
-          "odds": 1.23,
+          "odds": 1.27,
           "outcome_id": "4417"
         },
         {
@@ -50909,7 +50973,7 @@
             "parameter": 2.5,
             "period": "FullTime"
           },
-          "odds": 1.15,
+          "odds": 1.17,
           "outcome_id": "4418"
         },
         {
@@ -50925,7 +50989,7 @@
             "parameter": 0.5,
             "period": "FirstHalf"
           },
-          "odds": 1.92,
+          "odds": 1.88,
           "outcome_id": "4339"
         },
         {
@@ -50941,7 +51005,7 @@
             "parameter": 1.0,
             "period": "FirstHalf"
           },
-          "odds": 4.05,
+          "odds": 3.9,
           "outcome_id": "4340"
         },
         {
@@ -50957,7 +51021,7 @@
             "parameter": 1.5,
             "period": "FirstHalf"
           },
-          "odds": 5.4,
+          "odds": 5.2,
           "outcome_id": "4341"
         },
         {
@@ -50973,7 +51037,7 @@
             "parameter": 0.5,
             "period": "FirstHalf"
           },
-          "odds": 1.78,
+          "odds": 1.82,
           "outcome_id": "4384"
         },
         {
@@ -51005,7 +51069,7 @@
             "parameter": 1.5,
             "period": "FirstHalf"
           },
-          "odds": 1.1,
+          "odds": 1.11,
           "outcome_id": "4386"
         },
         {
@@ -51021,7 +51085,7 @@
             "parameter": 0.5,
             "period": "SecondHalf"
           },
-          "odds": 1.65,
+          "odds": 1.62,
           "outcome_id": "4354"
         },
         {
@@ -51037,7 +51101,7 @@
             "parameter": 1.0,
             "period": "SecondHalf"
           },
-          "odds": 3.0,
+          "odds": 2.85,
           "outcome_id": "4355"
         },
         {
@@ -51053,7 +51117,7 @@
             "parameter": 1.5,
             "period": "SecondHalf"
           },
-          "odds": 4.3,
+          "odds": 4.1,
           "outcome_id": "4356"
         },
         {
@@ -51069,7 +51133,7 @@
             "parameter": 0.5,
             "period": "SecondHalf"
           },
-          "odds": 2.1,
+          "odds": 2.15,
           "outcome_id": "4399"
         },
         {
@@ -51085,7 +51149,7 @@
             "parameter": 1.0,
             "period": "SecondHalf"
           },
-          "odds": 1.35,
+          "odds": 1.37,
           "outcome_id": "4400"
         },
         {
@@ -51101,8 +51165,24 @@
             "parameter": 1.5,
             "period": "SecondHalf"
           },
-          "odds": 1.16,
+          "odds": 1.18,
           "outcome_id": "4401"
+        },
+        {
+          "descriptor_matched": true,
+          "history_status": "SKIPPED",
+          "history_value_matches_current": null,
+          "market_descriptor": {
+            "id": 4497,
+            "market": "Corners_HomeTeamTotal",
+            "market_description": "Угловые: Индивидуальный тотал команды Хозяев",
+            "market_id": 30,
+            "name": "Over",
+            "parameter": 3.5,
+            "period": "FullTime"
+          },
+          "odds": 1.3,
+          "outcome_id": "4497"
         },
         {
           "descriptor_matched": true,
@@ -51117,7 +51197,7 @@
             "parameter": 4.5,
             "period": "FullTime"
           },
-          "odds": 1.57,
+          "odds": 1.58,
           "outcome_id": "4499"
         },
         {
@@ -51133,7 +51213,7 @@
             "parameter": 5.5,
             "period": "FullTime"
           },
-          "odds": 2.1,
+          "odds": 2.07,
           "outcome_id": "4501"
         },
         {
@@ -51141,16 +51221,16 @@
           "history_status": "SKIPPED",
           "history_value_matches_current": null,
           "market_descriptor": {
-            "id": 4503,
+            "id": 4590,
             "market": "Corners_HomeTeamTotal",
             "market_description": "Угловые: Индивидуальный тотал команды Хозяев",
             "market_id": 30,
-            "name": "Over",
-            "parameter": 6.5,
+            "name": "Under",
+            "parameter": 3.5,
             "period": "FullTime"
           },
-          "odds": 3.1,
-          "outcome_id": "4503"
+          "odds": 3.2,
+          "outcome_id": "4590"
         },
         {
           "descriptor_matched": true,
@@ -51165,7 +51245,7 @@
             "parameter": 4.5,
             "period": "FullTime"
           },
-          "odds": 2.25,
+          "odds": 2.23,
           "outcome_id": "4592"
         },
         {
@@ -51181,24 +51261,8 @@
             "parameter": 5.5,
             "period": "FullTime"
           },
-          "odds": 1.65,
+          "odds": 1.67,
           "outcome_id": "4594"
-        },
-        {
-          "descriptor_matched": true,
-          "history_status": "SKIPPED",
-          "history_value_matches_current": null,
-          "market_descriptor": {
-            "id": 4596,
-            "market": "Corners_HomeTeamTotal",
-            "market_description": "Угловые: Индивидуальный тотал команды Хозяев",
-            "market_id": 30,
-            "name": "Under",
-            "parameter": 6.5,
-            "period": "FullTime"
-          },
-          "odds": 1.32,
-          "outcome_id": "4596"
         },
         {
           "descriptor_matched": true,
@@ -51293,7 +51357,7 @@
             "parameter": null,
             "period": "FullTime"
           },
-          "odds": 1.5,
+          "odds": 1.53,
           "outcome_id": "8436"
         },
         {
@@ -51341,7 +51405,7 @@
             "parameter": null,
             "period": "FirstHalf"
           },
-          "odds": 1.33,
+          "odds": 1.35,
           "outcome_id": "8434"
         },
         {
@@ -51389,7 +51453,7 @@
             "parameter": null,
             "period": "SecondHalf"
           },
-          "odds": 1.37,
+          "odds": 1.4,
           "outcome_id": "8435"
         },
         {
@@ -51405,7 +51469,7 @@
             "parameter": null,
             "period": "SecondHalf"
           },
-          "odds": 1.47,
+          "odds": 1.45,
           "outcome_id": "8429"
         },
         {
@@ -51421,7 +51485,7 @@
             "parameter": 0.5,
             "period": "FullTime"
           },
-          "odds": 1.27,
+          "odds": 1.25,
           "outcome_id": "6112"
         },
         {
@@ -51437,7 +51501,7 @@
             "parameter": 1.0,
             "period": "FullTime"
           },
-          "odds": 1.6,
+          "odds": 1.58,
           "outcome_id": "6113"
         },
         {
@@ -51453,7 +51517,7 @@
             "parameter": 1.5,
             "period": "FullTime"
           },
-          "odds": 2.35,
+          "odds": 2.3,
           "outcome_id": "6114"
         },
         {
@@ -51469,7 +51533,7 @@
             "parameter": 2.0,
             "period": "FullTime"
           },
-          "odds": 3.95,
+          "odds": 3.75,
           "outcome_id": "6115"
         },
         {
@@ -51485,7 +51549,7 @@
             "parameter": 2.5,
             "period": "FullTime"
           },
-          "odds": 4.8,
+          "odds": 4.6,
           "outcome_id": "6116"
         },
         {
@@ -51501,7 +51565,7 @@
             "parameter": 0.5,
             "period": "FullTime"
           },
-          "odds": 3.35,
+          "odds": 3.45,
           "outcome_id": "6157"
         },
         {
@@ -51533,7 +51597,7 @@
             "parameter": 1.5,
             "period": "FullTime"
           },
-          "odds": 1.55,
+          "odds": 1.6,
           "outcome_id": "6159"
         },
         {
@@ -51549,7 +51613,7 @@
             "parameter": 2.0,
             "period": "FullTime"
           },
-          "odds": 1.2,
+          "odds": 1.23,
           "outcome_id": "6160"
         },
         {
@@ -51565,7 +51629,7 @@
             "parameter": 2.5,
             "period": "FullTime"
           },
-          "odds": 1.13,
+          "odds": 1.14,
           "outcome_id": "6161"
         },
         {
@@ -51597,7 +51661,7 @@
             "parameter": 1.0,
             "period": "FirstHalf"
           },
-          "odds": 4.2,
+          "odds": 4.1,
           "outcome_id": "6083"
         },
         {
@@ -51613,7 +51677,7 @@
             "parameter": 1.5,
             "period": "FirstHalf"
           },
-          "odds": 5.7,
+          "odds": 5.6,
           "outcome_id": "6084"
         },
         {
@@ -51645,7 +51709,7 @@
             "parameter": 1.0,
             "period": "FirstHalf"
           },
-          "odds": 1.17,
+          "odds": 1.18,
           "outcome_id": "6128"
         },
         {
@@ -51693,7 +51757,7 @@
             "parameter": 1.0,
             "period": "SecondHalf"
           },
-          "odds": 3.2,
+          "odds": 3.1,
           "outcome_id": "6098"
         },
         {
@@ -51709,7 +51773,7 @@
             "parameter": 1.5,
             "period": "SecondHalf"
           },
-          "odds": 4.6,
+          "odds": 4.4,
           "outcome_id": "6099"
         },
         {
@@ -51741,7 +51805,7 @@
             "parameter": 1.0,
             "period": "SecondHalf"
           },
-          "odds": 1.3,
+          "odds": 1.32,
           "outcome_id": "6143"
         },
         {
@@ -51757,7 +51821,7 @@
             "parameter": 1.5,
             "period": "SecondHalf"
           },
-          "odds": 1.14,
+          "odds": 1.15,
           "outcome_id": "6144"
         },
         {
@@ -51773,7 +51837,7 @@
             "parameter": 3.5,
             "period": "FullTime"
           },
-          "odds": 1.6,
+          "odds": 1.61,
           "outcome_id": "6240"
         },
         {
@@ -51789,7 +51853,7 @@
             "parameter": 4.5,
             "period": "FullTime"
           },
-          "odds": 2.22,
+          "odds": 2.23,
           "outcome_id": "6242"
         },
         {
@@ -51805,7 +51869,7 @@
             "parameter": 3.5,
             "period": "FullTime"
           },
-          "odds": 2.2,
+          "odds": 2.17,
           "outcome_id": "6333"
         },
         {
@@ -51821,7 +51885,7 @@
             "parameter": 4.5,
             "period": "FullTime"
           },
-          "odds": 1.59,
+          "odds": 1.58,
           "outcome_id": "6335"
         },
         {
@@ -51837,7 +51901,7 @@
             "parameter": 1.5,
             "period": "FirstHalf"
           },
-          "odds": 1.6,
+          "odds": 1.59,
           "outcome_id": "6174"
         },
         {
@@ -51853,7 +51917,7 @@
             "parameter": 2.5,
             "period": "FirstHalf"
           },
-          "odds": 2.85,
+          "odds": 2.8,
           "outcome_id": "6176"
         },
         {
@@ -51869,7 +51933,7 @@
             "parameter": 1.5,
             "period": "FirstHalf"
           },
-          "odds": 2.2,
+          "odds": 2.22,
           "outcome_id": "6267"
         },
         {
@@ -51885,7 +51949,7 @@
             "parameter": 2.5,
             "period": "FirstHalf"
           },
-          "odds": 1.37,
+          "odds": 1.38,
           "outcome_id": "6269"
         },
         {
@@ -51917,7 +51981,7 @@
             "parameter": null,
             "period": "FullTime"
           },
-          "odds": 1.37,
+          "odds": 1.38,
           "outcome_id": "8451"
         },
         {
@@ -51933,7 +51997,7 @@
             "parameter": null,
             "period": "FullTime"
           },
-          "odds": 2.25,
+          "odds": 2.2,
           "outcome_id": "8448"
         },
         {
@@ -51981,7 +52045,7 @@
             "parameter": null,
             "period": "FirstHalf"
           },
-          "odds": 1.88,
+          "odds": 1.87,
           "outcome_id": "8446"
         }
       ],
@@ -52276,7 +52340,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:40.522818+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:52.366280+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -52298,7 +52362,7 @@
             "parameter": null,
             "period": "FullTime"
           },
-          "odds": 1.55,
+          "odds": 1.53,
           "outcome_id": "8250"
         },
         {
@@ -52314,7 +52378,7 @@
             "parameter": null,
             "period": "FullTime"
           },
-          "odds": 5.4,
+          "odds": 5.5,
           "outcome_id": "8253"
         },
         {
@@ -52394,7 +52458,7 @@
             "parameter": null,
             "period": "SecondHalf"
           },
-          "odds": 1.82,
+          "odds": 1.8,
           "outcome_id": "8249"
         },
         {
@@ -52442,7 +52506,7 @@
             "parameter": 0.0,
             "period": "FullTime"
           },
-          "odds": 3.85,
+          "odds": 3.95,
           "outcome_id": "68"
         },
         {
@@ -52458,7 +52522,7 @@
             "parameter": 1.0,
             "period": "FullTime"
           },
-          "odds": 1.98,
+          "odds": 2.0,
           "outcome_id": "70"
         },
         {
@@ -52554,7 +52618,7 @@
             "parameter": -3.5,
             "period": "FullTime"
           },
-          "odds": 6.2,
+          "odds": 6.3,
           "outcome_id": "142"
         },
         {
@@ -52570,7 +52634,7 @@
             "parameter": -3.0,
             "period": "FullTime"
           },
-          "odds": 5.5,
+          "odds": 5.6,
           "outcome_id": "143"
         },
         {
@@ -52634,7 +52698,7 @@
             "parameter": -1.0,
             "period": "FullTime"
           },
-          "odds": 1.82,
+          "odds": 1.8,
           "outcome_id": "147"
         },
         {
@@ -52650,7 +52714,7 @@
             "parameter": 0.0,
             "period": "FullTime"
           },
-          "odds": 1.22,
+          "odds": 1.2,
           "outcome_id": "149"
         },
         {
@@ -52666,7 +52730,7 @@
             "parameter": 0.0,
             "period": "FirstHalf"
           },
-          "odds": 3.2,
+          "odds": 3.25,
           "outcome_id": "14"
         },
         {
@@ -52762,7 +52826,7 @@
             "parameter": 0.0,
             "period": "SecondHalf"
           },
-          "odds": 3.3,
+          "odds": 3.35,
           "outcome_id": "41"
         },
         {
@@ -52778,7 +52842,7 @@
             "parameter": 1.0,
             "period": "SecondHalf"
           },
-          "odds": 1.43,
+          "odds": 1.45,
           "outcome_id": "43"
         },
         {
@@ -52890,7 +52954,7 @@
             "parameter": -1.0,
             "period": "SecondHalf"
           },
-          "odds": 2.65,
+          "odds": 2.6,
           "outcome_id": "120"
         },
         {
@@ -52906,7 +52970,7 @@
             "parameter": 0.0,
             "period": "SecondHalf"
           },
-          "odds": 1.3,
+          "odds": 1.28,
           "outcome_id": "122"
         },
         {
@@ -52954,7 +53018,7 @@
             "parameter": 1.5,
             "period": "FullTime"
           },
-          "odds": 1.14,
+          "odds": 1.13,
           "outcome_id": "215"
         },
         {
@@ -52986,7 +53050,7 @@
             "parameter": 2.5,
             "period": "FullTime"
           },
-          "odds": 1.45,
+          "odds": 1.43,
           "outcome_id": "217"
         },
         {
@@ -53162,7 +53226,7 @@
             "parameter": 2.5,
             "period": "FullTime"
           },
-          "odds": 2.7,
+          "odds": 2.65,
           "outcome_id": "292"
         },
         {
@@ -53178,7 +53242,7 @@
             "parameter": 3.0,
             "period": "FullTime"
           },
-          "odds": 2.17,
+          "odds": 2.18,
           "outcome_id": "293"
         },
         {
@@ -53290,7 +53354,7 @@
             "parameter": 1.0,
             "period": "FirstHalf"
           },
-          "odds": 1.42,
+          "odds": 1.4,
           "outcome_id": "164"
         },
         {
@@ -53306,7 +53370,7 @@
             "parameter": 1.5,
             "period": "FirstHalf"
           },
-          "odds": 2.05,
+          "odds": 2.03,
           "outcome_id": "165"
         },
         {
@@ -53370,7 +53434,7 @@
             "parameter": 1.0,
             "period": "FirstHalf"
           },
-          "odds": 2.65,
+          "odds": 2.7,
           "outcome_id": "239"
         },
         {
@@ -53386,7 +53450,7 @@
             "parameter": 1.5,
             "period": "FirstHalf"
           },
-          "odds": 1.68,
+          "odds": 1.7,
           "outcome_id": "240"
         },
         {
@@ -53434,7 +53498,7 @@
             "parameter": 0.5,
             "period": "SecondHalf"
           },
-          "odds": 1.14,
+          "odds": 1.13,
           "outcome_id": "188"
         },
         {
@@ -53482,7 +53546,7 @@
             "parameter": 2.0,
             "period": "SecondHalf"
           },
-          "odds": 2.25,
+          "odds": 2.2,
           "outcome_id": "191"
         },
         {
@@ -53530,7 +53594,7 @@
             "parameter": 3.5,
             "period": "SecondHalf"
           },
-          "odds": 6.4,
+          "odds": 6.5,
           "outcome_id": "194"
         },
         {
@@ -53658,7 +53722,7 @@
             "parameter": null,
             "period": "FullTime"
           },
-          "odds": 2.4,
+          "odds": 2.35,
           "outcome_id": "8262"
         },
         {
@@ -53770,7 +53834,7 @@
             "parameter": 1.0,
             "period": "FullTime"
           },
-          "odds": 1.13,
+          "odds": 1.12,
           "outcome_id": "4370"
         },
         {
@@ -53786,7 +53850,7 @@
             "parameter": 1.5,
             "period": "FullTime"
           },
-          "odds": 1.47,
+          "odds": 1.45,
           "outcome_id": "4371"
         },
         {
@@ -53866,7 +53930,7 @@
             "parameter": 0.5,
             "period": "FullTime"
           },
-          "odds": 7.1,
+          "odds": 7.4,
           "outcome_id": "4414"
         },
         {
@@ -53882,7 +53946,7 @@
             "parameter": 1.0,
             "period": "FullTime"
           },
-          "odds": 4.9,
+          "odds": 5.0,
           "outcome_id": "4415"
         },
         {
@@ -54090,7 +54154,7 @@
             "parameter": 1.0,
             "period": "SecondHalf"
           },
-          "odds": 1.7,
+          "odds": 1.67,
           "outcome_id": "4355"
         },
         {
@@ -54154,7 +54218,7 @@
             "parameter": 0.5,
             "period": "SecondHalf"
           },
-          "odds": 2.95,
+          "odds": 3.0,
           "outcome_id": "4399"
         },
         {
@@ -54170,7 +54234,7 @@
             "parameter": 1.0,
             "period": "SecondHalf"
           },
-          "odds": 2.02,
+          "odds": 2.07,
           "outcome_id": "4400"
         },
         {
@@ -54250,7 +54314,7 @@
             "parameter": null,
             "period": "FullTime"
           },
-          "odds": 2.45,
+          "odds": 2.5,
           "outcome_id": "8436"
         },
         {
@@ -54346,7 +54410,7 @@
             "parameter": null,
             "period": "SecondHalf"
           },
-          "odds": 1.88,
+          "odds": 1.9,
           "outcome_id": "8435"
         },
         {
@@ -54378,7 +54442,7 @@
             "parameter": 0.5,
             "period": "FullTime"
           },
-          "odds": 1.4,
+          "odds": 1.45,
           "outcome_id": "6112"
         },
         {
@@ -54426,7 +54490,7 @@
             "parameter": 0.5,
             "period": "FullTime"
           },
-          "odds": 2.7,
+          "odds": 2.65,
           "outcome_id": "6157"
         },
         {
@@ -54522,7 +54586,7 @@
             "parameter": 1.0,
             "period": "SecondHalf"
           },
-          "odds": 4.2,
+          "odds": 4.3,
           "outcome_id": "6098"
         },
         {
@@ -54538,7 +54602,7 @@
             "parameter": 1.5,
             "period": "SecondHalf"
           },
-          "odds": 5.7,
+          "odds": 5.8,
           "outcome_id": "6099"
         },
         {
@@ -54570,7 +54634,7 @@
             "parameter": 1.0,
             "period": "SecondHalf"
           },
-          "odds": 1.17,
+          "odds": 1.16,
           "outcome_id": "6143"
         },
         {
@@ -54935,7 +54999,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:32.228866+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:44.178501+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -54973,7 +55037,7 @@
             "parameter": null,
             "period": "FullTime"
           },
-          "odds": 1.17,
+          "odds": 1.16,
           "outcome_id": "8253"
         },
         {
@@ -55037,7 +55101,7 @@
             "parameter": null,
             "period": "FirstHalf"
           },
-          "odds": 3.45,
+          "odds": 3.5,
           "outcome_id": "8254"
         },
         {
@@ -55053,7 +55117,7 @@
             "parameter": null,
             "period": "SecondHalf"
           },
-          "odds": 9.5,
+          "odds": 9.0,
           "outcome_id": "8249"
         },
         {
@@ -55087,6 +55151,38 @@
           },
           "odds": 4.4,
           "outcome_id": "8255"
+        },
+        {
+          "descriptor_matched": true,
+          "history_status": "SKIPPED",
+          "history_value_matches_current": null,
+          "market_descriptor": {
+            "id": 57,
+            "market": "Handicap",
+            "market_description": "Asian Handicap",
+            "market_id": 2,
+            "name": "Away",
+            "parameter": -5.5,
+            "period": "FullTime"
+          },
+          "odds": 8.0,
+          "outcome_id": "57"
+        },
+        {
+          "descriptor_matched": true,
+          "history_status": "SKIPPED",
+          "history_value_matches_current": null,
+          "market_descriptor": {
+            "id": 58,
+            "market": "Handicap",
+            "market_description": "Asian Handicap",
+            "market_id": 2,
+            "name": "Away",
+            "parameter": -5.0,
+            "period": "FullTime"
+          },
+          "odds": 7.1,
+          "outcome_id": "58"
         },
         {
           "descriptor_matched": true,
@@ -55149,7 +55245,7 @@
             "parameter": -3.0,
             "period": "FullTime"
           },
-          "odds": 2.6,
+          "odds": 2.55,
           "outcome_id": "62"
         },
         {
@@ -55165,7 +55261,7 @@
             "parameter": -2.5,
             "period": "FullTime"
           },
-          "odds": 2.08,
+          "odds": 2.03,
           "outcome_id": "63"
         },
         {
@@ -55181,7 +55277,7 @@
             "parameter": -2.0,
             "period": "FullTime"
           },
-          "odds": 1.68,
+          "odds": 1.65,
           "outcome_id": "64"
         },
         {
@@ -55197,7 +55293,7 @@
             "parameter": -1.5,
             "period": "FullTime"
           },
-          "odds": 1.47,
+          "odds": 1.45,
           "outcome_id": "65"
         },
         {
@@ -55229,7 +55325,7 @@
             "parameter": 2.0,
             "period": "FullTime"
           },
-          "odds": 2.13,
+          "odds": 2.17,
           "outcome_id": "153"
         },
         {
@@ -55245,7 +55341,7 @@
             "parameter": 2.5,
             "period": "FullTime"
           },
-          "odds": 1.75,
+          "odds": 1.78,
           "outcome_id": "154"
         },
         {
@@ -55261,7 +55357,7 @@
             "parameter": 3.0,
             "period": "FullTime"
           },
-          "odds": 1.47,
+          "odds": 1.48,
           "outcome_id": "155"
         },
         {
@@ -55293,7 +55389,7 @@
             "parameter": 4.0,
             "period": "FullTime"
           },
-          "odds": 1.16,
+          "odds": 1.17,
           "outcome_id": "157"
         },
         {
@@ -55317,6 +55413,38 @@
           "history_status": "SKIPPED",
           "history_value_matches_current": null,
           "market_descriptor": {
+            "id": 159,
+            "market": "Handicap",
+            "market_description": "Asian Handicap",
+            "market_id": 2,
+            "name": "Home",
+            "parameter": 5.0,
+            "period": "FullTime"
+          },
+          "odds": 1.05,
+          "outcome_id": "159"
+        },
+        {
+          "descriptor_matched": true,
+          "history_status": "SKIPPED",
+          "history_value_matches_current": null,
+          "market_descriptor": {
+            "id": 160,
+            "market": "Handicap",
+            "market_description": "Asian Handicap",
+            "market_id": 2,
+            "name": "Home",
+            "parameter": 5.5,
+            "period": "FullTime"
+          },
+          "odds": 1.04,
+          "outcome_id": "160"
+        },
+        {
+          "descriptor_matched": true,
+          "history_status": "SKIPPED",
+          "history_value_matches_current": null,
+          "market_descriptor": {
             "id": 9,
             "market": "Handicap",
             "market_description": "Asian Handicap",
@@ -55325,7 +55453,7 @@
             "parameter": -2.5,
             "period": "FirstHalf"
           },
-          "odds": 5.4,
+          "odds": 5.3,
           "outcome_id": "9"
         },
         {
@@ -55341,7 +55469,7 @@
             "parameter": -2.0,
             "period": "FirstHalf"
           },
-          "odds": 4.6,
+          "odds": 4.5,
           "outcome_id": "10"
         },
         {
@@ -55389,7 +55517,7 @@
             "parameter": 0.0,
             "period": "FirstHalf"
           },
-          "odds": 1.07,
+          "odds": 1.08,
           "outcome_id": "14"
         },
         {
@@ -55405,7 +55533,7 @@
             "parameter": 0.0,
             "period": "FirstHalf"
           },
-          "odds": 6.3,
+          "odds": 6.1,
           "outcome_id": "95"
         },
         {
@@ -55437,7 +55565,7 @@
             "parameter": 1.5,
             "period": "FirstHalf"
           },
-          "odds": 1.43,
+          "odds": 1.42,
           "outcome_id": "98"
         },
         {
@@ -55453,7 +55581,7 @@
             "parameter": 2.0,
             "period": "FirstHalf"
           },
-          "odds": 1.14,
+          "odds": 1.15,
           "outcome_id": "99"
         },
         {
@@ -55469,7 +55597,7 @@
             "parameter": 2.5,
             "period": "FirstHalf"
           },
-          "odds": 1.1,
+          "odds": 1.11,
           "outcome_id": "100"
         },
         {
@@ -55485,7 +55613,7 @@
             "parameter": -3.5,
             "period": "SecondHalf"
           },
-          "odds": 7.6,
+          "odds": 7.4,
           "outcome_id": "34"
         },
         {
@@ -55501,7 +55629,7 @@
             "parameter": -3.0,
             "period": "SecondHalf"
           },
-          "odds": 6.6,
+          "odds": 6.5,
           "outcome_id": "35"
         },
         {
@@ -55517,7 +55645,7 @@
             "parameter": -2.5,
             "period": "SecondHalf"
           },
-          "odds": 3.95,
+          "odds": 3.85,
           "outcome_id": "36"
         },
         {
@@ -55533,7 +55661,7 @@
             "parameter": -2.0,
             "period": "SecondHalf"
           },
-          "odds": 3.2,
+          "odds": 3.1,
           "outcome_id": "37"
         },
         {
@@ -55549,7 +55677,7 @@
             "parameter": -1.5,
             "period": "SecondHalf"
           },
-          "odds": 2.15,
+          "odds": 2.07,
           "outcome_id": "38"
         },
         {
@@ -55565,7 +55693,7 @@
             "parameter": -1.0,
             "period": "SecondHalf"
           },
-          "odds": 1.58,
+          "odds": 1.55,
           "outcome_id": "39"
         },
         {
@@ -55597,7 +55725,7 @@
             "parameter": 0.0,
             "period": "SecondHalf"
           },
-          "odds": 6.1,
+          "odds": 5.9,
           "outcome_id": "122"
         },
         {
@@ -55613,7 +55741,7 @@
             "parameter": 1.0,
             "period": "SecondHalf"
           },
-          "odds": 2.2,
+          "odds": 2.25,
           "outcome_id": "124"
         },
         {
@@ -55629,7 +55757,7 @@
             "parameter": 1.5,
             "period": "SecondHalf"
           },
-          "odds": 1.63,
+          "odds": 1.67,
           "outcome_id": "125"
         },
         {
@@ -55645,7 +55773,7 @@
             "parameter": 2.0,
             "period": "SecondHalf"
           },
-          "odds": 1.3,
+          "odds": 1.32,
           "outcome_id": "126"
         },
         {
@@ -55661,7 +55789,7 @@
             "parameter": 2.5,
             "period": "SecondHalf"
           },
-          "odds": 1.2,
+          "odds": 1.22,
           "outcome_id": "127"
         },
         {
@@ -55677,7 +55805,7 @@
             "parameter": 3.0,
             "period": "SecondHalf"
           },
-          "odds": 1.06,
+          "odds": 1.07,
           "outcome_id": "128"
         },
         {
@@ -55709,7 +55837,7 @@
             "parameter": 1.5,
             "period": "FullTime"
           },
-          "odds": 1.06,
+          "odds": 1.05,
           "outcome_id": "215"
         },
         {
@@ -55757,7 +55885,7 @@
             "parameter": 3.0,
             "period": "FullTime"
           },
-          "odds": 1.35,
+          "odds": 1.33,
           "outcome_id": "218"
         },
         {
@@ -55773,7 +55901,7 @@
             "parameter": 3.5,
             "period": "FullTime"
           },
-          "odds": 1.65,
+          "odds": 1.63,
           "outcome_id": "219"
         },
         {
@@ -55789,7 +55917,7 @@
             "parameter": 4.0,
             "period": "FullTime"
           },
-          "odds": 1.95,
+          "odds": 1.93,
           "outcome_id": "220"
         },
         {
@@ -55821,7 +55949,7 @@
             "parameter": 5.0,
             "period": "FullTime"
           },
-          "odds": 3.25,
+          "odds": 3.2,
           "outcome_id": "222"
         },
         {
@@ -55837,7 +55965,7 @@
             "parameter": 5.5,
             "period": "FullTime"
           },
-          "odds": 3.85,
+          "odds": 3.75,
           "outcome_id": "223"
         },
         {
@@ -55869,7 +55997,7 @@
             "parameter": 6.5,
             "period": "FullTime"
           },
-          "odds": 5.8,
+          "odds": 5.7,
           "outcome_id": "225"
         },
         {
@@ -55885,7 +56013,7 @@
             "parameter": 1.5,
             "period": "FullTime"
           },
-          "odds": 6.8,
+          "odds": 6.9,
           "outcome_id": "290"
         },
         {
@@ -55901,7 +56029,7 @@
             "parameter": 2.0,
             "period": "FullTime"
           },
-          "odds": 6.0,
+          "odds": 6.1,
           "outcome_id": "291"
         },
         {
@@ -55917,7 +56045,7 @@
             "parameter": 2.5,
             "period": "FullTime"
           },
-          "odds": 3.5,
+          "odds": 3.65,
           "outcome_id": "292"
         },
         {
@@ -55933,7 +56061,7 @@
             "parameter": 3.0,
             "period": "FullTime"
           },
-          "odds": 2.95,
+          "odds": 3.05,
           "outcome_id": "293"
         },
         {
@@ -55965,7 +56093,7 @@
             "parameter": 4.0,
             "period": "FullTime"
           },
-          "odds": 1.8,
+          "odds": 1.83,
           "outcome_id": "295"
         },
         {
@@ -55981,7 +56109,7 @@
             "parameter": 4.5,
             "period": "FullTime"
           },
-          "odds": 1.55,
+          "odds": 1.57,
           "outcome_id": "296"
         },
         {
@@ -56013,7 +56141,7 @@
             "parameter": 5.5,
             "period": "FullTime"
           },
-          "odds": 1.22,
+          "odds": 1.23,
           "outcome_id": "298"
         },
         {
@@ -56109,7 +56237,7 @@
             "parameter": 2.0,
             "period": "FirstHalf"
           },
-          "odds": 2.45,
+          "odds": 2.4,
           "outcome_id": "166"
         },
         {
@@ -56125,7 +56253,7 @@
             "parameter": 2.5,
             "period": "FirstHalf"
           },
-          "odds": 3.2,
+          "odds": 3.15,
           "outcome_id": "167"
         },
         {
@@ -56189,7 +56317,7 @@
             "parameter": 1.0,
             "period": "FirstHalf"
           },
-          "odds": 3.6,
+          "odds": 3.65,
           "outcome_id": "239"
         },
         {
@@ -56221,7 +56349,7 @@
             "parameter": 2.0,
             "period": "FirstHalf"
           },
-          "odds": 1.48,
+          "odds": 1.5,
           "outcome_id": "241"
         },
         {
@@ -56301,7 +56429,7 @@
             "parameter": 1.0,
             "period": "SecondHalf"
           },
-          "odds": 1.1,
+          "odds": 1.09,
           "outcome_id": "189"
         },
         {
@@ -56317,7 +56445,7 @@
             "parameter": 1.5,
             "period": "SecondHalf"
           },
-          "odds": 1.45,
+          "odds": 1.4,
           "outcome_id": "190"
         },
         {
@@ -56333,7 +56461,7 @@
             "parameter": 2.0,
             "period": "SecondHalf"
           },
-          "odds": 1.75,
+          "odds": 1.72,
           "outcome_id": "191"
         },
         {
@@ -56397,7 +56525,7 @@
             "parameter": 0.5,
             "period": "SecondHalf"
           },
-          "odds": 6.7,
+          "odds": 6.8,
           "outcome_id": "263"
         },
         {
@@ -56413,7 +56541,7 @@
             "parameter": 1.0,
             "period": "SecondHalf"
           },
-          "odds": 5.5,
+          "odds": 5.6,
           "outcome_id": "264"
         },
         {
@@ -56429,7 +56557,7 @@
             "parameter": 1.5,
             "period": "SecondHalf"
           },
-          "odds": 2.6,
+          "odds": 2.7,
           "outcome_id": "265"
         },
         {
@@ -56445,7 +56573,7 @@
             "parameter": 2.0,
             "period": "SecondHalf"
           },
-          "odds": 1.95,
+          "odds": 2.0,
           "outcome_id": "266"
         },
         {
@@ -56509,7 +56637,7 @@
             "parameter": null,
             "period": "FullTime"
           },
-          "odds": 2.05,
+          "odds": 2.0,
           "outcome_id": "8262"
         },
         {
@@ -56525,7 +56653,7 @@
             "parameter": null,
             "period": "FullTime"
           },
-          "odds": 1.73,
+          "odds": 1.75,
           "outcome_id": "8259"
         },
         {
@@ -56541,7 +56669,7 @@
             "parameter": null,
             "period": "FirstHalf"
           },
-          "odds": 1.25,
+          "odds": 1.23,
           "outcome_id": "8260"
         },
         {
@@ -56557,7 +56685,7 @@
             "parameter": null,
             "period": "FirstHalf"
           },
-          "odds": 3.7,
+          "odds": 3.75,
           "outcome_id": "8257"
         },
         {
@@ -56573,7 +56701,7 @@
             "parameter": null,
             "period": "SecondHalf"
           },
-          "odds": 1.37,
+          "odds": 1.35,
           "outcome_id": "8261"
         },
         {
@@ -56589,7 +56717,7 @@
             "parameter": null,
             "period": "SecondHalf"
           },
-          "odds": 2.85,
+          "odds": 2.9,
           "outcome_id": "8258"
         },
         {
@@ -56717,7 +56845,7 @@
             "parameter": -3.5,
             "period": "FullTime"
           },
-          "odds": 1.77,
+          "odds": 1.8,
           "outcome_id": "433"
         },
         {
@@ -56765,7 +56893,7 @@
             "parameter": 3.5,
             "period": "FullTime"
           },
-          "odds": 1.94,
+          "odds": 1.9,
           "outcome_id": "600"
         },
         {
@@ -57053,7 +57181,7 @@
             "parameter": 0.5,
             "period": "FullTime"
           },
-          "odds": 1.7,
+          "odds": 1.73,
           "outcome_id": "4369"
         },
         {
@@ -57069,7 +57197,7 @@
             "parameter": 1.0,
             "period": "FullTime"
           },
-          "odds": 2.9,
+          "odds": 2.95,
           "outcome_id": "4370"
         },
         {
@@ -57085,7 +57213,7 @@
             "parameter": 1.5,
             "period": "FullTime"
           },
-          "odds": 4.05,
+          "odds": 4.1,
           "outcome_id": "4371"
         },
         {
@@ -57101,7 +57229,7 @@
             "parameter": 0.5,
             "period": "FullTime"
           },
-          "odds": 2.1,
+          "odds": 2.05,
           "outcome_id": "4414"
         },
         {
@@ -57309,7 +57437,7 @@
             "parameter": null,
             "period": "FullTime"
           },
-          "odds": 5.0,
+          "odds": 5.2,
           "outcome_id": "8433"
         },
         {
@@ -57421,7 +57549,7 @@
             "parameter": null,
             "period": "SecondHalf"
           },
-          "odds": 1.02,
+          "odds": 1.03,
           "outcome_id": "8435"
         },
         {
@@ -57453,7 +57581,7 @@
             "parameter": 1.5,
             "period": "FullTime"
           },
-          "odds": 1.15,
+          "odds": 1.14,
           "outcome_id": "6114"
         },
         {
@@ -57469,7 +57597,7 @@
             "parameter": 2.0,
             "period": "FullTime"
           },
-          "odds": 1.22,
+          "odds": 1.2,
           "outcome_id": "6115"
         },
         {
@@ -57485,7 +57613,7 @@
             "parameter": 2.5,
             "period": "FullTime"
           },
-          "odds": 1.55,
+          "odds": 1.5,
           "outcome_id": "6116"
         },
         {
@@ -57501,7 +57629,7 @@
             "parameter": 3.0,
             "period": "FullTime"
           },
-          "odds": 1.8,
+          "odds": 1.78,
           "outcome_id": "6117"
         },
         {
@@ -57549,7 +57677,7 @@
             "parameter": 4.5,
             "period": "FullTime"
           },
-          "odds": 3.6,
+          "odds": 3.65,
           "outcome_id": "6120"
         },
         {
@@ -57565,7 +57693,7 @@
             "parameter": 5.0,
             "period": "FullTime"
           },
-          "odds": 5.6,
+          "odds": 5.5,
           "outcome_id": "6121"
         },
         {
@@ -57581,7 +57709,7 @@
             "parameter": 5.5,
             "period": "FullTime"
           },
-          "odds": 6.4,
+          "odds": 6.1,
           "outcome_id": "6122"
         },
         {
@@ -57597,7 +57725,7 @@
             "parameter": 1.5,
             "period": "FullTime"
           },
-          "odds": 4.5,
+          "odds": 4.6,
           "outcome_id": "6159"
         },
         {
@@ -57613,7 +57741,7 @@
             "parameter": 2.0,
             "period": "FullTime"
           },
-          "odds": 3.8,
+          "odds": 3.95,
           "outcome_id": "6160"
         },
         {
@@ -57629,7 +57757,7 @@
             "parameter": 2.5,
             "period": "FullTime"
           },
-          "odds": 2.4,
+          "odds": 2.5,
           "outcome_id": "6161"
         },
         {
@@ -57645,7 +57773,7 @@
             "parameter": 3.0,
             "period": "FullTime"
           },
-          "odds": 1.95,
+          "odds": 1.98,
           "outcome_id": "6162"
         },
         {
@@ -57661,7 +57789,7 @@
             "parameter": 3.5,
             "period": "FullTime"
           },
-          "odds": 1.6,
+          "odds": 1.62,
           "outcome_id": "6163"
         },
         {
@@ -57709,7 +57837,7 @@
             "parameter": 5.0,
             "period": "FullTime"
           },
-          "odds": 1.09,
+          "odds": 1.1,
           "outcome_id": "6166"
         },
         {
@@ -57725,7 +57853,7 @@
             "parameter": 5.5,
             "period": "FullTime"
           },
-          "odds": 1.07,
+          "odds": 1.08,
           "outcome_id": "6167"
         },
         {
@@ -57773,7 +57901,7 @@
             "parameter": 1.5,
             "period": "FirstHalf"
           },
-          "odds": 2.13,
+          "odds": 2.12,
           "outcome_id": "6084"
         },
         {
@@ -57789,7 +57917,7 @@
             "parameter": 2.0,
             "period": "FirstHalf"
           },
-          "odds": 3.7,
+          "odds": 3.65,
           "outcome_id": "6085"
         },
         {
@@ -57821,7 +57949,7 @@
             "parameter": 0.5,
             "period": "FirstHalf"
           },
-          "odds": 3.65,
+          "odds": 3.7,
           "outcome_id": "6127"
         },
         {
@@ -57869,7 +57997,7 @@
             "parameter": 2.0,
             "period": "FirstHalf"
           },
-          "odds": 1.23,
+          "odds": 1.25,
           "outcome_id": "6130"
         },
         {
@@ -57885,7 +58013,7 @@
             "parameter": 2.5,
             "period": "FirstHalf"
           },
-          "odds": 1.14,
+          "odds": 1.15,
           "outcome_id": "6131"
         },
         {
@@ -57933,7 +58061,7 @@
             "parameter": 1.5,
             "period": "SecondHalf"
           },
-          "odds": 1.75,
+          "odds": 1.7,
           "outcome_id": "6099"
         },
         {
@@ -57949,7 +58077,7 @@
             "parameter": 2.0,
             "period": "SecondHalf"
           },
-          "odds": 2.45,
+          "odds": 2.4,
           "outcome_id": "6100"
         },
         {
@@ -57965,7 +58093,7 @@
             "parameter": 2.5,
             "period": "SecondHalf"
           },
-          "odds": 3.2,
+          "odds": 3.15,
           "outcome_id": "6101"
         },
         {
@@ -57981,7 +58109,7 @@
             "parameter": 3.0,
             "period": "SecondHalf"
           },
-          "odds": 5.6,
+          "odds": 5.5,
           "outcome_id": "6102"
         },
         {
@@ -58045,7 +58173,7 @@
             "parameter": 1.5,
             "period": "SecondHalf"
           },
-          "odds": 1.95,
+          "odds": 2.02,
           "outcome_id": "6144"
         },
         {
@@ -58061,7 +58189,7 @@
             "parameter": 2.0,
             "period": "SecondHalf"
           },
-          "odds": 1.48,
+          "odds": 1.5,
           "outcome_id": "6145"
         },
         {
@@ -58093,7 +58221,7 @@
             "parameter": 3.0,
             "period": "SecondHalf"
           },
-          "odds": 1.09,
+          "odds": 1.1,
           "outcome_id": "6147"
         },
         {
@@ -58125,7 +58253,7 @@
             "parameter": 5.5,
             "period": "FullTime"
           },
-          "odds": 1.4,
+          "odds": 1.41,
           "outcome_id": "6244"
         },
         {
@@ -58173,7 +58301,7 @@
             "parameter": 5.5,
             "period": "FullTime"
           },
-          "odds": 2.75,
+          "odds": 2.7,
           "outcome_id": "6337"
         },
         {
@@ -58698,7 +58826,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:36.319939+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:48.280446+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -62418,7 +62546,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:44.554574+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:56.509888+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -65567,7 +65695,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:40.522818+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:52.366280+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -68972,7 +69100,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:48.497012+00:00",
+      "quotes_observed_at": "2026-12-08T02:21:00.451349+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -72153,7 +72281,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:48.497012+00:00",
+      "quotes_observed_at": "2026-12-08T02:21:00.451349+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -75462,7 +75590,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:48.497012+00:00",
+      "quotes_observed_at": "2026-12-08T02:21:00.451349+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -78739,7 +78867,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:48.497012+00:00",
+      "quotes_observed_at": "2026-12-08T02:21:00.451349+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -82427,7 +82555,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:36.319939+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:48.280446+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -85832,7 +85960,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:40.522818+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:52.366280+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -88997,7 +89125,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:36.319939+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:48.280446+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -91100,7 +91228,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:32.228866+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:44.178501+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -93385,7 +93513,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:32.228866+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:44.178501+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -95638,7 +95766,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:32.228866+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:44.178501+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -99182,7 +99310,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:40.522818+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:52.366280+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -101957,7 +102085,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:48.497012+00:00",
+      "quotes_observed_at": "2026-12-08T02:21:00.451349+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -105298,7 +105426,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:44.554574+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:56.509888+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -108575,7 +108703,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:36.319939+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:48.280446+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -111980,7 +112108,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:48.497012+00:00",
+      "quotes_observed_at": "2026-12-08T02:21:00.451349+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -114521,7 +114649,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:32.228866+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:44.178501+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -118588,7 +118716,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:44.554574+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:56.509888+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -118674,7 +118802,7 @@
             "parameter": null,
             "period": "FirstHalf"
           },
-          "odds": 2.15,
+          "odds": 2.17,
           "outcome_id": "8251"
         },
         {
@@ -118866,7 +118994,7 @@
             "parameter": 1.5,
             "period": "FullTime"
           },
-          "odds": 1.43,
+          "odds": 1.45,
           "outcome_id": "152"
         },
         {
@@ -119010,7 +119138,7 @@
             "parameter": -1.5,
             "period": "SecondHalf"
           },
-          "odds": 4.1,
+          "odds": 4.05,
           "outcome_id": "38"
         },
         {
@@ -119026,7 +119154,7 @@
             "parameter": -1.0,
             "period": "SecondHalf"
           },
-          "odds": 3.15,
+          "odds": 3.1,
           "outcome_id": "39"
         },
         {
@@ -119570,7 +119698,7 @@
             "parameter": 1.0,
             "period": "SecondHalf"
           },
-          "odds": 1.32,
+          "odds": 1.3,
           "outcome_id": "189"
         },
         {
@@ -121705,7 +121833,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:40.522818+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:52.366280+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -124758,7 +124886,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:36.319939+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:48.280446+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -128478,7 +128606,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:44.554574+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:56.509888+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -131019,7 +131147,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:32.228866+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:44.178501+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -134328,7 +134456,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:40.522818+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:52.366280+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -134350,7 +134478,7 @@
             "parameter": null,
             "period": "FullTime"
           },
-          "odds": 2.1,
+          "odds": 2.07,
           "outcome_id": "8250"
         },
         {
@@ -134366,7 +134494,7 @@
             "parameter": null,
             "period": "FullTime"
           },
-          "odds": 3.35,
+          "odds": 3.4,
           "outcome_id": "8253"
         },
         {
@@ -134382,7 +134510,7 @@
             "parameter": null,
             "period": "FullTime"
           },
-          "odds": 3.65,
+          "odds": 3.7,
           "outcome_id": "8256"
         },
         {
@@ -134398,7 +134526,7 @@
             "parameter": null,
             "period": "FirstHalf"
           },
-          "odds": 2.6,
+          "odds": 2.55,
           "outcome_id": "8248"
         },
         {
@@ -134414,7 +134542,7 @@
             "parameter": null,
             "period": "FirstHalf"
           },
-          "odds": 3.65,
+          "odds": 3.85,
           "outcome_id": "8251"
         },
         {
@@ -134446,7 +134574,7 @@
             "parameter": null,
             "period": "SecondHalf"
           },
-          "odds": 2.35,
+          "odds": 2.3,
           "outcome_id": "8249"
         },
         {
@@ -134478,7 +134606,7 @@
             "parameter": null,
             "period": "SecondHalf"
           },
-          "odds": 2.8,
+          "odds": 2.9,
           "outcome_id": "8255"
         },
         {
@@ -134494,7 +134622,7 @@
             "parameter": -1.5,
             "period": "FullTime"
           },
-          "odds": 5.8,
+          "odds": 5.9,
           "outcome_id": "65"
         },
         {
@@ -134510,7 +134638,7 @@
             "parameter": -1.0,
             "period": "FullTime"
           },
-          "odds": 5.1,
+          "odds": 5.2,
           "outcome_id": "66"
         },
         {
@@ -134526,7 +134654,7 @@
             "parameter": 0.0,
             "period": "FullTime"
           },
-          "odds": 2.4,
+          "odds": 2.45,
           "outcome_id": "68"
         },
         {
@@ -134542,7 +134670,7 @@
             "parameter": 1.0,
             "period": "FullTime"
           },
-          "odds": 1.35,
+          "odds": 1.38,
           "outcome_id": "70"
         },
         {
@@ -134574,7 +134702,7 @@
             "parameter": 2.0,
             "period": "FullTime"
           },
-          "odds": 1.07,
+          "odds": 1.08,
           "outcome_id": "72"
         },
         {
@@ -134590,7 +134718,7 @@
             "parameter": 2.5,
             "period": "FullTime"
           },
-          "odds": 1.05,
+          "odds": 1.06,
           "outcome_id": "73"
         },
         {
@@ -134606,7 +134734,7 @@
             "parameter": -2.5,
             "period": "FullTime"
           },
-          "odds": 7.0,
+          "odds": 6.9,
           "outcome_id": "144"
         },
         {
@@ -134622,7 +134750,7 @@
             "parameter": -2.0,
             "period": "FullTime"
           },
-          "odds": 6.2,
+          "odds": 6.0,
           "outcome_id": "145"
         },
         {
@@ -134638,7 +134766,7 @@
             "parameter": -1.5,
             "period": "FullTime"
           },
-          "odds": 3.6,
+          "odds": 3.45,
           "outcome_id": "146"
         },
         {
@@ -134654,7 +134782,7 @@
             "parameter": -1.0,
             "period": "FullTime"
           },
-          "odds": 2.9,
+          "odds": 2.8,
           "outcome_id": "147"
         },
         {
@@ -134686,7 +134814,7 @@
             "parameter": 1.0,
             "period": "FullTime"
           },
-          "odds": 1.12,
+          "odds": 1.11,
           "outcome_id": "151"
         },
         {
@@ -134702,7 +134830,7 @@
             "parameter": 1.5,
             "period": "FullTime"
           },
-          "odds": 1.09,
+          "odds": 1.08,
           "outcome_id": "152"
         },
         {
@@ -134718,7 +134846,7 @@
             "parameter": 0.0,
             "period": "FirstHalf"
           },
-          "odds": 2.2,
+          "odds": 2.3,
           "outcome_id": "14"
         },
         {
@@ -134734,7 +134862,7 @@
             "parameter": 1.0,
             "period": "FirstHalf"
           },
-          "odds": 1.11,
+          "odds": 1.12,
           "outcome_id": "16"
         },
         {
@@ -134766,7 +134894,7 @@
             "parameter": -1.5,
             "period": "FirstHalf"
           },
-          "odds": 6.3,
+          "odds": 6.2,
           "outcome_id": "92"
         },
         {
@@ -134782,7 +134910,7 @@
             "parameter": -1.0,
             "period": "FirstHalf"
           },
-          "odds": 5.1,
+          "odds": 5.0,
           "outcome_id": "93"
         },
         {
@@ -134798,7 +134926,7 @@
             "parameter": 0.0,
             "period": "FirstHalf"
           },
-          "odds": 1.6,
+          "odds": 1.55,
           "outcome_id": "95"
         },
         {
@@ -134814,7 +134942,7 @@
             "parameter": -1.5,
             "period": "SecondHalf"
           },
-          "odds": 7.6,
+          "odds": 7.7,
           "outcome_id": "38"
         },
         {
@@ -134830,7 +134958,7 @@
             "parameter": -1.0,
             "period": "SecondHalf"
           },
-          "odds": 6.6,
+          "odds": 6.7,
           "outcome_id": "39"
         },
         {
@@ -134846,7 +134974,7 @@
             "parameter": 0.0,
             "period": "SecondHalf"
           },
-          "odds": 2.2,
+          "odds": 2.25,
           "outcome_id": "41"
         },
         {
@@ -134862,7 +134990,7 @@
             "parameter": 1.0,
             "period": "SecondHalf"
           },
-          "odds": 1.18,
+          "odds": 1.19,
           "outcome_id": "43"
         },
         {
@@ -134878,7 +135006,7 @@
             "parameter": 1.5,
             "period": "SecondHalf"
           },
-          "odds": 1.11,
+          "odds": 1.12,
           "outcome_id": "44"
         },
         {
@@ -134910,7 +135038,7 @@
             "parameter": -1.0,
             "period": "SecondHalf"
           },
-          "odds": 4.1,
+          "odds": 4.15,
           "outcome_id": "120"
         },
         {
@@ -134926,7 +135054,7 @@
             "parameter": 0.0,
             "period": "SecondHalf"
           },
-          "odds": 1.6,
+          "odds": 1.58,
           "outcome_id": "122"
         },
         {
@@ -134974,7 +135102,7 @@
             "parameter": 0.5,
             "period": "FullTime"
           },
-          "odds": 1.01,
+          "odds": 1.02,
           "outcome_id": "213"
         },
         {
@@ -135086,7 +135214,7 @@
             "parameter": 4.0,
             "period": "FullTime"
           },
-          "odds": 3.75,
+          "odds": 3.8,
           "outcome_id": "220"
         },
         {
@@ -135102,7 +135230,7 @@
             "parameter": 4.5,
             "period": "FullTime"
           },
-          "odds": 4.3,
+          "odds": 4.4,
           "outcome_id": "221"
         },
         {
@@ -135150,7 +135278,7 @@
             "parameter": 1.5,
             "period": "FullTime"
           },
-          "odds": 4.2,
+          "odds": 4.15,
           "outcome_id": "290"
         },
         {
@@ -135230,7 +135358,7 @@
             "parameter": 4.0,
             "period": "FullTime"
           },
-          "odds": 1.23,
+          "odds": 1.22,
           "outcome_id": "295"
         },
         {
@@ -135294,7 +135422,7 @@
             "parameter": 1.5,
             "period": "FirstHalf"
           },
-          "odds": 2.35,
+          "odds": 2.3,
           "outcome_id": "165"
         },
         {
@@ -135342,7 +135470,7 @@
             "parameter": 0.5,
             "period": "FirstHalf"
           },
-          "odds": 3.35,
+          "odds": 3.3,
           "outcome_id": "238"
         },
         {
@@ -135358,7 +135486,7 @@
             "parameter": 1.0,
             "period": "FirstHalf"
           },
-          "odds": 2.25,
+          "odds": 2.3,
           "outcome_id": "239"
         },
         {
@@ -135374,7 +135502,7 @@
             "parameter": 1.5,
             "period": "FirstHalf"
           },
-          "odds": 1.53,
+          "odds": 1.55,
           "outcome_id": "240"
         },
         {
@@ -135470,7 +135598,7 @@
             "parameter": 2.0,
             "period": "SecondHalf"
           },
-          "odds": 2.8,
+          "odds": 2.85,
           "outcome_id": "191"
         },
         {
@@ -135486,7 +135614,7 @@
             "parameter": 2.5,
             "period": "SecondHalf"
           },
-          "odds": 3.65,
+          "odds": 3.8,
           "outcome_id": "192"
         },
         {
@@ -135502,7 +135630,7 @@
             "parameter": 0.5,
             "period": "SecondHalf"
           },
-          "odds": 4.6,
+          "odds": 4.7,
           "outcome_id": "263"
         },
         {
@@ -135550,7 +135678,7 @@
             "parameter": 2.0,
             "period": "SecondHalf"
           },
-          "odds": 1.4,
+          "odds": 1.37,
           "outcome_id": "266"
         },
         {
@@ -135566,7 +135694,7 @@
             "parameter": 2.5,
             "period": "SecondHalf"
           },
-          "odds": 1.25,
+          "odds": 1.23,
           "outcome_id": "267"
         },
         {
@@ -135582,7 +135710,7 @@
             "parameter": null,
             "period": "FullTime"
           },
-          "odds": 2.35,
+          "odds": 2.3,
           "outcome_id": "8262"
         },
         {
@@ -135598,7 +135726,7 @@
             "parameter": null,
             "period": "FullTime"
           },
-          "odds": 1.57,
+          "odds": 1.58,
           "outcome_id": "8259"
         },
         {
@@ -135630,7 +135758,7 @@
             "parameter": null,
             "period": "FirstHalf"
           },
-          "odds": 3.7,
+          "odds": 3.75,
           "outcome_id": "8257"
         },
         {
@@ -135646,7 +135774,7 @@
             "parameter": null,
             "period": "SecondHalf"
           },
-          "odds": 1.37,
+          "odds": 1.35,
           "outcome_id": "8261"
         },
         {
@@ -135662,7 +135790,7 @@
             "parameter": null,
             "period": "SecondHalf"
           },
-          "odds": 2.85,
+          "odds": 2.9,
           "outcome_id": "8258"
         },
         {
@@ -136206,7 +136334,7 @@
             "parameter": 0.5,
             "period": "FullTime"
           },
-          "odds": 4.7,
+          "odds": 4.6,
           "outcome_id": "4414"
         },
         {
@@ -136270,7 +136398,7 @@
             "parameter": 2.5,
             "period": "FullTime"
           },
-          "odds": 1.25,
+          "odds": 1.27,
           "outcome_id": "4418"
         },
         {
@@ -136286,7 +136414,7 @@
             "parameter": 0.5,
             "period": "FirstHalf"
           },
-          "odds": 1.75,
+          "odds": 1.73,
           "outcome_id": "4339"
         },
         {
@@ -136302,7 +136430,7 @@
             "parameter": 1.0,
             "period": "FirstHalf"
           },
-          "odds": 3.25,
+          "odds": 3.15,
           "outcome_id": "4340"
         },
         {
@@ -136318,7 +136446,7 @@
             "parameter": 1.5,
             "period": "FirstHalf"
           },
-          "odds": 4.6,
+          "odds": 4.4,
           "outcome_id": "4341"
         },
         {
@@ -136334,7 +136462,7 @@
             "parameter": 0.5,
             "period": "FirstHalf"
           },
-          "odds": 1.95,
+          "odds": 2.0,
           "outcome_id": "4384"
         },
         {
@@ -136366,7 +136494,7 @@
             "parameter": 1.5,
             "period": "FirstHalf"
           },
-          "odds": 1.14,
+          "odds": 1.15,
           "outcome_id": "4386"
         },
         {
@@ -136382,7 +136510,7 @@
             "parameter": 0.5,
             "period": "SecondHalf"
           },
-          "odds": 1.55,
+          "odds": 1.53,
           "outcome_id": "4354"
         },
         {
@@ -136398,7 +136526,7 @@
             "parameter": 1.0,
             "period": "SecondHalf"
           },
-          "odds": 2.3,
+          "odds": 2.35,
           "outcome_id": "4355"
         },
         {
@@ -136414,7 +136542,7 @@
             "parameter": 1.5,
             "period": "SecondHalf"
           },
-          "odds": 3.45,
+          "odds": 3.5,
           "outcome_id": "4356"
         },
         {
@@ -136430,7 +136558,7 @@
             "parameter": 0.5,
             "period": "SecondHalf"
           },
-          "odds": 2.3,
+          "odds": 2.35,
           "outcome_id": "4399"
         },
         {
@@ -136446,7 +136574,7 @@
             "parameter": 1.0,
             "period": "SecondHalf"
           },
-          "odds": 1.55,
+          "odds": 1.53,
           "outcome_id": "4400"
         },
         {
@@ -136638,7 +136766,7 @@
             "parameter": null,
             "period": "FullTime"
           },
-          "odds": 1.33,
+          "odds": 1.32,
           "outcome_id": "8433"
         },
         {
@@ -136686,7 +136814,7 @@
             "parameter": null,
             "period": "FirstHalf"
           },
-          "odds": 1.25,
+          "odds": 1.22,
           "outcome_id": "8431"
         },
         {
@@ -136750,7 +136878,7 @@
             "parameter": null,
             "period": "SecondHalf"
           },
-          "odds": 1.53,
+          "odds": 1.55,
           "outcome_id": "8435"
         },
         {
@@ -136766,7 +136894,7 @@
             "parameter": null,
             "period": "SecondHalf"
           },
-          "odds": 1.38,
+          "odds": 1.35,
           "outcome_id": "8429"
         },
         {
@@ -136798,7 +136926,7 @@
             "parameter": 1.0,
             "period": "FullTime"
           },
-          "odds": 1.6,
+          "odds": 1.63,
           "outcome_id": "6113"
         },
         {
@@ -136814,7 +136942,7 @@
             "parameter": 1.5,
             "period": "FullTime"
           },
-          "odds": 2.35,
+          "odds": 2.45,
           "outcome_id": "6114"
         },
         {
@@ -136830,7 +136958,7 @@
             "parameter": 2.0,
             "period": "FullTime"
           },
-          "odds": 4.4,
+          "odds": 4.5,
           "outcome_id": "6115"
         },
         {
@@ -136846,7 +136974,7 @@
             "parameter": 2.5,
             "period": "FullTime"
           },
-          "odds": 5.5,
+          "odds": 5.6,
           "outcome_id": "6116"
         },
         {
@@ -136862,7 +136990,7 @@
             "parameter": 0.5,
             "period": "FullTime"
           },
-          "odds": 3.25,
+          "odds": 3.2,
           "outcome_id": "6157"
         },
         {
@@ -136878,7 +137006,7 @@
             "parameter": 1.0,
             "period": "FullTime"
           },
-          "odds": 2.25,
+          "odds": 2.2,
           "outcome_id": "6158"
         },
         {
@@ -136894,7 +137022,7 @@
             "parameter": 1.5,
             "period": "FullTime"
           },
-          "odds": 1.55,
+          "odds": 1.53,
           "outcome_id": "6159"
         },
         {
@@ -136910,7 +137038,7 @@
             "parameter": 2.0,
             "period": "FullTime"
           },
-          "odds": 1.16,
+          "odds": 1.15,
           "outcome_id": "6160"
         },
         {
@@ -136926,7 +137054,7 @@
             "parameter": 2.5,
             "period": "FullTime"
           },
-          "odds": 1.1,
+          "odds": 1.09,
           "outcome_id": "6161"
         },
         {
@@ -136942,7 +137070,7 @@
             "parameter": 0.5,
             "period": "FirstHalf"
           },
-          "odds": 2.08,
+          "odds": 2.1,
           "outcome_id": "6082"
         },
         {
@@ -136958,7 +137086,7 @@
             "parameter": 1.0,
             "period": "FirstHalf"
           },
-          "odds": 4.6,
+          "odds": 4.7,
           "outcome_id": "6083"
         },
         {
@@ -136974,7 +137102,7 @@
             "parameter": 1.5,
             "period": "FirstHalf"
           },
-          "odds": 6.2,
+          "odds": 6.3,
           "outcome_id": "6084"
         },
         {
@@ -137038,7 +137166,7 @@
             "parameter": 0.5,
             "period": "SecondHalf"
           },
-          "odds": 1.75,
+          "odds": 1.8,
           "outcome_id": "6097"
         },
         {
@@ -137054,7 +137182,7 @@
             "parameter": 1.0,
             "period": "SecondHalf"
           },
-          "odds": 3.35,
+          "odds": 3.4,
           "outcome_id": "6098"
         },
         {
@@ -137070,7 +137198,7 @@
             "parameter": 1.5,
             "period": "SecondHalf"
           },
-          "odds": 4.7,
+          "odds": 4.8,
           "outcome_id": "6099"
         },
         {
@@ -137086,7 +137214,7 @@
             "parameter": 0.5,
             "period": "SecondHalf"
           },
-          "odds": 1.95,
+          "odds": 1.9,
           "outcome_id": "6142"
         },
         {
@@ -137102,7 +137230,7 @@
             "parameter": 1.0,
             "period": "SecondHalf"
           },
-          "odds": 1.28,
+          "odds": 1.27,
           "outcome_id": "6143"
         },
         {
@@ -137669,7 +137797,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:48.497012+00:00",
+      "quotes_observed_at": "2026-12-08T02:21:00.451349+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -141240,7 +141368,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:36.319939+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:48.280446+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -144517,7 +144645,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:40.522818+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:52.366280+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -145931,7 +146059,7 @@
             "parameter": null,
             "period": "FirstHalf"
           },
-          "odds": 5.9,
+          "odds": 5.8,
           "outcome_id": "8263"
         },
         {
@@ -145979,7 +146107,7 @@
             "parameter": 3.5,
             "period": "FullTime"
           },
-          "odds": 1.95,
+          "odds": 1.94,
           "outcome_id": "447"
         },
         {
@@ -145995,7 +146123,7 @@
             "parameter": 4.5,
             "period": "FullTime"
           },
-          "odds": 1.65,
+          "odds": 1.64,
           "outcome_id": "449"
         },
         {
@@ -146011,7 +146139,7 @@
             "parameter": -4.5,
             "period": "FullTime"
           },
-          "odds": 2.1,
+          "odds": 2.12,
           "outcome_id": "584"
         },
         {
@@ -146027,7 +146155,7 @@
             "parameter": -3.5,
             "period": "FullTime"
           },
-          "odds": 1.75,
+          "odds": 1.77,
           "outcome_id": "586"
         },
         {
@@ -146795,7 +146923,7 @@
             "parameter": 5.5,
             "period": "FullTime"
           },
-          "odds": 1.38,
+          "odds": 1.39,
           "outcome_id": "4501"
         },
         {
@@ -146843,7 +146971,7 @@
             "parameter": 5.5,
             "period": "FullTime"
           },
-          "odds": 2.8,
+          "odds": 2.77,
           "outcome_id": "4594"
         },
         {
@@ -146891,7 +147019,7 @@
             "parameter": 2.5,
             "period": "FirstHalf"
           },
-          "odds": 1.43,
+          "odds": 1.44,
           "outcome_id": "4433"
         },
         {
@@ -146923,7 +147051,7 @@
             "parameter": 2.5,
             "period": "FirstHalf"
           },
-          "odds": 2.62,
+          "odds": 2.6,
           "outcome_id": "4526"
         },
         {
@@ -147714,7 +147842,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:40.522818+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:52.366280+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -150063,7 +150191,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:32.228866+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:44.178501+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -153244,7 +153372,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:36.319939+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:48.280446+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -155364,7 +155492,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:40.522818+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:52.366280+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -155466,7 +155594,7 @@
             "parameter": null,
             "period": "FirstHalf"
           },
-          "odds": 3.2,
+          "odds": 3.15,
           "outcome_id": "8254"
         },
         {
@@ -155482,7 +155610,7 @@
             "parameter": null,
             "period": "SecondHalf"
           },
-          "odds": 1.5,
+          "odds": 1.48,
           "outcome_id": "8249"
         },
         {
@@ -156442,7 +156570,7 @@
             "parameter": 1.0,
             "period": "SecondHalf"
           },
-          "odds": 1.1,
+          "odds": 1.11,
           "outcome_id": "189"
         },
         {
@@ -156954,7 +157082,7 @@
             "parameter": 4.0,
             "period": "FullTime"
           },
-          "odds": 1.33,
+          "odds": 1.32,
           "outcome_id": "4421"
         },
         {
@@ -157114,7 +157242,7 @@
             "parameter": null,
             "period": "SecondHalf"
           },
-          "odds": 2.4,
+          "odds": 2.45,
           "outcome_id": "8435"
         },
         {
@@ -157178,7 +157306,7 @@
             "parameter": 1.5,
             "period": "FullTime"
           },
-          "odds": 3.5,
+          "odds": 3.55,
           "outcome_id": "6114"
         },
         {
@@ -157575,7 +157703,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:44.554574+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:56.509888+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -159663,7 +159791,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:40.522818+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:52.366280+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -161842,7 +161970,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:32.228866+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:44.178501+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -163861,7 +163989,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:36.319939+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:48.280446+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -165762,7 +165890,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:40.522818+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:52.366280+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -167914,7 +168042,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:44.554574+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:56.509888+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -170034,7 +170162,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:44.554574+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:56.509888+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -171999,7 +172127,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:44.554574+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:56.509888+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -173964,7 +174092,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:44.554574+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:56.509888+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -176020,7 +176148,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:32.228866+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:44.178501+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -178071,7 +178199,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:32.228866+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:44.178501+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -179908,7 +180036,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:32.228866+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:44.178501+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -181745,7 +181873,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:36.319939+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:48.280446+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -183646,7 +183774,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:40.522818+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:52.366280+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -185611,7 +185739,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:32.228866+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:44.178501+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -187512,7 +187640,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:36.319939+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:48.280446+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -189632,7 +189760,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:44.554574+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:56.509888+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -191533,7 +191661,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:40.522818+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:52.366280+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -193728,7 +193856,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:36.319939+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:48.280446+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -195565,7 +195693,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:40.522818+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:52.366280+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -197402,7 +197530,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:36.319939+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:48.280446+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -199453,7 +199581,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:32.228866+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:44.178501+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -201226,7 +201354,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:32.228866+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:44.178501+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -203063,7 +203191,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:32.228866+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:44.178501+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -204964,7 +205092,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:40.522818+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:52.366280+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -205018,7 +205146,7 @@
             "parameter": null,
             "period": "FullTime"
           },
-          "odds": 3.3,
+          "odds": 3.25,
           "outcome_id": "8256"
         },
         {
@@ -205066,7 +205194,7 @@
             "parameter": null,
             "period": "FirstHalf"
           },
-          "odds": 2.2,
+          "odds": 2.17,
           "outcome_id": "8254"
         },
         {
@@ -205130,7 +205258,7 @@
             "parameter": -1.5,
             "period": "FullTime"
           },
-          "odds": 6.8,
+          "odds": 6.6,
           "outcome_id": "65"
         },
         {
@@ -205146,7 +205274,7 @@
             "parameter": -1.0,
             "period": "FullTime"
           },
-          "odds": 6.0,
+          "odds": 5.9,
           "outcome_id": "66"
         },
         {
@@ -205242,7 +205370,7 @@
             "parameter": -2.5,
             "period": "FullTime"
           },
-          "odds": 7.9,
+          "odds": 7.8,
           "outcome_id": "144"
         },
         {
@@ -205290,7 +205418,7 @@
             "parameter": -1.0,
             "period": "FullTime"
           },
-          "odds": 3.1,
+          "odds": 3.05,
           "outcome_id": "147"
         },
         {
@@ -205466,7 +205594,7 @@
             "parameter": 2.0,
             "period": "FullTime"
           },
-          "odds": 1.5,
+          "odds": 1.48,
           "outcome_id": "216"
         },
         {
@@ -205482,7 +205610,7 @@
             "parameter": 2.5,
             "period": "FullTime"
           },
-          "odds": 2.0,
+          "odds": 1.98,
           "outcome_id": "217"
         },
         {
@@ -205498,7 +205626,7 @@
             "parameter": 3.0,
             "period": "FullTime"
           },
-          "odds": 2.65,
+          "odds": 2.6,
           "outcome_id": "218"
         },
         {
@@ -205514,7 +205642,7 @@
             "parameter": 3.5,
             "period": "FullTime"
           },
-          "odds": 3.2,
+          "odds": 3.15,
           "outcome_id": "219"
         },
         {
@@ -205530,7 +205658,7 @@
             "parameter": 4.0,
             "period": "FullTime"
           },
-          "odds": 5.3,
+          "odds": 5.2,
           "outcome_id": "220"
         },
         {
@@ -205594,7 +205722,7 @@
             "parameter": 1.5,
             "period": "FullTime"
           },
-          "odds": 3.2,
+          "odds": 3.25,
           "outcome_id": "290"
         },
         {
@@ -205610,7 +205738,7 @@
             "parameter": 2.0,
             "period": "FullTime"
           },
-          "odds": 2.5,
+          "odds": 2.55,
           "outcome_id": "291"
         },
         {
@@ -205818,7 +205946,7 @@
             "parameter": 1.5,
             "period": "FirstHalf"
           },
-          "odds": 1.38,
+          "odds": 1.4,
           "outcome_id": "240"
         },
         {
@@ -205882,7 +206010,7 @@
             "parameter": 1.0,
             "period": "SecondHalf"
           },
-          "odds": 1.48,
+          "odds": 1.47,
           "outcome_id": "189"
         },
         {
@@ -205898,7 +206026,7 @@
             "parameter": 1.5,
             "period": "SecondHalf"
           },
-          "odds": 2.17,
+          "odds": 2.15,
           "outcome_id": "190"
         },
         {
@@ -205914,7 +206042,7 @@
             "parameter": 2.0,
             "period": "SecondHalf"
           },
-          "odds": 3.7,
+          "odds": 3.65,
           "outcome_id": "191"
         },
         {
@@ -205930,7 +206058,7 @@
             "parameter": 2.5,
             "period": "SecondHalf"
           },
-          "odds": 4.6,
+          "odds": 4.5,
           "outcome_id": "192"
         },
         {
@@ -205946,7 +206074,7 @@
             "parameter": 0.5,
             "period": "SecondHalf"
           },
-          "odds": 3.55,
+          "odds": 3.6,
           "outcome_id": "263"
         },
         {
@@ -205994,7 +206122,7 @@
             "parameter": 2.0,
             "period": "SecondHalf"
           },
-          "odds": 1.23,
+          "odds": 1.25,
           "outcome_id": "266"
         },
         {
@@ -206026,7 +206154,7 @@
             "parameter": null,
             "period": "FullTime"
           },
-          "odds": 2.0,
+          "odds": 2.05,
           "outcome_id": "8262"
         },
         {
@@ -206042,7 +206170,7 @@
             "parameter": null,
             "period": "FullTime"
           },
-          "odds": 1.75,
+          "odds": 1.73,
           "outcome_id": "8259"
         },
         {
@@ -206058,7 +206186,7 @@
             "parameter": null,
             "period": "FirstHalf"
           },
-          "odds": 1.16,
+          "odds": 1.17,
           "outcome_id": "8260"
         },
         {
@@ -206074,7 +206202,7 @@
             "parameter": null,
             "period": "FirstHalf"
           },
-          "odds": 4.3,
+          "odds": 4.2,
           "outcome_id": "8257"
         },
         {
@@ -206106,7 +206234,7 @@
             "parameter": null,
             "period": "SecondHalf"
           },
-          "odds": 3.3,
+          "odds": 3.2,
           "outcome_id": "8258"
         },
         {
@@ -206154,7 +206282,7 @@
             "parameter": 1.5,
             "period": "FullTime"
           },
-          "odds": 2.1,
+          "odds": 2.08,
           "outcome_id": "4371"
         },
         {
@@ -206186,7 +206314,7 @@
             "parameter": 2.5,
             "period": "FullTime"
           },
-          "odds": 4.3,
+          "odds": 4.2,
           "outcome_id": "4373"
         },
         {
@@ -206202,7 +206330,7 @@
             "parameter": 0.5,
             "period": "FullTime"
           },
-          "odds": 4.0,
+          "odds": 4.2,
           "outcome_id": "4414"
         },
         {
@@ -206266,7 +206394,7 @@
             "parameter": 2.5,
             "period": "FullTime"
           },
-          "odds": 1.16,
+          "odds": 1.17,
           "outcome_id": "4418"
         },
         {
@@ -206314,7 +206442,7 @@
             "parameter": null,
             "period": "FullTime"
           },
-          "odds": 1.33,
+          "odds": 1.35,
           "outcome_id": "8430"
         },
         {
@@ -206362,7 +206490,7 @@
             "parameter": null,
             "period": "FirstHalf"
           },
-          "odds": 1.6,
+          "odds": 1.62,
           "outcome_id": "8428"
         },
         {
@@ -206426,7 +206554,7 @@
             "parameter": 0.5,
             "period": "FullTime"
           },
-          "odds": 1.45,
+          "odds": 1.42,
           "outcome_id": "6112"
         },
         {
@@ -206442,7 +206570,7 @@
             "parameter": 1.0,
             "period": "FullTime"
           },
-          "odds": 1.98,
+          "odds": 1.97,
           "outcome_id": "6113"
         },
         {
@@ -206490,7 +206618,7 @@
             "parameter": 1.0,
             "period": "FullTime"
           },
-          "odds": 1.78,
+          "odds": 1.77,
           "outcome_id": "6158"
         },
         {
@@ -206801,7 +206929,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:40.522818+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:52.366280+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -208916,7 +209044,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:44.554574+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:56.509888+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -210753,7 +210881,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:36.319939+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:48.280446+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -212654,7 +212782,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:32.228866+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:44.178501+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -214833,7 +214961,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:44.554574+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:56.509888+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -216424,7 +216552,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:40.522818+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:52.366280+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -218261,7 +218389,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:36.319939+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:48.280446+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -219970,7 +220098,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:36.319939+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:48.280446+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -221871,7 +221999,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:44.554574+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:56.509888+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -223954,7 +224082,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:40.522818+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:52.366280+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -226042,7 +226170,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:36.319939+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:48.280446+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -228007,7 +228135,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:32.228866+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:44.178501+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     },
@@ -229908,7 +230036,7 @@
         ]
       },
       "quote_source_endpoint": "pari/matches",
-      "quotes_observed_at": "2026-12-07T23:51:36.319939+00:00",
+      "quotes_observed_at": "2026-12-08T02:20:48.280446+00:00",
       "source": "SStats.net Pari.ru feed (third-party; experimental)",
       "status": "NotStarted"
     }
