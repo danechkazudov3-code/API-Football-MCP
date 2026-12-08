@@ -349,3 +349,26 @@ def test_odds_provider_event_diagnostics_exclude_prices_and_keys():
         "commence_time": "2026-12-09T19:00:00Z",
         "match_status": "NOT_FOUND",
     }]
+
+
+
+def test_open_matchday_matches_observed_sevilla_fc_provider_spelling():
+    fixture = {
+        "id": "open-matchday:140:2026-12-11:Elche CF:Sevilla FC",
+        "date": "2026-12-11T21:00:00+01:00",
+        "teams": {
+            "home": {"name": "Elche CF"},
+            "away": {"name": "Sevilla FC"},
+        },
+    }
+    event = {
+        "id": "odds-event-elche-sevilla",
+        "home_team": "Elche CF",
+        "away_team": "Sevilla",
+        "commence_time": "2026-12-11T20:00:00Z",
+    }
+
+    result = match_odds_api_event_to_open_matchday_fixture(event, fixture)
+
+    assert result["status"] == "MATCHED"
+    assert result["date_delta_days"] == 0
