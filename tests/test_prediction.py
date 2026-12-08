@@ -156,3 +156,40 @@ def test_non_finite_uncertainty_bound_never_creates_value_bet():
     }, model_validated=True)
     assert result["status"] == "LEAN"
     assert "conservative_expected_value" not in result
+
+
+def test_potential_outlier_quote_remains_visible_with_explicit_warning():
+    result = evaluate_candidate({
+        "market": "1X2", "selection": "Away", "odds": 6.2,
+        "model_probability": 0.34, "no_vig_probability": 0.16,
+        "quote_quality": "POTENTIAL_OUTLIER",
+        "comparison_bookmakers": 4,
+        "median_market_odds": 4.8,
+        "odds_vs_median_pct": 29.17,
+    })
+
+    assert result["status"] == "LEAN"
+    assert result["odds"] == 6.2
+    assert result["expected_value"] == 1.108
+    assert result["quote_quality_warning"] is True
+    assert result["quote_quality_warning_details"] == {
+        "comparison_bookmakers": 4,
+        "median_market_odds": 4.8,
+        "odds_vs_median_pct": 29.17,
+    }
+    assert any("Potential bookmaker price outlier" in reason for reason in result["reasons"])
+
+
+
+def test_large_model_market_disagreement_is_explicitly_flagged():
+    result = evaluate_candidate({
+        "market": "1X2", "selection": "Away", "odds": 4.1,
+        "model_probability": 0.391758, "no_vig_probability": 0.243687,
+    })
+
+    assert result["status"] == "LEAN"
+    assert result["expected_value"] == 0.606208
+    assert result["model_market_disagreement_warning"] is True
+    assert result["model_market_disagreement_percentage_points"] == 14.81
+    assert any("Large model/market disagreement" in reason for reason in result["reasons"])
+

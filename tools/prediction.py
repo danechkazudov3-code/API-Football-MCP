@@ -117,6 +117,41 @@ def evaluate_candidate(
                 status = "WATCHLIST"
                 reasons = ["Point estimate is positive, but conservative EV misses the threshold."]
 
+    # Keep unusually generous bookmaker prices visible, but explicitly warn that
+    # their point-estimate EV may be driven by a stale, limited, or erroneous quote.
+    # Do not silently discard the price or rewrite its calculated EV.
+    if result.get("quote_quality") == "POTENTIAL_OUTLIER":
+        median_odds = result.get("median_market_odds")
+        deviation_pct = result.get("odds_vs_median_pct")
+        reasons.append(
+            "Potential bookmaker price outlier: selected quote is at least 20% "
+            "above the median from 3+ bookmakers; verify the quote is current and "
+            "actually available before treating its EV as actionable."
+        )
+        result["quote_quality_warning"] = True
+        result["quote_quality_warning_details"] = {
+            "comparison_bookmakers": result.get("comparison_bookmakers"),
+            "median_market_odds": median_odds,
+            "odds_vs_median_pct": deviation_pct,
+        }
+    else:
+        result["quote_quality_warning"] = False
+
+    # Large model/market disagreement is not proof of value. Surface it as a
+    # separate review warning so unusually large point-estimate edges are not
+    # mistaken for ordinary, well-supported opportunities.
+    edge_value = result.get("edge")
+    if edge_value is not None and math.isfinite(float(edge_value)) and abs(float(edge_value)) >= 0.10:
+        result["model_market_disagreement_warning"] = True
+        result["model_market_disagreement_percentage_points"] = round(abs(float(edge_value)) * 100, 2)
+        reasons.append(
+            "Large model/market disagreement (at least 10 percentage points): "
+            "verify fixture identity, model inputs, market completeness, and quote "
+            "availability; this experimental model edge is not independently validated."
+        )
+    else:
+        result["model_market_disagreement_warning"] = False
+
     result["status"] = status
     result["reasons"] = reasons
     return result

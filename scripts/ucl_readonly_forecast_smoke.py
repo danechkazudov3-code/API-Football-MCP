@@ -31,7 +31,10 @@ def _candidate_summary(candidate: dict[str, Any]) -> dict[str, Any]:
     fields = (
         "market", "selection", "status", "model_probability", "fair_odds",
         "odds", "bookmaker", "odds_source", "no_vig_probability",
-        "expected_value", "edge",
+        "expected_value", "edge", "quote_quality", "comparison_bookmakers",
+        "median_market_odds", "odds_vs_median_pct", "quote_quality_warning",
+        "quote_quality_warning_details", "model_market_disagreement_warning",
+        "model_market_disagreement_percentage_points", "odds_observed_at", "provider_updated_at",
     )
     return {key: candidate.get(key) for key in fields if key in candidate}
 
