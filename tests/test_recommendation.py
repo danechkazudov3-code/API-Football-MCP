@@ -472,7 +472,7 @@ async def test_insufficient_model_data_persists_quote_only_observations(monkeypa
 async def test_open_matchday_fetches_and_journals_odds_when_model_data_is_insufficient(monkeypatch):
     import tools.recommendation as recommendation
 
-    async def unavailable_forecast(*_args, **_kwargs):
+    def unavailable_forecast(*_args, **_kwargs):
         return {
             "available": False,
             "reason": "Not enough completed matches for a reliable estimate.",
