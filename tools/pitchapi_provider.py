@@ -25,6 +25,8 @@ BASE_URL = "https://api.pitchapi.dev/v1"
 _TIMEOUT_SECONDS = 20.0
 _CACHE: dict[str, tuple[float, Any]] = {}
 _AUTH_FAILURE_CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
+# A 401 invalidates the credential for every endpoint, not just one URL.
+_AUTH_FAILURE_CREDENTIAL_CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
 _AUTH_FAILURE_LOCKS: dict[str, asyncio.Lock] = {}
 _AUTH_FAILURE_TTL_SECONDS = 900
 _CACHE_LOCK = threading.RLock()
@@ -84,12 +86,25 @@ def _auth_failure_get(key: str) -> dict[str, Any] | None:
         return {**copy.deepcopy(value), "cached": True}
 
 
-def _auth_failure_set(key: str, value: dict[str, Any]) -> None:
+def _auth_failure_set(key: str, value: dict[str, Any], credential_key: str | None = None) -> None:
+    expires_at = time.monotonic() + _AUTH_FAILURE_TTL_SECONDS
     with _CACHE_LOCK:
-        _AUTH_FAILURE_CACHE[key] = (
-            time.monotonic() + _AUTH_FAILURE_TTL_SECONDS,
-            copy.deepcopy(value),
-        )
+        _AUTH_FAILURE_CACHE[key] = (expires_at, copy.deepcopy(value))
+        if credential_key:
+            _AUTH_FAILURE_CREDENTIAL_CACHE[credential_key] = (expires_at, copy.deepcopy(value))
+
+
+def _credential_auth_failure_get(credential_key: str) -> dict[str, Any] | None:
+    now = time.monotonic()
+    with _CACHE_LOCK:
+        entry = _AUTH_FAILURE_CREDENTIAL_CACHE.get(credential_key)
+        if entry is None:
+            return None
+        expires_at, value = entry
+        if expires_at <= now:
+            _AUTH_FAILURE_CREDENTIAL_CACHE.pop(credential_key, None)
+            return None
+        return {**copy.deepcopy(value), "cached": True}
 
 
 
@@ -131,8 +146,16 @@ async def _get_json(
             "error": "PitchAPI keys must use the pk_live_ prefix; no request was made.",
         }
 
+    credential_key = hashlib.sha256(api_key.encode("utf-8")).hexdigest()[:16]
+    credential_failure = _credential_auth_failure_get(credential_key)
+    if credential_failure is not None:
+        return credential_failure
+
     key = _cache_key(path, params, api_key)
     async with _auth_failure_lock(key):
+        credential_failure = _credential_auth_failure_get(credential_key)
+        if credential_failure is not None:
+            return credential_failure
         auth_failure = _auth_failure_get(key)
         if auth_failure is not None:
             return auth_failure
@@ -175,7 +198,7 @@ async def _get_json(
                 "error": message,
             }
             if response.status_code == 401 or code == "UNAUTHORIZED":
-                _auth_failure_set(key, failure)
+                _auth_failure_set(key, failure, credential_key)
             return failure
 
         data = payload.get("data") if isinstance(payload, dict) else None
@@ -612,6 +635,10 @@ async def get_pitchapi_xg_provider_status() -> dict[str, Any]:
             "provider": "PitchAPI",
             "key_configured": True,
             "error": result.get("error"),
+            "action_required": (
+                "Generate a replacement PitchAPI key and update PITCHAPI_API_KEY in both GitHub Actions repository secrets and the existing Render service environment. The current credential is rejected; do not paste it into chat."
+                if result.get("status") in {"UNAUTHORIZED", "HTTP_401"} else None
+            ),
         }
     leagues = _league_rows(result["data"])
     return {

@@ -93,6 +93,8 @@ async def collect_daily_predictions(
     provider_credits = 0
     provider_errors = 0
     fixture_count = 0
+    xg_status_counts: dict[str, int] = {}
+    xg_used_forecasts = 0
 
     # Sequential league processing keeps provider calls predictable and bounded.
     for league_id, (_, league_name) in LEAGUES.items():
@@ -141,6 +143,11 @@ async def collect_daily_predictions(
             if not is_recordable_forecast(prediction):
                 continue
             report = dict(prediction)
+            xg_info = report.get("xg_provider") or {}
+            xg_status = str(xg_info.get("status") or "NOT_REPORTED")
+            xg_status_counts[xg_status] = xg_status_counts.get(xg_status, 0) + 1
+            if bool((report.get("forecast") or {}).get("goal_rates", {}).get("xg_form_used")):
+                xg_used_forecasts += 1
             report["data_source"] = "open-matchday"
             report["model_validated"] = False
             report["automatic_collection"] = {
@@ -176,6 +183,7 @@ async def collect_daily_predictions(
             "provider_requests": provider_requests,
             "provider_credits_reported": provider_credits,
             "provider_errors": provider_errors,
+            "xg_provider_summary": {"status_counts": xg_status_counts, "forecasts_using_xg": xg_used_forecasts},
             "leagues": league_summaries,
             "reason": "No fixture had a usable model forecast; no journal rows were created.",
         }
@@ -211,6 +219,7 @@ async def collect_daily_predictions(
         "provider_requests": provider_requests,
         "provider_credits_reported": provider_credits,
         "provider_errors": provider_errors,
+        "xg_provider_summary": {"status_counts": xg_status_counts, "forecasts_using_xg": xg_used_forecasts},
         "leagues": league_summaries,
         "model_validated": False,
         "warning": "Experimental forecasts only; this collector does not enable VALUE_BET or claim profitability.",
