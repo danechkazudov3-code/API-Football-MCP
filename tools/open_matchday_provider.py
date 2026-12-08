@@ -24,6 +24,13 @@ LEAGUES = {
 }
 SEASON_CODE = "2627"
 SOURCE = "open-matchday"
+# Open-Matchday documents fixture kickoff times as a fixed CET-1 (UTC+01:00) offset.
+KICKOFF_UTC_OFFSET = "+01:00"
+
+
+def _fixture_kickoff(date_value: str, time_value: str | None) -> str:
+    """Return the upstream fixed-offset kickoff as an ISO-8601 timestamp."""
+    return f"{date_value}T{time_value or '00:00'}:00{KICKOFF_UTC_OFFSET}"
 
 
 async def _csv_rows(url: str) -> list[dict[str, str]]:
@@ -207,7 +214,7 @@ async def fetch_open_matchday_scan(
         reports.append({
             "fixture": {
                 "id": f"open-matchday:{league_id}:{kickoff}:{home}:{away}",
-                "date": f"{kickoff}T{row.get('time') or '00:00'}:00",
+                "date": _fixture_kickoff(kickoff, row.get("time")),
                 "league": {"id": league_id, "name": league_name, "season": 2026},
                 "teams": {"home": {"name": home}, "away": {"name": away},
                           "home_name": home, "away_name": away},
