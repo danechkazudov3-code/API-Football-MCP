@@ -164,6 +164,8 @@ _TEAM_NAME_ALIASES = {
     "fcbayern": "bayernmunich",
     "sevillafc": "sevilla",
     "sevillafutbolclub": "sevilla",
+    "ajauxerre": "auxerre",
+    "toulousefc": "toulouse",
 }
 
 

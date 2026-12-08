@@ -372,3 +372,26 @@ def test_open_matchday_matches_observed_sevilla_fc_provider_spelling():
 
     assert result["status"] == "MATCHED"
     assert result["date_delta_days"] == 0
+
+
+
+def test_open_matchday_matches_observed_auxerre_toulouse_provider_spellings():
+    fixture = {
+        "id": "open-matchday:61:2026-12-11:AJ Auxerre:Toulouse FC",
+        "date": "2026-12-11T20:45:00+01:00",
+        "teams": {
+            "home": {"name": "AJ Auxerre"},
+            "away": {"name": "Toulouse FC"},
+        },
+    }
+    event = {
+        "id": "odds-event-auxerre-toulouse",
+        "home_team": "Auxerre",
+        "away_team": "Toulouse",
+        "commence_time": "2026-12-11T19:45:00Z",
+    }
+
+    result = match_odds_api_event_to_open_matchday_fixture(event, fixture)
+
+    assert result["status"] == "MATCHED"
+    assert result["date_delta_days"] == 0
