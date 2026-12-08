@@ -88,6 +88,7 @@ jobs:
         env:
           THE_ODDS_API_KEY: ${{ secrets.THE_ODDS_API_KEY }}
           PREDICTION_JOURNAL_DATABASE_URL: ${{ secrets.PREDICTION_JOURNAL_DATABASE_URL }}
+          PITCHAPI_API_KEY: ${{ secrets.PITCHAPI_API_KEY }}
         run: |
           # Four-day lookahead, capped at five fixtures per league.
           python scripts/daily_prediction_collector.py --days-ahead 4 --max-fixtures-per-league 5
