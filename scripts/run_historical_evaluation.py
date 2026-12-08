@@ -2,7 +2,7 @@
 
 2024/25 is used only to fit one-parameter temperature scalers. 2025/26 is a
 strictly later holdout. Public Football-Data.co.uk odds are historical market
-references, not PARI prices. The report evaluates probabilities, not ROI.
+references. The report evaluates probabilities, not ROI.
 """
 from __future__ import annotations
 
@@ -671,7 +671,7 @@ async def main() -> None:
         "download_failures": failures,
         "odds_policy": (
             "Historical same-source Football-Data.co.uk closing prices are used only "
-            "as no-vig market references. They are not PARI prices."
+            "as no-vig market references."
         ),
         "profitability_evaluated": False,
         "interpretation": (
