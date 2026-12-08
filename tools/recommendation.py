@@ -708,7 +708,28 @@ async def _predict_match_bet(
     odds_fallback_reason = odds_result.get("fallback_reason")
 
     if not forecast.get("available"):
-        return {
+        # Keep bookmaker observations auditable even when the model cannot
+        # estimate probabilities. These are quote-only rows, not picks.
+        odds_only_candidates = [
+            {
+                "market": quote.get("market"),
+                "selection": quote.get("selection"),
+                "status": "INSUFFICIENT_DATA",
+                "model_probability": None,
+                "fair_odds": None,
+                "odds": quote.get("odds"),
+                "bookmaker": quote.get("bookmaker"),
+                "odds_source": quote.get("odds_source") or odds_source,
+                "odds_observed_at": quote.get("odds_observed_at"),
+                "provider_updated_at": quote.get("provider_updated_at"),
+                "implied_probability": quote.get("implied_probability"),
+                "no_vig_probability": quote.get("no_vig_probability"),
+                "market_complete": quote.get("market_complete"),
+                "quote_only": True,
+            }
+            for quote in available_odds
+        ]
+        report = {
             "success": True,
             "status": "INSUFFICIENT_DATA",
             "fixture": analysis.get("fixture"),
@@ -720,8 +741,9 @@ async def _predict_match_bet(
                 "season_statistics": analysis.get("season_statistics"),
                 "data_limitations": analysis.get("data_limitations"),
             },
+            "model_validated": False,
             "primary_pick": None,
-            "candidates": [],
+            "candidates": odds_only_candidates,
             "odds_source": odds_source,
             "odds_available": bool(best_prices),
             "odds_retrieved_at": prices_response.get("retrieved_at"),
@@ -731,7 +753,32 @@ async def _predict_match_bet(
             "odds_provider_match": odds_result.get("provider_match"),
             "odds_provider_quota": odds_result.get("provider_quota"),
             "reason": forecast.get("reason", "Not enough recent-form data."),
+            "warning": "No model pick was generated. Any saved rows below are bookmaker quote observations only.",
         }
+        if record_to_journal:
+            try:
+                journal_result = record_scan_reports(
+                    [report],
+                    data_source=analysis.get("data_source") or "api-football",
+                    mode="PREMATCH",
+                )
+            except Exception as exc:
+                journal_result = {
+                    "enabled": False,
+                    "recorded": 0,
+                    "reason": f"Journal write raised {type(exc).__name__}: {exc}",
+                }
+            report["journal_recorded"] = bool(
+                journal_result.get("enabled") and journal_result.get("recorded") == 1
+            )
+            report["journal_write_status"] = journal_result
+        else:
+            report["journal_recorded"] = False
+            report["journal_write_status"] = {
+                "skipped": True,
+                "reason": "Journal write deferred to the enclosing scan to avoid duplicate snapshots.",
+            }
+        return report
 
     candidates = []
 
