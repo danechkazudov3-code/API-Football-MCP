@@ -691,3 +691,80 @@ def test_champions_league_provider_team_aliases_match_odds_api(open_matchday_nam
     result = match_odds_api_event_to_open_matchday_fixture(event, fixture)
 
     assert result["status"] == "MATCHED"
+
+
+@pytest.mark.asyncio
+async def test_ucl_forecast_uses_pitchapi_xg_when_coverage_is_sufficient(monkeypatch):
+    import tools.recommendation as recommendation
+
+    monkeypatch.setenv("PITCHAPI_API_KEY", "test-key")
+
+    async def fake_xg(league_name, home_team, away_team, **kwargs):
+        assert league_name == "Champions League"
+        assert home_team == "Barcelona"
+        assert away_team == "Manchester City"
+        return {
+            "success": True,
+            "status": "OK",
+            "provider": "PitchAPI",
+            "teams": {
+                "home": {
+                    "sample_size": 5,
+                    "recent_matches": [
+                        {"date": f"2026-11-{day:02d}", "xg_for": 2.0, "xg_against": 0.6}
+                        for day in (1, 5, 9, 13, 17)
+                    ],
+                },
+                "away": {
+                    "sample_size": 5,
+                    "recent_matches": [
+                        {"date": f"2026-11-{day:02d}", "xg_for": 0.7, "xg_against": 1.8}
+                        for day in (2, 6, 10, 14, 18)
+                    ],
+                },
+            },
+            "data_quality": {"matches_with_shots": 10},
+        }
+
+    monkeypatch.setattr(recommendation, "_fetch_team_xg_form", fake_xg)
+    entry = {
+        "fixture": {
+            "id": "ucl-test-fixture",
+            "date": "2026-12-08T20:00:00+00:00",
+            "league": {"id": 2, "name": "UEFA Champions League"},
+            "teams": {
+                "home": {"name": "Barcelona"},
+                "away": {"name": "Manchester City"},
+            },
+        },
+        "home_form": {
+            "available": True, "matches_played": 5,
+            "average_goals_scored": 1.0, "average_goals_conceded": 1.0,
+            "matches": [
+                {"date": f"2026-11-{day:02d}", "opponent_id": "Opponent", "scored": 1, "conceded": 1}
+                for day in (1, 5, 9, 13, 17)
+            ],
+        },
+        "away_form": {
+            "available": True, "matches_played": 5,
+            "average_goals_scored": 1.0, "average_goals_conceded": 1.0,
+            "matches": [
+                {"date": f"2026-11-{day:02d}", "opponent_id": "Opponent", "scored": 1, "conceded": 1}
+                for day in (2, 6, 10, 14, 18)
+            ],
+        },
+    }
+
+    report = await recommendation.predict_open_matchday_entry(
+        entry,
+        odds_response={"success": False, "error": "mocked no odds"},
+        record_to_journal=False,
+    )
+
+    assert report["forecast"]["available"] is True
+    assert report["forecast"]["goal_rates"]["xg_form_used"] is True
+    assert report["forecast"]["goal_rates"]["method"] == "pitchapi_xg_xga_blended_with_recent_goals_fallback"
+    assert report["match_analysis"]["xg"]["available"] is True
+    assert report["match_analysis"]["xg"]["used_for_model"] is True
+    assert report["xg_provider"]["provider"] == "PitchAPI"
+    assert report["journal_recorded"] is False
