@@ -693,6 +693,59 @@ def test_champions_league_provider_team_aliases_match_odds_api(open_matchday_nam
     assert result["status"] == "MATCHED"
 
 
+@pytest.mark.parametrize(
+    ("fixture_home", "event_home", "fixture_away", "event_away"),
+    [
+        ("Villarreal", "Villarreal CF", "Sabah", "Sabah FK"),
+        ("Roma", "AS Roma", "Sporting CP", "Sporting Lisbon"),
+        ("Viking", "Viking FK", "Feyenoord", "Feyenoord Rotterdam"),
+    ],
+)
+def test_ucl_odds_api_aliases_match_and_map_market_outcomes(
+    fixture_home, event_home, fixture_away, event_away
+):
+    fixture = {
+        "id": "ucl-alias-fixture",
+        "date": "2026-12-08T20:00:00Z",
+        "teams": {
+            "home": {"name": fixture_home},
+            "away": {"name": fixture_away},
+        },
+    }
+    event = {
+        "id": "ucl-alias-event",
+        "home_team": event_home,
+        "away_team": event_away,
+        "commence_time": "2026-12-08T20:00:00Z",
+        "bookmakers": [{
+            "key": "testbook",
+            "title": "TestBook",
+            "markets": [{
+                "key": "h2h",
+                "outcomes": [
+                    {"name": event_home, "price": 2.10},
+                    {"name": event_away, "price": 3.40},
+                    {"name": "Draw", "price": 3.20},
+                ],
+            }],
+        }],
+    }
+    response = {
+        "success": True,
+        "retrieved_at": "2026-12-08T07:35:00Z",
+        "data": [event],
+    }
+
+    result = match_odds_api_event_to_open_matchday_fixture(event, fixture)
+    prices, strict_match = extract_the_odds_api_prices(response, fixture)
+
+    assert result["status"] == "MATCHED"
+    assert strict_match["status"] == "MATCHED"
+    assert prices["home_win"]["odds"] == 2.10
+    assert prices["away_win"]["odds"] == 3.40
+    assert prices["draw"]["odds"] == 3.20
+
+
 @pytest.mark.asyncio
 async def test_ucl_forecast_uses_pitchapi_xg_when_coverage_is_sufficient(monkeypatch):
     import tools.recommendation as recommendation
