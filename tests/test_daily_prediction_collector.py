@@ -184,7 +184,7 @@ async def test_champions_league_uses_full_fixture_cap_and_real_form_path(monkeyp
         scan_date=date(2026, 12, 8), days_ahead=2, max_fixtures_per_league=5
     )
 
-    assert limits == [(2, 10)]
+    assert limits == [(2, 20)]
     assert result["fixtures_seen"] == 1
     assert result["forecasts_ready"] == 1
     assert result["provider_requests"] == 1
