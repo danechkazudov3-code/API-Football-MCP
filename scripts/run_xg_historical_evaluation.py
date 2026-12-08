@@ -520,7 +520,7 @@ async def main() -> None:
         ),
         "profitability_evaluated": False,
         "warning": (
-             "Research comparison only. No ROI or CLV is evaluated. "
+            "Research comparison only. No ROI or CLV is evaluated. "
             "Do not enable VALUE_BET based on this report."
         ),
     }
