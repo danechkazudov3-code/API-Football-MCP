@@ -415,7 +415,7 @@ def _summarize_odds_provider_events(
     events: list[dict[str, Any]],
     matches: list[tuple[dict[str, Any], dict[str, Any]]],
     *,
-    limit: int = 10,
+    limit: int = 25,
 ) -> list[dict[str, Any]]:
     """Expose names/dates/status only to diagnose provider event resolution."""
     summaries = []
