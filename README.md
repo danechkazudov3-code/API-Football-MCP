@@ -336,6 +336,13 @@ forecast falls back to the existing goals-only path; missing xG is never
 replaced with zero or goals. PitchAPI is an alternative provider, not StatZ,
 and its xG data/model blend has not been independently validated.
 
+For a read-only live check of the Champions League xG feed, call the MCP tool
+`test_pitchapi_xg_connection(home_team, away_team, history_matches=5)` with
+two club names. It reports the provider response, per-team xG/xGA coverage and
+data-quality counts. It does not generate a forecast, evaluate odds, or write
+to the prediction journal. The diagnostic is limited to 5–10 recent matches
+per team to bound provider requests.
+
 
 ### Production status (4 Dec 2026)
 
