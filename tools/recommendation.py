@@ -291,6 +291,7 @@ def extract_the_odds_api_prices(
     away_name = _normalize_team_name((teams.get("away") or {}).get("name"))
     best_complete: dict[str, dict[str, Any]] = {}
     best_incomplete: dict[str, dict[str, Any]] = {}
+    quotes_by_selection: dict[str, list[dict[str, Any]]] = {}
     observed_at = odds_response.get("retrieved_at")
 
     for bookmaker in event.get("bookmakers") or []:
@@ -378,6 +379,7 @@ def extract_the_odds_api_prices(
                     "provider_event_id": event.get("id"),
                     "sport_key": event.get("sport_key"),
                 }
+                quotes_by_selection.setdefault(selection_key, []).append(quote)
                 destination = best_complete if complete else best_incomplete
                 current = destination.get(selection_key)
                 if current is None or price > current["odds"]:
@@ -385,6 +387,40 @@ def extract_the_odds_api_prices(
 
     best = dict(best_incomplete)
     best.update(best_complete)
+
+    # Keep every selected quote visible, but flag only statistical outliers for review.
+    # A three-bookmaker minimum avoids classifying a two-price disagreement as an outlier.
+    for selection_key, selected_quote in best.items():
+        observations = quotes_by_selection.get(selection_key, [])
+        by_bookmaker: dict[str, float] = {}
+        for observation in observations:
+            bookmaker_id = str(
+                observation.get("bookmaker_key") or observation.get("bookmaker") or "Unknown"
+            )
+            price = observation.get("odds")
+            if isinstance(price, (int, float)) and math.isfinite(price) and price > 1.0:
+                by_bookmaker[bookmaker_id] = max(price, by_bookmaker.get(bookmaker_id, 0.0))
+        comparable_prices = sorted(by_bookmaker.values())
+        selected_price = float(selected_quote["odds"])
+        if len(comparable_prices) >= 3:
+            middle = len(comparable_prices) // 2
+            median_price = (
+                comparable_prices[middle]
+                if len(comparable_prices) % 2
+                else (comparable_prices[middle - 1] + comparable_prices[middle]) / 2
+            )
+            deviation = (selected_price / median_price) - 1.0 if median_price > 0 else None
+            quality = "POTENTIAL_OUTLIER" if deviation is not None and deviation >= 0.20 else "WITHIN_COMPARISON_RANGE"
+        else:
+            median_price = None
+            deviation = None
+            quality = "INSUFFICIENT_COMPARISON"
+        selected_quote["quote_quality"] = quality
+        selected_quote["comparison_bookmakers"] = len(comparable_prices)
+        selected_quote["median_market_odds"] = round(median_price, 4) if median_price is not None else None
+        selected_quote["odds_vs_median_pct"] = round(deviation * 100, 2) if deviation is not None else None
+        selected_quote["quote_quality_policy"] = "best_quote_retained; >=3 bookmakers; >=20% above median flags review only"
+
     return best, {
         "status": "MATCHED",
         "event_id": event.get("id"),
