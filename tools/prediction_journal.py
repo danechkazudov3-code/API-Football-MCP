@@ -171,6 +171,7 @@ def record_scan_reports(
     *,
     data_source: str | None = None,
     mode: str = "PREMATCH",
+    idempotency_key: str | None = None,
 ) -> dict[str, Any]:
     """Append every match/candidate from a scan as an immutable forecast snapshot."""
     if not _configured():
@@ -188,6 +189,22 @@ def record_scan_reports(
     recorded = 0
     try:
         with connection:
+            if idempotency_key is not None:
+                normalized_key = str(idempotency_key).strip()
+                if not normalized_key:
+                    return {"enabled": True, "recorded": 0, "reason": "idempotency_key cannot be blank."}
+                if len(normalized_key) > 160:
+                    return {"enabled": True, "recorded": 0, "reason": "idempotency_key cannot exceed 160 characters."}
+                cursor = connection.execute(
+                    "INSERT INTO journal_metadata(key, value) VALUES (?, ?) ON CONFLICT(key) DO NOTHING",
+                    (f"auto_scan:{normalized_key}", captured_at),
+                )
+                if cursor.rowcount == 0:
+                    return {
+                        "enabled": True, "recorded": 0, "duplicate": True,
+                        "idempotency_key": normalized_key,
+                        "reason": "This automatic collection run was already recorded.",
+                    }
             for report in reports:
                 fixture = report.get("fixture") or {}
                 teams = fixture.get("teams") or {}
