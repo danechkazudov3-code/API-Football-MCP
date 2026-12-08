@@ -9,6 +9,8 @@ on:
       - "scripts/daily_prediction_collector.py"
       - "tools/recommendation.py"
       - "tools/open_matchday_provider.py"
+      - "tools/recommendation.py"
+      - "tools/open_matchday_provider.py"
   schedule:
     - cron: "15 6 * * *"
   workflow_dispatch:
