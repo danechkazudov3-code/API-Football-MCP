@@ -179,3 +179,17 @@ def test_potential_outlier_quote_remains_visible_with_explicit_warning():
     }
     assert any("Potential bookmaker price outlier" in reason for reason in result["reasons"])
 
+
+
+def test_large_model_market_disagreement_is_explicitly_flagged():
+    result = evaluate_candidate({
+        "market": "1X2", "selection": "Away", "odds": 4.1,
+        "model_probability": 0.391758, "no_vig_probability": 0.243687,
+    })
+
+    assert result["status"] == "LEAN"
+    assert result["expected_value"] == 0.606208
+    assert result["model_market_disagreement_warning"] is True
+    assert result["model_market_disagreement_percentage_points"] == 14.81
+    assert any("Large model/market disagreement" in reason for reason in result["reasons"])
+
