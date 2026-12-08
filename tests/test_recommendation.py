@@ -395,3 +395,74 @@ def test_open_matchday_matches_observed_auxerre_toulouse_provider_spellings():
 
     assert result["status"] == "MATCHED"
     assert result["date_delta_days"] == 0
+
+
+@pytest.mark.asyncio
+async def test_insufficient_model_data_persists_quote_only_observations(monkeypatch):
+    import tools.recommendation as recommendation
+
+    async def fake_analysis(_fixture_id):
+        return {
+            "success": True,
+            "fixture": {
+                "id": 456,
+                "date": "2026-12-12T18:00:00+00:00",
+                "league": {"id": 39, "name": "Premier League"},
+                "teams": {
+                    "home": {"id": 1, "name": "Home FC"},
+                    "away": {"id": 2, "name": "Away FC"},
+                },
+            },
+            "analysis_status": "PARTIAL_DATA_COLLECTION",
+            "forecast": {"available": False, "reason": "Not enough completed matches."},
+            "data_source": "api-football",
+        }
+
+    async def fake_load_odds(_analysis):
+        return {
+            "best_prices": {
+                "home_win": {
+                    "market": "1X2", "selection": "Home win", "odds": 2.15,
+                    "bookmaker": "ExampleBook", "odds_source": "The Odds API",
+                    "odds_observed_at": "2026-12-08T07:00:00+00:00",
+                    "provider_updated_at": "2026-12-08T06:59:00+00:00",
+                    "implied_probability": 1 / 2.15, "no_vig_probability": 0.44,
+                    "market_complete": True,
+                }
+            },
+            "response": {"success": True, "retrieved_at": "2026-12-08T07:00:00+00:00"},
+            "source": "The Odds API",
+            "fallback_reason": None,
+            "provider_match": {"status": "MATCHED"},
+            "provider_quota": {"requests_used": 1},
+            "rate_limit_remaining": 100,
+        }
+
+    journal_calls = []
+
+    def fake_record(reports, **kwargs):
+        journal_calls.append((reports, kwargs))
+        return {"enabled": True, "recorded": 1}
+
+    monkeypatch.setattr(recommendation, "analyze_match", fake_analysis)
+    monkeypatch.setattr(recommendation, "_load_fixture_odds", fake_load_odds)
+    monkeypatch.setattr(recommendation, "record_scan_reports", fake_record)
+
+    result = await recommendation.predict_match_bet(456)
+
+    assert result["status"] == "INSUFFICIENT_DATA"
+    assert result["primary_pick"] is None
+    assert result["journal_recorded"] is True
+    assert result["journal_write_status"]["recorded"] == 1
+    assert len(journal_calls) == 1
+    saved_report = journal_calls[0][0][0]
+    assert saved_report["status"] == "INSUFFICIENT_DATA"
+    assert len(saved_report["candidates"]) == 1
+    quote = saved_report["candidates"][0]
+    assert quote["quote_only"] is True
+    assert quote["selection"] == "Home win"
+    assert quote["odds"] == 2.15
+    assert quote["bookmaker"] == "ExampleBook"
+    assert quote["model_probability"] is None
+    assert quote["fair_odds"] is None
+    assert quote["status"] == "INSUFFICIENT_DATA"
