@@ -28,13 +28,28 @@ jobs:
         with:
           python-version: "3.13"
 
+      - name: Check required secrets
+        id: config
+        env:
+          THE_ODDS_API_KEY: ${{ secrets.THE_ODDS_API_KEY }}
+          PREDICTION_JOURNAL_DATABASE_URL: ${{ secrets.PREDICTION_JOURNAL_DATABASE_URL }}
+        run: |
+          if [ -z "$THE_ODDS_API_KEY" ] || [ -z "$PREDICTION_JOURNAL_DATABASE_URL" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Collection skipped: add THE_ODDS_API_KEY and PREDICTION_JOURNAL_DATABASE_URL as repository Actions secrets."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Install application dependencies
+        if: steps.config.outputs.configured == 'true'
         working-directory: project
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
       - name: Collect daily forecasts and bookmaker odds
+        if: steps.config.outputs.configured == 'true'
         working-directory: project
         env:
           THE_ODDS_API_KEY: ${{ secrets.THE_ODDS_API_KEY }}
