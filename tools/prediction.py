@@ -137,6 +137,21 @@ def evaluate_candidate(
     else:
         result["quote_quality_warning"] = False
 
+    # Large model/market disagreement is not proof of value. Surface it as a
+    # separate review warning so unusually large point-estimate edges are not
+    # mistaken for ordinary, well-supported opportunities.
+    edge_value = result.get("edge")
+    if edge_value is not None and math.isfinite(float(edge_value)) and abs(float(edge_value)) >= 0.10:
+        result["model_market_disagreement_warning"] = True
+        result["model_market_disagreement_percentage_points"] = round(abs(float(edge_value)) * 100, 2)
+        reasons.append(
+            "Large model/market disagreement (at least 10 percentage points): "
+            "verify fixture identity, model inputs, market completeness, and quote "
+            "availability; this experimental model edge is not independently validated."
+        )
+    else:
+        result["model_market_disagreement_warning"] = False
+
     result["status"] = status
     result["reasons"] = reasons
     return result
