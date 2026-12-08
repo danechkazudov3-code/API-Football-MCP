@@ -19,6 +19,19 @@ def evaluate_candidate(
     """Calculate pricing metrics and assign a visible recommendation status."""
     result = dict(candidate)
     result.setdefault("status", "INSUFFICIENT_DATA")
+    # Fair odds are a property of the model probability, not bookmaker
+    # availability. Preserve them even when no usable market price exists.
+    try:
+        probability = float(result.get("model_probability"))
+    except (TypeError, ValueError):
+        probability = -1.0
+    valid_probability = math.isfinite(probability) and 0.0 < probability < 1.0
+    if valid_probability:
+        result["model_probability"] = probability
+        result["fair_odds"] = round(1.0 / probability, 4)
+    else:
+        result["fair_odds"] = None
+
     try:
         odds = float(result.get("odds"))
     except (TypeError, ValueError):
@@ -26,7 +39,7 @@ def evaluate_candidate(
 
     if not math.isfinite(odds) or odds <= 1.0:
         result.update({
-            "status": "INSUFFICIENT_DATA", "fair_odds": None,
+            "status": "INSUFFICIENT_DATA",
             "implied_probability": None, "expected_value": None, "edge": None,
             "reasons": ["Missing or invalid decimal odds (must be > 1.0)."],
         })
