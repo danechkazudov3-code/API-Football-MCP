@@ -183,15 +183,22 @@ def adjust_recent_form_for_opponents(
 def adjust_recent_xg_form(
     xg_form: dict[str, Any] | None,
     *,
+    venue: str | None = None,
     half_life_matches: float = 4.0,
 ) -> dict[str, Any]:
-    """Time-weight PitchAPI xG/xGA observations without filling missing matches."""
+    """Time-weight PitchAPI xG/xGA using the same venue scope as the goals form."""
+    if venue not in (None, "home", "away"):
+        raise ValueError("venue must be None, home, or away.")
     if not isinstance(xg_form, dict):
-        return {"xg_form_available": False, "xg_matches_played": 0}
-    rows = sorted(
-        xg_form.get("recent_matches") or [],
-        key=lambda row: row.get("date") or "",
-    )
+        return {
+            "xg_form_available": False, "xg_matches_played": 0,
+            "xg_venue_filter": venue or "all_venues",
+        }
+    rows = [
+        row for row in (xg_form.get("recent_matches") or [])
+        if venue is None or row.get("venue") == venue
+    ]
+    rows = sorted(rows, key=lambda row: row.get("date") or "")
     weighted = {"for": 0.0, "against": 0.0}
     total_weight = 0.0
     count = 0
@@ -215,6 +222,7 @@ def adjust_recent_xg_form(
         "average_xg_for": round(weighted["for"] / total_weight, 4) if available else None,
         "average_xg_against": round(weighted["against"] / total_weight, 4) if available else None,
         "xg_source": xg_form.get("source") or "PitchAPI",
+        "xg_venue_filter": venue or "all_venues",
         "xg_recency_weighting": "exponential_half_life_4_matches",
     }
 
@@ -346,6 +354,8 @@ def estimate_goal_rates(
         "xg_form_used": xg_form_used,
         "xg_matches_home": xg_home_n,
         "xg_matches_away": xg_away_n,
+        "xg_venue_filter_home": home_form.get("xg_venue_filter"),
+        "xg_venue_filter_away": away_form.get("xg_venue_filter"),
         "xg_blend_weight": 0.70 if xg_form_used else None,
         "limitations": limitations + (
             ["PitchAPI xG/xGA was blended 70/30 with recent actual goals; provider coverage and model calibration remain unverified."]
