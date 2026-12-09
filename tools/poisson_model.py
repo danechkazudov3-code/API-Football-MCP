@@ -260,15 +260,26 @@ def estimate_goal_rates(
     recent_available = None not in (hs, hc, ass, ac)
 
     season_available = bool(h.get("available") and a.get("available") and baseline)
+    # Venue-split observations already encode the home/away scoring environment.
+    # For recent-form inputs, apply only the fraction of home advantage not
+    # represented by venue-specific samples. The geometric split handles one
+    # venue-specific and one all-venue form without applying the full factor twice.
+    home_form_venue_specific = bool(home_form.get("venue_specific"))
+    away_form_venue_specific = bool(away_form.get("venue_specific"))
+    all_venue_signal_share = (
+        int(not home_form_venue_specific) + int(not away_form_venue_specific)
+    ) / 2.0
+    recent_home_advantage_factor = home_advantage ** all_venue_signal_share
+
     if season_available:
-        # Opponent attack/defence and venue are represented in season-to-date rates.
-        lambda_home_season = h["scored_home"] * a["conceded_away"] / baseline * home_advantage
-        lambda_away_season = a["scored_away"] * h["conceded_home"] / baseline / home_advantage
+        # Both season rates are already venue-specific: do not apply home_advantage again.
+        lambda_home_season = h["scored_home"] * a["conceded_away"] / baseline
+        lambda_away_season = a["scored_away"] * h["conceded_home"] / baseline
         if recent_available:
             # Recent sample is informative but noisier; cap its influence at 35%.
             recent_weight = min(0.35, max(0.10, min(home_n, away_n) / 10.0 * 0.35))
-            lambda_home_recent = (hs + ac) / 2.0 * home_advantage
-            lambda_away_recent = (ass + hc) / 2.0 / home_advantage
+            lambda_home_recent = (hs + ac) / 2.0 * recent_home_advantage_factor
+            lambda_away_recent = (ass + hc) / 2.0 / recent_home_advantage_factor
             lambda_home = (1 - recent_weight) * lambda_home_season + recent_weight * lambda_home_recent
             lambda_away = (1 - recent_weight) * lambda_away_season + recent_weight * lambda_away_recent
         else:
@@ -282,7 +293,8 @@ def estimate_goal_rates(
         limitations = [
             "Recent form is time-decayed and opponent-adjusted using current season table strength where opponent rows are available.",
             "Current standings are a present-time snapshot; this feature must not be used as-is for historical walk-forward backtests.",
-            "The blend weight and home advantage are provisional and require out-of-sample calibration.",
+            "Venue-split season rates do not receive a second home-advantage multiplier; recent-form adjustment is reduced when venue-specific samples are used.",
+            "The blend weight and home-advantage prior remain provisional and require out-of-sample calibration.",
         ]
     elif recent_available:
         base = baseline or 1.35
@@ -291,8 +303,8 @@ def estimate_goal_rates(
         away_defence = shrink * ac + (1 - shrink) * base
         away_attack = shrink * ass + (1 - shrink) * base
         home_defence = shrink * hc + (1 - shrink) * base
-        lambda_home = (home_attack + away_defence) / 2 * home_advantage
-        lambda_away = (away_attack + home_defence) / 2 / home_advantage
+        lambda_home = (home_attack + away_defence) / 2 * recent_home_advantage_factor
+        lambda_away = (away_attack + home_defence) / 2 / recent_home_advantage_factor
         recent_weight = None
         method = (
             "pitchapi_xg_xga_blended_with_recent_goals_fallback"
@@ -303,7 +315,7 @@ def estimate_goal_rates(
             "No complete season venue-rate baseline was available; a generic league prior was used.",
             "Opponent adjustment is only as complete as the current standings snapshot.",
             "Current standings are not time-safe for historical walk-forward backtests.",
-            "Home advantage and shrinkage require out-of-sample calibration.",
+            "Home advantage is applied only to the all-venue share of recent-form inputs; this adjustment requires out-of-sample calibration.",
         ]
     else:
         return {
@@ -326,6 +338,10 @@ def estimate_goal_rates(
         "away_recent_matches": away_n,
         "league_baseline": round(baseline, 4) if baseline else None,
         "home_advantage": home_advantage,
+        "home_form_venue_specific": home_form_venue_specific,
+        "away_form_venue_specific": away_form_venue_specific,
+        "recent_home_advantage_factor": round(recent_home_advantage_factor, 6),
+        "season_venue_rates_home_advantage_applied": False if season_available else None,
         "xg_form_used": xg_form_used,
         "xg_matches_home": xg_home_n,
         "xg_matches_away": xg_away_n,
