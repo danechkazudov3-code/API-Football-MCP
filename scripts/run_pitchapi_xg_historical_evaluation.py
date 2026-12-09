@@ -123,6 +123,7 @@ def _paired_bootstrap(
     *,
     iterations: int = 2000,
     seed: int = 20261209,
+    comparison_label: str = "xg",
 ) -> dict[str, Any]:
     goals_by_id = {str(row.get("fixture_id")): row for row in goals_predictions}
     xg_by_id = {str(row.get("fixture_id")): row for row in xg_predictions}
@@ -146,12 +147,12 @@ def _paired_bootstrap(
         ]
         samples.sort()
         result[key] = {
-            "xg_minus_goals_mean": mean(values),
+            f"{comparison_label}_minus_goals_mean": mean(values),
             "paired_bootstrap_95ci": {
                 "lower": samples[int(0.025 * (iterations - 1))],
                 "upper": samples[int(0.975 * (iterations - 1))],
             },
-            "interpretation": "Negative values favour the xG-driven model.",
+            "interpretation": f"Negative values favour the {comparison_label} model.",
         }
     return result
 
@@ -261,13 +262,20 @@ async def run_evaluation(season: str = "2025/2026", league_name: str = "Champion
     xg_report = run_walk_forward_backtest(
         covered, min_history=5, history_window=10, history_feature="xg"
     )
+    blend_report = run_walk_forward_backtest(
+        covered, min_history=5, history_window=10, history_feature="xg_blend"
+    )
     goals_predictions = goals_report.get("predictions") or []
     xg_predictions = xg_report.get("predictions") or []
-    paired = _paired_bootstrap(goals_predictions, xg_predictions)
+    blend_predictions = blend_report.get("predictions") or []
+    paired = _paired_bootstrap(goals_predictions, xg_predictions, comparison_label="xg")
+    paired_blend = _paired_bootstrap(
+        goals_predictions, blend_predictions, comparison_label="xg_blend"
+    )
     common_ids = {
         str(row.get("fixture_id")) for row in goals_predictions
     } & {
-        str(row.get("fixture_id")) for row in xg_predictions
+        str(row.get("fixture_id")) for row in blend_predictions
     }
 
     return {
@@ -289,9 +297,12 @@ async def run_evaluation(season: str = "2025/2026", league_name: str = "Champion
         },
         "goals_driven_metrics_same_xg_covered_sample": _metric_summary(goals_predictions),
         "xg_driven_metrics_same_xg_covered_sample": _metric_summary(xg_predictions),
+        "production_70_30_blend_metrics_same_xg_covered_sample": _metric_summary(blend_predictions),
         "paired_xg_minus_goals": paired,
+        "paired_production_blend_minus_goals": paired_blend,
         "fixtures_evaluated_goals": len(goals_predictions),
         "fixtures_evaluated_xg": len(xg_predictions),
+        "fixtures_evaluated_production_blend": len(blend_predictions),
         "common_forecast_fixtures": len(common_ids),
         "methodology": {
             "walk_forward": True,
@@ -300,7 +311,7 @@ async def run_evaluation(season: str = "2025/2026", league_name: str = "Champion
             "same_fixture_sample": True,
             "same_day_results_added_after_all_daily_forecasts": True,
             "xg_history_feature": "shot-level xG/xGA from strictly prior fixtures only",
-            "comparison": "xG-driven alternative versus actual-goals-driven baseline; this does not evaluate the production 70/30 xG/goals blend.",
+            "comparison": "Compares xG-only, actual-goals-only, and the production 70/30 recent xG/goals blend. The blend keeps season venue rates and opponent-strength indices based on actual goals, uses same-venue xG coverage, and applies the production four-match half-life before blending.",
             "market_odds_available": False,
             "profitability_evaluated": False,
             "model_validated": False,
@@ -309,7 +320,7 @@ async def run_evaluation(season: str = "2025/2026", league_name: str = "Champion
             "Single competition and single historical season; sample size may be too small for stable inference.",
             "PitchAPI historical coverage is limited to seasons exposed by its current API catalogue.",
             "No historical bookmaker odds are supplied by this dataset; market superiority, ROI and CLV are not evaluated.",
-            "This compares xG-only form with goals-only form, not the live 70/30 blend. A separate walk-forward test is required before changing the production blend.",
+            "The 70/30 blend walk-forward uses the production recent-form blend and goals-based season rates, but the dataset is one competition and one season; results remain exploratory and are not sufficient to tune the blend weight.",
             "The result is exploratory and cannot enable VALUE_BET or establish profitability.",
         ],
         "forecast_generated": False,
