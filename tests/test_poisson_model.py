@@ -39,10 +39,10 @@ def test_league_normalized_rates_use_venue_splits_and_opponent_defence():
     assert result["lambda_home"] == pytest.approx(0.825 * season_home + 0.175 * recent_home, abs=1e-4)
     assert result["lambda_away"] == pytest.approx(0.825 * season_away + 0.175 * recent_away, abs=1e-4)
     assert result["recent_form_weight"] == pytest.approx(0.175)
-    assert result["goal_rates"]["lambda_home_season"] == pytest.approx(season_home)
-    assert result["goal_rates"]["lambda_away_season"] == pytest.approx(season_away)
-    assert result["goal_rates"]["season_venue_rates_home_advantage_applied"] is False
-    assert result["goal_rates"]["recent_home_advantage_factor"] == pytest.approx(1.0)
+    assert result["lambda_home_season"] == pytest.approx(season_home)
+    assert result["lambda_away_season"] == pytest.approx(season_away)
+    assert result["season_venue_rates_home_advantage_applied"] is False
+    assert result["recent_home_advantage_factor"] == pytest.approx(1.0)
 
 
 def test_recent_form_home_advantage_respects_venue_specific_inputs():
@@ -58,9 +58,9 @@ def test_recent_form_home_advantage_respects_venue_specific_inputs():
         home_advantage=1.08,
     )
 
-    assert all_venue["goal_rates"]["recent_home_advantage_factor"] == pytest.approx(1.08)
-    assert venue_split["goal_rates"]["recent_home_advantage_factor"] == pytest.approx(1.0)
-    assert mixed["goal_rates"]["recent_home_advantage_factor"] == pytest.approx(1.08 ** 0.5)
+    assert all_venue["recent_home_advantage_factor"] == pytest.approx(1.08)
+    assert venue_split["recent_home_advantage_factor"] == pytest.approx(1.0)
+    assert mixed["recent_home_advantage_factor"] == pytest.approx(1.08 ** 0.5)
     assert all_venue["lambda_home"] > venue_split["lambda_home"]
     assert all_venue["lambda_away"] < venue_split["lambda_away"]
 
