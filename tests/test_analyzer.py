@@ -137,3 +137,79 @@ async def test_analyze_match_falls_back_when_season_stats_are_unavailable(mock_a
     assert result["success"] is True
     assert result["analysis_status"] == "DATA_COLLECTION_WITH_FORM"
     assert result["forecast"]["goal_rates"]["method"] == "opponent_adjusted_time_weighted_recent_form_fallback"
+
+
+@pytest.mark.asyncio
+async def test_analyze_match_uses_venue_matched_pre_kickoff_pitchapi_xg(mock_api, monkeypatch):
+    import tools.analyzer as analyzer
+
+    fixture = _fixture()
+    fixture["league"] = {"id": 2, "name": "UEFA Champions League", "season": 2026}
+    home_matches = [
+        _played_fixture(10, 11 + index, f"2026-11-{day:02d}", 1, 0)
+        for index, day in enumerate((1, 3, 5, 7, 9))
+    ]
+    away_matches = [
+        _played_fixture(20, 21 + index, f"2026-11-{day:02d}", 0, 1, home=False)
+        for index, day in enumerate((2, 4, 6, 8, 9))
+    ]
+    mock_api.side_effect = [
+        mock_httpx_response(data=[fixture]),
+        mock_httpx_response(data=home_matches),
+        mock_httpx_response(data=away_matches),
+        mock_httpx_response(data=[]),
+        mock_httpx_response(data=[]),
+        mock_httpx_response(data=[_team_stats()]),
+        mock_httpx_response(data=[_team_stats()]),
+        mock_httpx_response(data=[_standings()]),
+    ]
+
+    async def fake_xg_provider(league_name, home_team, away_team, *, history_matches):
+        assert league_name == "Champions League"
+        assert (home_team, away_team) == ("Home FC", "Away FC")
+        assert history_matches == 5
+        return {
+            "success": True,
+            "status": "OK",
+            "provider": "PitchAPI",
+            "teams": {
+                "home": {
+                    "source": "PitchAPI",
+                    "recent_matches": [
+                        {"date": f"2026-11-{day:02d}", "venue": "home",
+                         "xg_for": 2.0, "xg_against": 0.5}
+                        for day in (1, 3, 5, 7, 9)
+                    ] + [
+                        {"date": "2026-11-08", "venue": "away",
+                         "xg_for": 9.0, "xg_against": 9.0}
+                    ],
+                },
+                "away": {
+                    "source": "PitchAPI",
+                    "recent_matches": [
+                        {"date": f"2026-11-{day:02d}", "venue": "away",
+                         "xg_for": 0.6, "xg_against": 1.8}
+                        for day in (2, 4, 6, 8, 9)
+                    ] + [
+                        {"date": "2026-11-07", "venue": "home",
+                         "xg_for": 9.0, "xg_against": 9.0}
+                    ],
+                },
+            },
+        }
+
+    monkeypatch.setenv("PITCHAPI_API_KEY", "test-key")
+    monkeypatch.setattr(analyzer, "_fetch_team_xg_form", fake_xg_provider)
+
+    result = await analyze_match(9001)
+
+    assert result["success"] is True
+    assert result["xg_provider"]["provider"] == "PitchAPI"
+    assert result["xg_provider"]["available"] is True
+    assert result["xg_provider"]["used_for_model"] is True
+    assert result["forecast"]["goal_rates"]["xg_form_used"] is True
+    assert result["forecast"]["goal_rates"]["xg_matches_home"] == 5
+    assert result["forecast"]["goal_rates"]["xg_matches_away"] == 5
+    assert result["forecast"]["goal_rates"]["xg_venue_filter_home"] == "home"
+    assert result["forecast"]["goal_rates"]["xg_venue_filter_away"] == "away"
+    assert result["forecast"]["goal_rates"]["xg_blend_weight"] == 0.70
