@@ -20,6 +20,10 @@ TIMEOUT = 20.0
 SOURCE = "The Odds API"
 _ALLOWED_REGIONS = {"au", "eu", "uk", "us", "us2"}
 _ALLOWED_MARKETS = {"h2h", "spreads", "totals"}
+_ALLOWED_EVENT_MARKETS = {
+    "btts", "double_chance", "team_totals", "alternate_totals",
+    "alternate_team_totals", "alternate_spreads", "h2h_3_way",
+}
 _BOOKMAKER_RE = re.compile(r"^[a-z0-9_,-]+$")
 
 
@@ -197,6 +201,55 @@ async def get_the_odds_api_soccer_odds(
         params["regions"] = ",".join(region_items)
 
     return await _get(f"/sports/{sport_key}/odds", params)
+
+
+@mcp.tool()
+async def get_the_odds_api_soccer_event_odds(
+    sport_key: str,
+    event_id: str,
+    regions: str = "eu",
+    markets: str = "btts,double_chance,team_totals,alternate_totals,alternate_team_totals,alternate_spreads",
+    bookmakers: str | None = None,
+) -> dict[str, Any]:
+    """Get event-specific soccer markets from The Odds API.
+
+    Additional markets are requested one event at a time. Provider quota is
+    charged only for unique markets actually returned, per region. Coverage is
+    bookmaker/event dependent; missing markets are normal and are never filled
+    with fabricated or cross-bookmaker prices.
+    """
+    if not isinstance(sport_key, str) or not sport_key.startswith("soccer_") or len(sport_key) > 80:
+        return _result(success=False, error="sport_key must be an exact soccer_* key from the provider catalogue.")
+    if not isinstance(event_id, str) or not event_id.strip() or len(event_id) > 128 or "/" in event_id:
+        return _result(success=False, error="event_id must be a non-empty provider event ID.")
+    market_items = [item.strip().lower() for item in markets.split(",") if item.strip()]
+    if not market_items or len(set(market_items)) != len(market_items) or any(
+        item not in _ALLOWED_EVENT_MARKETS for item in market_items
+    ):
+        return _result(
+            success=False,
+            error="markets must be a unique comma-separated list of supported event market keys.",
+        )
+    params: dict[str, Any] = {
+        "markets": ",".join(market_items),
+        "oddsFormat": "decimal",
+        "dateFormat": "iso",
+    }
+    if bookmakers is not None:
+        bookmaker_items = [item.strip().lower() for item in bookmakers.split(",") if item.strip()]
+        if not bookmaker_items or len(bookmaker_items) > 20 or any(
+            not _BOOKMAKER_RE.fullmatch(item) for item in bookmaker_items
+        ):
+            return _result(success=False, error="bookmakers must contain 1..20 comma-separated provider keys.")
+        params["bookmakers"] = ",".join(bookmaker_items)
+    else:
+        region_items = [item.strip().lower() for item in regions.split(",") if item.strip()]
+        if not region_items or len(set(region_items)) != len(region_items) or any(
+            item not in _ALLOWED_REGIONS for item in region_items
+        ):
+            return _result(success=False, error="regions must be a unique comma-separated list from au, eu, uk, us, us2.")
+        params["regions"] = ",".join(region_items)
+    return await _get(f"/sports/{sport_key}/events/{event_id}/odds", params)
 
 
 async def run_startup_smoke_test(*, include_events: bool = False) -> dict[str, Any]:
