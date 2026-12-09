@@ -388,7 +388,7 @@ def extract_the_odds_api_prices(
                         point = float(outcome.get("point"))
                     except (TypeError, ValueError):
                         continue
-                    if side is None or point not in (0.5,1.5,2.5,3.5):
+                    if side is None or point not in (0.5,1.5,2.5):
                         continue
                     suffix = str(point).replace(".", "_")
                     over_key, under_key = f"{side}_team_over_{suffix}", f"{side}_team_under_{suffix}"
@@ -499,25 +499,29 @@ async def _load_fixture_odds(analysis: dict[str, Any]) -> dict[str, Any]:
         if provider_response.get("success"):
             prices, provider_match = extract_the_odds_api_prices(provider_response, fixture)
             if provider_match.get("status") == "MATCHED" and provider_match.get("event_id"):
-                # Additional soccer markets are event-specific. A single request
-                # is made only after strict team + kickoff matching has succeeded.
-                additional_response = await get_the_odds_api_soccer_event_odds(
-                    sport_key,
-                    str(provider_match["event_id"]),
-                    regions="eu",
-                )
-                provider_response = _merge_the_odds_api_event_responses(
-                    provider_response, additional_response, str(provider_match["event_id"])
-                )
-                provider_quota = additional_response.get("quota") or provider_quota
-                prices, provider_match = extract_the_odds_api_prices(provider_response, fixture)
-                provider_match["additional_markets_status"] = (
-                    "AVAILABLE" if additional_response.get("success") and additional_response.get("data")
-                    else "UNAVAILABLE_OR_NO_COVERAGE"
-                )
-                provider_match["additional_markets_error"] = (
-                    additional_response.get("error") if not additional_response.get("success") else None
-                )
+                remaining = (provider_quota or {}).get("remaining")
+                if isinstance(remaining, int) and remaining < 10:
+                    provider_match["additional_markets_status"] = "SKIPPED_LOW_QUOTA"
+                else:
+                    # Additional soccer markets are event-specific. A single request
+                    # is made only after strict team + kickoff matching has succeeded.
+                    additional_response = await get_the_odds_api_soccer_event_odds(
+                        sport_key,
+                        str(provider_match["event_id"]),
+                        regions="eu",
+                    )
+                    provider_response = _merge_the_odds_api_event_responses(
+                        provider_response, additional_response, str(provider_match["event_id"])
+                    )
+                    provider_quota = additional_response.get("quota") or provider_quota
+                    prices, provider_match = extract_the_odds_api_prices(provider_response, fixture)
+                    provider_match["additional_markets_status"] = (
+                        "AVAILABLE" if additional_response.get("success") and additional_response.get("data")
+                        else "UNAVAILABLE_OR_NO_COVERAGE"
+                    )
+                    provider_match["additional_markets_error"] = (
+                        additional_response.get("error") if not additional_response.get("success") else None
+                    )
             if prices:
                 return {
                     "best_prices": prices,
