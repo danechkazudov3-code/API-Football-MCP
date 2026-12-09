@@ -31,12 +31,15 @@ def _form(
     history: list[dict[str, Any]],
     team_name: str,
     limit: int,
+    *,
+    venue_specific: bool = False,
 ) -> dict[str, Any]:
     recent = history[-limit:]
     if not recent:
         return {"available": False, "team": team_name, "matches_played": 0, "matches": []}
     return {
         "available": True, "team": team_name, "matches_played": len(recent),
+        "venue_specific": venue_specific,
         "average_goals_scored": sum(x["scored"] for x in recent) / len(recent),
         "average_goals_conceded": sum(x["conceded"] for x in recent) / len(recent),
         "matches": recent,
@@ -287,13 +290,17 @@ def run_walk_forward_backtest(
                 away_recent = away_hist[-history_window:]
                 home_venue = [row for row in home_recent if row.get("venue") == "home"]
                 away_venue = [row for row in away_recent if row.get("venue") == "away"]
-                home_source = home_venue if len(home_venue) >= 3 else home_recent
-                away_source = away_venue if len(away_venue) >= 3 else away_recent
+                home_uses_venue = len(home_venue) >= 3
+                away_uses_venue = len(away_venue) >= 3
+                home_source = home_venue if home_uses_venue else home_recent
+                away_source = away_venue if away_uses_venue else away_recent
                 home_form = adjust_recent_form_for_opponents(
-                    _form(home_source, "home", history_window), strengths
+                    _form(home_source, "home", history_window, venue_specific=home_uses_venue),
+                    strengths,
                 )
                 away_form = adjust_recent_form_for_opponents(
-                    _form(away_source, "away", history_window), strengths
+                    _form(away_source, "away", history_window, venue_specific=away_uses_venue),
+                    strengths,
                 )
                 home_season_rates = _season_team_rates(home_hist, league_baseline=league_baseline)
                 away_season_rates = _season_team_rates(away_hist, league_baseline=league_baseline)
