@@ -12,7 +12,7 @@ on:
       - "tools/football_data_provider.py"
       - "tools/poisson_model.py"
   pull_request:
-    branches: [feature/prediction-engine]
+    branches: [feature/prediction-engine, fix/venue-aware-home-advantage]
     paths:
       - "scripts/run_historical_evaluation.py"
       - "scripts/run_xg_historical_evaluation.py"
