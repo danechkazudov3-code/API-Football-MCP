@@ -327,6 +327,83 @@ def test_xg_walk_forward_uses_prior_xg_and_skips_missing_xg(monkeypatch):
     assert report["predictions"][0]["actual_score"] == [2, 1]
 
 
+def test_xg_blend_walk_forward_mirrors_live_recent_form_and_goal_season_rates(monkeypatch):
+    import tools.backtesting as backtesting
+
+    captured = []
+    monkeypatch.setattr(
+        backtesting,
+        "adjust_recent_form_for_opponents",
+        lambda form, _strengths: form,
+    )
+
+    def fake_forecast(home_form, away_form, **kwargs):
+        captured.append({
+            "home_goals": home_form["average_goals_scored"],
+            "away_goals": away_form["average_goals_scored"],
+            "home_xg": home_form["average_xg_for"],
+            "away_xg": away_form["average_xg_for"],
+            "home_xg_count": home_form["xg_matches_played"],
+            "away_xg_count": away_form["xg_matches_played"],
+            "home_xg_venue": home_form["xg_venue_filter"],
+            "away_xg_venue": away_form["xg_venue_filter"],
+            "league_goals_baseline": kwargs["league_baseline"],
+            "home_season_rates": kwargs["home_team_rates"],
+        })
+        return {
+            "available": True,
+            "method": "pitchapi_xg_xga_blended_with_goals_and_venue_season_rates",
+            "goal_rates": {"xg_form_used": True, "xg_blend_weight": 0.70},
+            "market_probabilities": {
+                "home_win": 0.4, "draw": 0.3, "away_win": 0.3,
+                "over_2_5": 0.5, "under_2_5": 0.5,
+                "btts_yes": 0.5, "btts_no": 0.5,
+            },
+        }
+
+    monkeypatch.setattr(backtesting, "forecast_from_recent_form", fake_forecast)
+    fixtures = [
+        {**_match(1, 1, 1, 3, 2, 0), "xg_home": 1.0, "xg_away": 0.4},
+        {**_match(2, 2, 4, 2, 0, 1), "xg_home": 0.6, "xg_away": 1.1},
+        {**_match(3, 3, 1, 5, 1, 0), "xg_home": 1.5, "xg_away": 0.3},
+        {**_match(4, 4, 6, 2, 1, 2), "xg_home": 0.8, "xg_away": 1.4},
+        {**_match(5, 5, 1, 7, 3, 1), "xg_home": 2.0, "xg_away": 0.7},
+        {**_match(6, 6, 8, 2, 0, 0), "xg_home": 0.4, "xg_away": 0.5},
+        {**_match(7, 7, 1, 2, 1, 1), "xg_home": 1.2, "xg_away": 1.0},
+    ]
+
+    report = backtesting.run_walk_forward_backtest(
+        fixtures, min_history=3, history_window=5, history_feature="xg_blend"
+    )
+
+    assert report["history_feature"] == "xg_blend"
+    assert report["fixtures_skipped_missing_feature"] == 0
+    assert report["fixtures_evaluated"] == 1
+    assert captured[0]["home_goals"] == pytest.approx(2.0)
+    assert captured[0]["away_goals"] == pytest.approx(1.0)
+    assert captured[0]["home_xg_count"] == 3
+    assert captured[0]["away_xg_count"] == 3
+    assert captured[0]["home_xg_venue"] == "home"
+    assert captured[0]["away_xg_venue"] == "away"
+    assert captured[0]["league_goals_baseline"] == pytest.approx(11 / 12)
+    assert captured[0]["home_season_rates"]["available"] is False
+    assert report["predictions"][0]["goal_rates"]["xg_blend_weight"] == 0.70
+
+
+def test_xg_blend_walk_forward_skips_fixtures_without_complete_xg():
+    fixtures = [
+        {**_match(1, 1, 1, 2, 2, 0), "xg_home": 1.0, "xg_away": 0.5},
+        _match(2, 2, 1, 2, 1, 0),
+    ]
+    report = run_walk_forward_backtest(
+        fixtures, min_history=1, history_window=3, history_feature="xg_blend"
+    )
+    assert report["history_feature"] == "xg_blend"
+    assert report["fixtures_skipped_missing_feature"] == 1
+    assert report["fixtures_evaluated"] == 0
+    assert report["status"] == "INSUFFICIENT_SAMPLE"
+
+
 def test_walk_forward_rejects_unknown_history_feature():
     with pytest.raises(ValueError, match="history_feature"):
         run_walk_forward_backtest([], history_feature="shots")
