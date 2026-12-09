@@ -763,8 +763,32 @@ async def predict_open_matchday_entry(
                 )
                 if strict_match.get("status") == "MATCHED":
                     provider_match = {**provider_match, **strict_match}
+                    remaining = (provider_response.get("quota") or {}).get("remaining")
+                    if isinstance(remaining, int) and remaining < 10:
+                        provider_match["additional_markets_status"] = "SKIPPED_LOW_QUOTA"
+                    else:
+                        additional_response = await get_the_odds_api_soccer_event_odds(
+                            sport_key, str(strict_match["event_id"]), regions="eu"
+                        )
+                        provider_response = _merge_the_odds_api_event_responses(
+                            provider_response, additional_response, str(strict_match["event_id"])
+                        )
+                        best_prices, strict_match = extract_the_odds_api_prices(
+                            provider_response, odds_fixture
+                        )
+                        provider_match = {
+                            **provider_match,
+                            **strict_match,
+                            "additional_markets_status": (
+                                "AVAILABLE" if additional_response.get("success") and additional_response.get("data")
+                                else "UNAVAILABLE_OR_NO_COVERAGE"
+                            ),
+                            "additional_markets_error": (
+                                additional_response.get("error") if not additional_response.get("success") else None
+                            ),
+                        }
                 if not best_prices:
-                    odds_error = "The matched provider event contains no usable complete 1X2 or Over/Under 2.5 market."
+                    odds_error = "The matched provider event contains no usable supported market prices."
             elif len(matched) > 1:
                 provider_match = {
                     "status": "AMBIGUOUS",
