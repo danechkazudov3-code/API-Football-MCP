@@ -236,8 +236,14 @@ async def analyze_match(fixture_id: int) -> dict[str, Any]:
     away_venue = (away_form.get("venue_splits") or {}).get("away") or {}
     home_uses_venue = home_venue.get("matches_played", 0) >= 3
     away_uses_venue = away_venue.get("matches_played", 0) >= 3
-    model_home_form = home_venue if home_uses_venue else home_form
-    model_away_form = away_venue if away_uses_venue else away_form
+    model_home_form = {
+        **(home_venue if home_uses_venue else home_form),
+        "venue_specific": bool(home_uses_venue),
+    }
+    model_away_form = {
+        **(away_venue if away_uses_venue else away_form),
+        "venue_specific": bool(away_uses_venue),
+    }
     opponent_strength_map = standings_strengths.get("teams") or {}
     model_home_form = adjust_recent_form_for_opponents(model_home_form, opponent_strength_map)
     model_away_form = adjust_recent_form_for_opponents(model_away_form, opponent_strength_map)
