@@ -570,6 +570,7 @@ async def _load_fixture_odds(analysis: dict[str, Any]) -> dict[str, Any]:
                         sport_key,
                         str(provider_match["event_id"]),
                         regions="eu",
+                        markets="btts,double_chance,team_totals,alternate_totals,alternate_team_totals,alternate_spreads,spreads",
                     )
                     provider_response = _merge_the_odds_api_event_responses(
                         provider_response, additional_response, str(provider_match["event_id"])
@@ -768,7 +769,10 @@ async def predict_open_matchday_entry(
                         provider_match["additional_markets_status"] = "SKIPPED_LOW_QUOTA"
                     else:
                         additional_response = await get_the_odds_api_soccer_event_odds(
-                            sport_key, str(strict_match["event_id"]), regions="eu"
+                            sport_key,
+                            str(strict_match["event_id"]),
+                            regions="eu",
+                            markets="btts,double_chance,team_totals,alternate_totals,alternate_team_totals,alternate_spreads,spreads",
                         )
                         provider_response = _merge_the_odds_api_event_responses(
                             provider_response, additional_response, str(strict_match["event_id"])
