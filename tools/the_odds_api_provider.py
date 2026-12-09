@@ -21,7 +21,7 @@ SOURCE = "The Odds API"
 _ALLOWED_REGIONS = {"au", "eu", "uk", "us", "us2"}
 _ALLOWED_MARKETS = {"h2h", "spreads", "totals"}
 _ALLOWED_EVENT_MARKETS = {
-    "btts", "double_chance", "team_totals", "alternate_totals",
+    "btts", "double_chance", "team_totals", "alternate_totals", "spreads",
     "alternate_team_totals", "alternate_spreads", "h2h_3_way",
 }
 _BOOKMAKER_RE = re.compile(r"^[a-z0-9_,-]+$")
