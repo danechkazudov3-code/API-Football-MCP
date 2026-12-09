@@ -507,7 +507,7 @@ def forecast_from_recent_form(
             "market": market, "selection": selection,
             "model_probability": round(probability, 6),
             "fair_odds": round(1.0 / probability, 3) if probability > 0 else None,
-            "odds": None, "status": "WATCHLIST",
+            "odds": None, "status": "INSUFFICIENT_DATA",
             "reason": (
                 f"Opponent-adjusted, time-weighted {model_family} forecast; "
                 "probabilities remain uncalibrated and unvalidated."
