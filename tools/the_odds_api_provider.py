@@ -25,6 +25,7 @@ _ALLOWED_EVENT_MARKETS = {
     "alternate_team_totals", "alternate_spreads", "h2h_3_way",
 }
 _BOOKMAKER_RE = re.compile(r"^[a-z0-9_,-]+$")
+_EVENT_ID_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 
 
 def _quota_headers(headers: Any) -> dict[str, int | None]:
@@ -220,7 +221,7 @@ async def get_the_odds_api_soccer_event_odds(
     """
     if not isinstance(sport_key, str) or not sport_key.startswith("soccer_") or len(sport_key) > 80:
         return _result(success=False, error="sport_key must be an exact soccer_* key from the provider catalogue.")
-    if not isinstance(event_id, str) or not event_id.strip() or len(event_id) > 128 or "/" in event_id:
+    if not isinstance(event_id, str) or not _EVENT_ID_RE.fullmatch(event_id) or len(event_id) > 128:
         return _result(success=False, error="event_id must be a non-empty provider event ID.")
     market_items = [item.strip().lower() for item in markets.split(",") if item.strip()]
     if not market_items or len(set(market_items)) != len(market_items) or any(
