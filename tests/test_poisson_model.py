@@ -115,7 +115,7 @@ def test_forecast_shows_candidates_but_does_not_claim_value():
     result = forecast_from_recent_form(_form(1.8, 1.0), _form(1.2, 1.5))
     assert result["available"] is True
     assert result["validated"] is False
-    assert len(result["candidates"]) == 34
+    assert len(result["candidates"]) == 46
     assert result["primary_forecast"]["status"] == "WATCHLIST"
     assert result["primary_forecast"]["odds"] is None
 
@@ -240,3 +240,12 @@ def test_expanded_market_probabilities_are_consistent_and_cover_required_lines()
     assert markets["asian_home_minus_0_5"] == pytest.approx(markets["home_win"])
     assert markets["asian_away_minus_0_5"] == pytest.approx(markets["away_win"])
     assert markets["btts_yes"] + markets["btts_no"] == pytest.approx(1.0)
+
+
+
+def test_european_handicap_three_way_probabilities_sum_to_one():
+    markets = derive_market_probabilities(build_score_matrix(1.45, 1.10))
+    for side in ("home", "away"):
+        for sign in ("plus", "minus"):
+            prefix = f"european_{side}_{sign}_1_0_"
+            assert sum(markets[prefix + outcome] for outcome in ("win", "draw", "lose")) == pytest.approx(1.0)
