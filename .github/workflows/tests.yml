@@ -2,7 +2,7 @@ name: Tests
 
 on:
   push:
-    branches: [master, feature/prediction-engine]
+    branches: [master, feature/prediction-engine, fix/prediction-status-taxonomy, fix/odds-quote-freshness-policy]
   pull_request:
     branches: [master, feature/prediction-engine]
   workflow_dispatch:
