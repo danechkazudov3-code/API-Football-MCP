@@ -4,7 +4,7 @@ on:
   push:
     branches: [master, feature/prediction-engine]
   pull_request:
-    branches: [master, feature/prediction-engine]
+    branches: [master, feature/prediction-engine, fix/venue-aware-home-advantage]
   workflow_dispatch:
 
 permissions:
