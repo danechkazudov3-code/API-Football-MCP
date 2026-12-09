@@ -498,11 +498,31 @@ async def _load_fixture_odds(analysis: dict[str, Any]) -> dict[str, Any]:
         provider_quota = provider_response.get("quota")
         if provider_response.get("success"):
             prices, provider_match = extract_the_odds_api_prices(provider_response, fixture)
+            if provider_match.get("status") == "MATCHED" and provider_match.get("event_id"):
+                # Additional soccer markets are event-specific. A single request
+                # is made only after strict team + kickoff matching has succeeded.
+                additional_response = await get_the_odds_api_soccer_event_odds(
+                    sport_key,
+                    str(provider_match["event_id"]),
+                    regions="eu",
+                )
+                provider_response = _merge_the_odds_api_event_responses(
+                    provider_response, additional_response, str(provider_match["event_id"])
+                )
+                provider_quota = additional_response.get("quota") or provider_quota
+                prices, provider_match = extract_the_odds_api_prices(provider_response, fixture)
+                provider_match["additional_markets_status"] = (
+                    "AVAILABLE" if additional_response.get("success") and additional_response.get("data")
+                    else "UNAVAILABLE_OR_NO_COVERAGE"
+                )
+                provider_match["additional_markets_error"] = (
+                    additional_response.get("error") if not additional_response.get("success") else None
+                )
             if prices:
                 return {
                     "best_prices": prices,
                     "response": provider_response,
-                    "source": "The Odds API (EU; best complete bookmaker market)",
+                    "source": "The Odds API (EU; event-specific soccer markets; best available prices)",
                     "fallback_reason": None,
                     "provider_match": provider_match,
                     "provider_quota": provider_quota,
