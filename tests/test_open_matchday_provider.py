@@ -66,6 +66,20 @@ def test_open_matchday_form_summarizes_partial_match_statistics_without_zero_fil
 
 
 
+def test_form_records_venue_scope_used_by_model():
+    rows = [
+        {"date": "2026-10-01", "home": "Club A", "away": "Club B", "ft_home": "2", "ft_away": "1"},
+        {"date": "2026-10-08", "home": "Club C", "away": "Club A", "ft_home": "0", "ft_away": "1"},
+        {"date": "2026-10-15", "home": "Club A", "away": "Club D", "ft_home": "1", "ft_away": "0"},
+    ]
+    home_only = _form("Club A", rows, "home")
+    all_venues = _form("Club A", rows)
+    assert home_only["venue_filter"] == "home"
+    assert home_only["venue_specific"] is True
+    assert all_venues["venue_filter"] is None
+    assert all_venues["venue_specific"] is False
+
+
 def test_form_preserves_opponent_identity_and_goal_counts_for_model():
     rows = [{
         "date": "2026-10-01", "home": "Club A", "away": "Club B",
