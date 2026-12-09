@@ -16,6 +16,7 @@ on:
     paths:
       - "scripts/run_historical_evaluation.py"
       - "scripts/run_xg_historical_evaluation.py"
+      - "scripts/run_pitchapi_xg_historical_evaluation.py"
       - ".github/workflows/historical-backtest.yml"
       - "tools/backtesting.py"
       - "tools/football_data_provider.py"
