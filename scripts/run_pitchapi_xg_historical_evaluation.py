@@ -275,6 +275,10 @@ def _live_style_walk_forward(fixtures: list[dict[str, Any]]) -> dict[str, Any]:
                     blend_predictions.append({
                         **common,
                         "probabilities": blend_forecast["market_probabilities"],
+                        "xg_matches_home": blend_forecast.get("goal_rates", {}).get("xg_matches_home"),
+                        "xg_matches_away": blend_forecast.get("goal_rates", {}).get("xg_matches_away"),
+                        "xg_venue_filter_home": blend_forecast.get("goal_rates", {}).get("xg_venue_filter_home"),
+                        "xg_venue_filter_away": blend_forecast.get("goal_rates", {}).get("xg_venue_filter_away"),
                     })
                     if blend_forecast.get("goal_rates", {}).get("xg_form_used"):
                         xg_used_count += 1
