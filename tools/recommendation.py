@@ -12,7 +12,11 @@ from typing import Any
 from api_client import api_request
 from server import mcp
 from tools.analyzer import analyze_match
-from tools.prediction import evaluate_candidate, select_primary_candidate
+from tools.prediction import (
+    classify_quote_freshness,
+    evaluate_candidate,
+    select_primary_candidate,
+)
 from tools.the_odds_api_provider import (
     get_the_odds_api_soccer_odds,
     get_the_odds_api_soccer_event_odds,
@@ -204,6 +208,7 @@ def extract_best_prices(
                         "provider_updated_at": provider_updated_at,
                         "odds_observed_at": observed_at,
                         "odds_source": "API-Football",
+                        **classify_quote_freshness(provider_updated_at, observed_at),
                     }
                     destination = best_complete if complete else best_incomplete
                     current = destination.get(key)
@@ -375,6 +380,7 @@ def extract_the_odds_api_prices(
                 "odds_observed_at": observed_at, "odds_source": "The Odds API",
                 "provider_event_id": event.get("id"), "sport_key": event.get("sport_key"),
                 "provider_market_key": market.get("key"), "market_group": group_key,
+                **classify_quote_freshness(updated, observed_at),
             }
             observations.setdefault(key, []).append(quote)
             target = complete_quotes if complete else incomplete_quotes
