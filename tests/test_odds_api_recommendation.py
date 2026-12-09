@@ -382,7 +382,7 @@ async def test_loader_requests_event_markets_only_after_exact_fixture_match(monk
             "markets": [{"key":"btts","outcomes":[{"name":"Yes","price":1.8},{"name":"No","price":2.0}]}],
         }]
         return {"success": True, "retrieved_at": "2026-12-06T15:56:00Z",
-                "quota": {"remaining": 484, "last_cost": 6}, "data": [extra]}
+                "quota": {"remaining": 484, "last_cost": 6}, "data": extra}
 
     async def unexpected_api_football(*args, **kwargs):
         raise AssertionError("API-Football fallback must not run when Odds API matched.")
