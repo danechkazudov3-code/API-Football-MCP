@@ -2,7 +2,7 @@ name: Tests
 
 on:
   push:
-    branches: [master, feature/prediction-engine]
+    branches: [master, feature/prediction-engine, fix/venue-aware-home-advantage]
   pull_request:
     branches: [master, feature/prediction-engine]
   workflow_dispatch:
