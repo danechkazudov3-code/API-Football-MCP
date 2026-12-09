@@ -193,3 +193,58 @@ def test_large_model_market_disagreement_is_explicitly_flagged():
     assert result["model_market_disagreement_percentage_points"] == 14.81
     assert any("Large model/market disagreement" in reason for reason in result["reasons"])
 
+
+
+
+def test_quote_freshness_classifies_fresh_stale_unknown_and_future_timestamps():
+    from tools.prediction import classify_quote_freshness
+
+    observed = "2026-12-09T12:00:00+00:00"
+    fresh = classify_quote_freshness("2026-12-09T11:45:00Z", observed)
+    stale = classify_quote_freshness("2026-12-09T11:00:00Z", observed)
+    unknown = classify_quote_freshness(None, observed)
+    future = classify_quote_freshness("2026-12-09T12:10:00Z", observed)
+
+    assert fresh["quote_freshness_status"] == "FRESH"
+    assert fresh["quote_freshness_age_seconds"] == 900.0
+    assert fresh["quote_actionable"] is True
+    assert stale["quote_freshness_status"] == "STALE"
+    assert stale["quote_actionable"] is False
+    assert unknown["quote_freshness_status"] == "UNKNOWN"
+    assert future["quote_freshness_status"] == "FUTURE_TIMESTAMP"
+
+
+def test_stale_quote_keeps_price_and_ev_visible_but_blocks_actionable_status():
+    result = evaluate_candidate({
+        "market": "1X2",
+        "selection": "Home win",
+        "model_probability": 0.60,
+        "odds": 2.0,
+        "no_vig_probability": 0.50,
+        "quote_freshness_status": "STALE",
+        "quote_freshness_age_seconds": 3600.0,
+    })
+
+    assert result["status"] == "INSUFFICIENT_DATA"
+    assert result["status_before_quote_freshness"] == "LEAN"
+    assert result["odds"] == 2.0
+    assert result["fair_odds"] == 1.6667
+    assert result["expected_value"] == 0.2
+    assert result["edge"] == 0.1
+    assert result["quote_actionable"] is False
+    assert any("not confirmed fresh" in reason for reason in result["reasons"])
+
+
+def test_fresh_quote_does_not_change_candidate_evaluation():
+    result = evaluate_candidate({
+        "market": "1X2",
+        "selection": "Home win",
+        "model_probability": 0.60,
+        "odds": 2.0,
+        "no_vig_probability": 0.50,
+        "quote_freshness_status": "FRESH",
+        "quote_freshness_age_seconds": 120.0,
+    })
+
+    assert result["status"] == "LEAN"
+    assert result["quote_actionable"] is True
