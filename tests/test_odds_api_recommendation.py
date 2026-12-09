@@ -374,7 +374,9 @@ async def test_loader_requests_event_markets_only_after_exact_fixture_match(monk
         return {"success": True, "retrieved_at": "2026-12-06T15:55:00Z", "quota": {"remaining": 490},
                 "data": [_event()]}
 
-    async def fake_event(sport_key, event_id, *, regions, markets="default", bookmakers=None):\n        assert "double_chance" in markets\n        assert "spreads" in markets
+    async def fake_event(sport_key, event_id, *, regions, markets="default", bookmakers=None):
+        assert "double_chance" in markets
+        assert "spreads" in markets
         calls.append((sport_key, event_id, regions))
         extra = _event()
         extra["bookmakers"] = [{
