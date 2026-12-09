@@ -761,8 +761,14 @@ async def predict_open_matchday_entry(
             }
         if xg_provider_result.get("success"):
             xg_teams = xg_provider_result.get("teams") or {}
-            home_input.update(adjust_recent_xg_form(xg_teams.get("home")))
-            away_input.update(adjust_recent_xg_form(xg_teams.get("away")))
+            # Keep xG and goals on the same venue scope. If the recent-goals
+            # sample is venue-specific, only use xG from that same venue.
+            home_input.update(adjust_recent_xg_form(
+                xg_teams.get("home"), venue=home_input.get("venue_filter")
+            ))
+            away_input.update(adjust_recent_xg_form(
+                xg_teams.get("away"), venue=away_input.get("venue_filter")
+            ))
     forecast = forecast_from_recent_form(home_input, away_input)
     provider_response: dict[str, Any] = odds_response or {
         "success": False,
