@@ -304,3 +304,61 @@ def test_flags_best_price_outlier_without_hiding_the_quote():
     assert prices["home_win"]["comparison_bookmakers"] == 4
     assert prices["home_win"]["median_market_odds"] == pytest.approx(2.175)
     assert prices["home_win"]["odds_vs_median_pct"] >= 20
+
+
+
+def test_extracts_event_specific_soccer_markets_without_cross_bookmaker_no_vig():
+    event = _event()
+    event["bookmakers"][0]["markets"].extend([
+        {"key": "btts", "last_update": "2026-12-06T15:52:00Z", "outcomes": [
+            {"name": "Yes", "price": 1.80}, {"name": "No", "price": 2.00},
+        ]},
+        {"key": "double_chance", "last_update": "2026-12-06T15:52:00Z", "outcomes": [
+            {"name": "Home/Draw", "price": 1.30},
+            {"name": "Draw/Away", "price": 1.70},
+            {"name": "Home/Away", "price": 1.35},
+        ]},
+        {"key": "team_totals", "last_update": "2026-12-06T15:52:00Z", "outcomes": [
+            {"name": "Over", "description": "Arsenal", "price": 1.50, "point": 1.5},
+            {"name": "Under", "description": "Arsenal", "price": 2.40, "point": 1.5},
+            {"name": "Over", "description": "Chelsea", "price": 2.10, "point": 1.5},
+            {"name": "Under", "description": "Chelsea", "price": 1.65, "point": 1.5},
+        ]},
+        {"key": "alternate_totals", "last_update": "2026-12-06T15:52:00Z", "outcomes": [
+            {"name": "Over", "price": 1.40, "point": 1.5},
+            {"name": "Under", "price": 2.80, "point": 1.5},
+        ]},
+        {"key": "alternate_spreads", "last_update": "2026-12-06T15:52:00Z", "outcomes": [
+            {"name": "Arsenal", "price": 1.85, "point": -0.5},
+            {"name": "Chelsea", "price": 2.05, "point": 0.5},
+        ]},
+    ])
+    response = {"success": True, "retrieved_at": "2026-12-06T15:55:00Z", "data": [event]}
+    prices, match = recommendation.extract_the_odds_api_prices(response, FIXTURE)
+
+    assert match["status"] == "MATCHED"
+    assert prices["btts_yes"]["odds"] == 1.80
+    assert prices["btts_yes"]["market_complete"] is True
+    assert prices["double_chance_1x"]["no_vig_probability"] + prices["double_chance_x2"]["no_vig_probability"] + prices["double_chance_12"]["no_vig_probability"] == pytest.approx(1.0)
+    assert prices["home_team_over_1_5"]["market_complete"] is True
+    assert prices["away_team_under_1_5"]["market_complete"] is True
+    assert prices["over_1_5"]["market_complete"] is True
+    assert prices["asian_home_minus_0_5"]["market_complete"] is True
+    assert prices["asian_away_plus_0_5"]["no_vig_probability"] is not None
+
+
+def test_event_specific_markets_do_not_synthesize_no_vig_across_bookmakers():
+    event = _event()
+    event["bookmakers"][0]["markets"].append({
+        "key": "btts", "outcomes": [{"name": "Yes", "price": 1.8}],
+    })
+    event["bookmakers"][1]["markets"].append({
+        "key": "btts", "outcomes": [{"name": "No", "price": 2.0}],
+    })
+    prices, _ = recommendation.extract_the_odds_api_prices(
+        {"success": True, "data": [event]}, FIXTURE
+    )
+    assert prices["btts_yes"]["market_complete"] is False
+    assert prices["btts_yes"]["no_vig_probability"] is None
+    assert prices["btts_no"]["market_complete"] is False
+    assert prices["btts_no"]["no_vig_probability"] is None
