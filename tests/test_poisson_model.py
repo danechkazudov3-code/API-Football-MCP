@@ -307,3 +307,37 @@ def test_european_handicap_three_way_probabilities_sum_to_one():
         for sign in ("plus", "minus"):
             prefix = f"european_{side}_{sign}_1_0_"
             assert sum(markets[prefix + outcome] for outcome in ("win", "draw", "lose")) == pytest.approx(1.0)
+
+
+def test_adjust_recent_xg_form_filters_to_matching_venue():
+    from tools.poisson_model import adjust_recent_xg_form
+
+    xg_form = {
+        "source": "PitchAPI",
+        "recent_matches": [
+            {"date": "2026-01-01", "venue": "home", "xg_for": 2.0, "xg_against": 0.5},
+            {"date": "2026-01-02", "venue": "away", "xg_for": 0.4, "xg_against": 2.0},
+            {"date": "2026-01-03", "venue": "home", "xg_for": 1.8, "xg_against": 0.7},
+            {"date": "2026-01-04", "venue": "away", "xg_for": 0.6, "xg_against": 1.9},
+            {"date": "2026-01-05", "venue": "home", "xg_for": 2.2, "xg_against": 0.4},
+            {"date": "2026-01-06", "venue": "home", "xg_for": 1.9, "xg_against": 0.6},
+        ],
+    }
+
+    home = adjust_recent_xg_form(xg_form, venue="home")
+    away = adjust_recent_xg_form(xg_form, venue="away")
+
+    assert home["xg_form_available"] is True
+    assert home["xg_matches_played"] == 4
+    assert home["xg_venue_filter"] == "home"
+    assert home["average_xg_for"] > 1.8
+    assert away["xg_form_available"] is False
+    assert away["xg_matches_played"] == 2
+    assert away["xg_venue_filter"] == "away"
+
+
+def test_adjust_recent_xg_form_rejects_invalid_venue():
+    from tools.poisson_model import adjust_recent_xg_form
+
+    with pytest.raises(ValueError):
+        adjust_recent_xg_form({"recent_matches": []}, venue="neutral")
