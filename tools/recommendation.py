@@ -13,7 +13,7 @@ from api_client import api_request
 from server import mcp
 from tools.analyzer import analyze_match
 from tools.prediction import evaluate_candidate, select_primary_candidate
-from tools.the_odds_api_provider import get_the_odds_api_soccer_odds
+from tools.the_odds_api_provider import (\n    get_the_odds_api_soccer_odds,\n    get_the_odds_api_soccer_event_odds,\n)
 from tools.poisson_model import adjust_recent_form_for_opponents, adjust_recent_xg_form, forecast_from_recent_form
 from tools.pitchapi_provider import _fetch_team_xg_form
 from tools.prediction_journal import record_scan_reports
@@ -273,171 +273,209 @@ def extract_the_odds_api_prices(
     odds_response: dict[str, Any],
     fixture: dict[str, Any],
 ) -> tuple[dict[str, dict[str, Any]], dict[str, Any]]:
-    """Extract 1X2 and Over/Under 2.5 from one deterministically matched event.
-
-    No-vig probabilities are computed within each complete bookmaker market.
-    The best complete quote is preferred; incomplete quotes are exposed only
-    when no complete market exists for that selection.
-    """
+    """Extract supported soccer prices with no-vig computed within each bookmaker market."""
     if not odds_response.get("success"):
         return {}, {"status": "PROVIDER_ERROR", "reason": odds_response.get("error")}
     events = odds_response.get("data") or []
-    matches = [
-        (event, match_odds_api_event_to_fixture(event, fixture))
-        for event in events if isinstance(event, dict)
-    ]
+    matches = [(event, match_odds_api_event_to_fixture(event, fixture)) for event in events if isinstance(event, dict)]
     matched = [(event, result) for event, result in matches if result.get("status") == "MATCHED"]
     if len(matched) > 1:
         return {}, {"status": "AMBIGUOUS", "reason": "More than one provider event matched the fixture."}
     if not matched:
-        time_mismatches = [result for _, result in matches if result.get("status") == "TIME_MISMATCH"]
-        if time_mismatches:
-            return {}, {"status": "TIME_MISMATCH", "reason": time_mismatches[0].get("reason")}
+        mismatches = [result for _, result in matches if result.get("status") == "TIME_MISMATCH"]
+        if mismatches:
+            return {}, {"status": "TIME_MISMATCH", "reason": mismatches[0].get("reason")}
         return {}, {"status": "NOT_FOUND", "reason": "No provider event matched teams and kickoff."}
 
     event, match_info = matched[0]
     teams = fixture.get("teams") or {}
     home_name = _normalize_team_name((teams.get("home") or {}).get("name"))
     away_name = _normalize_team_name((teams.get("away") or {}).get("name"))
-    best_complete: dict[str, dict[str, Any]] = {}
-    best_incomplete: dict[str, dict[str, Any]] = {}
-    quotes_by_selection: dict[str, list[dict[str, Any]]] = {}
+    complete_quotes: dict[str, dict[str, Any]] = {}
+    incomplete_quotes: dict[str, dict[str, Any]] = {}
+    observations: dict[str, list[dict[str, Any]]] = {}
     observed_at = odds_response.get("retrieved_at")
+
+    def add_group(bookmaker: dict[str, Any], market: dict[str, Any], group_key: str,
+                  display_market: str, required: set[str], selections: dict[str, tuple[float, str]]) -> None:
+        if not selections:
+            return
+        implied = {key: 1.0 / value[0] for key, value in selections.items()}
+        complete = required.issubset(selections)
+        overround = sum(implied.values()) if complete else None
+        if complete and (overround is None or not math.isfinite(overround) or overround <= 0):
+            complete, overround = False, None
+        book_name = bookmaker.get("title") or bookmaker.get("key") or "Unknown"
+        book_key = bookmaker.get("key")
+        updated = market.get("last_update") or bookmaker.get("last_update")
+        for key, (price, label) in selections.items():
+            quote = {
+                "market": display_market, "selection": label, "odds": price,
+                "bookmaker": book_name, "bookmaker_key": book_key,
+                "bookmaker_policy": "BEST_AVAILABLE", "bookmaker_fallback": False,
+                "implied_probability": round(1.0 / price, 6),
+                "no_vig_probability": round(implied[key] / overround, 6) if complete and overround else None,
+                "overround": round(overround - 1.0, 6) if complete and overround else None,
+                "market_complete": complete, "provider_updated_at": updated,
+                "odds_observed_at": observed_at, "odds_source": "The Odds API",
+                "provider_event_id": event.get("id"), "sport_key": event.get("sport_key"),
+                "provider_market_key": market.get("key"), "market_group": group_key,
+            }
+            observations.setdefault(key, []).append(quote)
+            target = complete_quotes if complete else incomplete_quotes
+            if key not in target or price > target[key]["odds"]:
+                target[key] = quote
 
     for bookmaker in event.get("bookmakers") or []:
         if not isinstance(bookmaker, dict):
             continue
-        bookmaker_name = bookmaker.get("title") or bookmaker.get("key") or "Unknown"
-        bookmaker_key = bookmaker.get("key")
         for market in bookmaker.get("markets") or []:
             if not isinstance(market, dict):
                 continue
             market_key = market.get("key")
-            selections: dict[str, float] = {}
-            if market_key == "h2h":
-                group = "1x2"
-                for outcome in market.get("outcomes") or []:
-                    if not isinstance(outcome, dict):
-                        continue
-                    name = _normalize_team_name(outcome.get("name"))
-                    selection_key = (
-                        "home_win" if name == home_name else
-                        "away_win" if name == away_name else
-                        "draw" if str(outcome.get("name", "")).strip().casefold() == "draw" else None
-                    )
-                    try:
-                        price = float(outcome.get("price"))
-                    except (TypeError, ValueError):
-                        continue
-                    if selection_key and math.isfinite(price) and price > 1.0:
-                        selections[selection_key] = price
-            elif market_key == "totals":
-                group = "total_goals_2_5"
-                for outcome in market.get("outcomes") or []:
-                    if not isinstance(outcome, dict):
-                        continue
+            groups: dict[str, dict[str, Any]] = {}
+
+            def put(group_key: str, label_market: str, required: set[str], key: str, raw_price: Any, label: str) -> None:
+                try:
+                    price = float(raw_price)
+                except (TypeError, ValueError):
+                    return
+                if not math.isfinite(price) or price <= 1:
+                    return
+                group = groups.setdefault(group_key, {"display": label_market, "required": required, "selections": {}})
+                group["selections"][key] = (price, label)
+
+            for outcome in market.get("outcomes") or []:
+                if not isinstance(outcome, dict):
+                    continue
+                raw = str(outcome.get("name", "")).strip()
+                name = raw.casefold()
+                normalized = _normalize_team_name(raw)
+                if market_key in {"h2h", "h2h_3_way"}:
+                    key = "home_win" if normalized == home_name else "away_win" if normalized == away_name else "draw" if name == "draw" else None
+                    if key:
+                        put("1x2", "1X2", {"home_win","draw","away_win"}, key, outcome.get("price"),
+                            {"home_win":"Home win","draw":"Draw","away_win":"Away win"}[key])
+                elif market_key in {"totals", "alternate_totals"}:
                     try:
                         point = float(outcome.get("point"))
-                        price = float(outcome.get("price"))
                     except (TypeError, ValueError):
                         continue
-                    if abs(point - 2.5) > 1e-9 or not math.isfinite(price) or price <= 1.0:
+                    if not 0.5 <= point <= 6.5 or abs(point * 2 - round(point * 2)) > 1e-9:
                         continue
-                    name = str(outcome.get("name", "")).strip().casefold()
-                    selection_key = {"over": "over_2_5", "under": "under_2_5"}.get(name)
-                    if selection_key:
-                        selections[selection_key] = price
-            else:
-                continue
+                    suffix = str(point).replace(".", "_")
+                    key = {"over":f"over_{suffix}","under":f"under_{suffix}"}.get(name)
+                    if key:
+                        put(f"total_{suffix}", f"Total goals {point}", {f"over_{suffix}",f"under_{suffix}"},
+                            key, outcome.get("price"), f"{raw.title()} {point}")
+                elif market_key == "btts":
+                    key = {"yes":"btts_yes","no":"btts_no"}.get(name)
+                    if key:
+                        put("btts", "Both teams to score", {"btts_yes","btts_no"}, key, outcome.get("price"), raw.title())
+                elif market_key == "double_chance":
+                    compact = re.sub(r"[^a-z0-9]", "", name)
+                    has_home = "home" in compact or home_name in _normalize_team_name(raw)
+                    has_away = "away" in compact or away_name in _normalize_team_name(raw)
+                    has_draw = "draw" in compact
+                    key = "double_chance_1x" if has_home and has_draw else "double_chance_x2" if has_away and has_draw else "double_chance_12" if has_home and has_away else {"1x":"double_chance_1x","x2":"double_chance_x2","12":"double_chance_12"}.get(compact)
+                    if key:
+                        put("double_chance", "Double chance", {"double_chance_1x","double_chance_x2","double_chance_12"},
+                            key, outcome.get("price"), {"double_chance_1x":"1X","double_chance_x2":"X2","double_chance_12":"12"}[key])
+                elif market_key in {"team_totals", "alternate_team_totals"}:
+                    team = _normalize_team_name(str(outcome.get("description") or raw))
+                    side = "home" if team == home_name or home_name in team else "away" if team == away_name or away_name in team else None
+                    try:
+                        point = float(outcome.get("point"))
+                    except (TypeError, ValueError):
+                        continue
+                    if side is None or point not in (0.5,1.5,2.5,3.5):
+                        continue
+                    suffix = str(point).replace(".", "_")
+                    over_key, under_key = f"{side}_team_over_{suffix}", f"{side}_team_under_{suffix}"
+                    key = {"over":over_key,"under":under_key}.get(name)
+                    if key:
+                        put(f"team_{side}_{suffix}", f"{side.title()} team total {point}", {over_key,under_key},
+                            key, outcome.get("price"), f"{raw.title()} {point}")
+                elif market_key in {"spreads", "alternate_spreads"}:
+                    side = "home" if normalized == home_name else "away" if normalized == away_name else None
+                    try:
+                        point = float(outcome.get("point"))
+                    except (TypeError, ValueError):
+                        continue
+                    if side is None or point == 0 or abs(point) not in (0.5,1.5):
+                        continue
+                    sign, suffix = ("plus" if point > 0 else "minus"), str(abs(point)).replace(".", "_")
+                    key = f"asian_{side}_{sign}_{suffix}"
+                    if (side == "home" and point < 0) or (side == "away" and point > 0):
+                        required, group_key = {f"asian_home_minus_{suffix}",f"asian_away_plus_{suffix}"}, f"asian_home_minus_{suffix}"
+                    else:
+                        required, group_key = {f"asian_home_plus_{suffix}",f"asian_away_minus_{suffix}"}, f"asian_home_plus_{suffix}"
+                    put(group_key, f"Asian handicap {abs(point)}", required, key, outcome.get("price"), f"{raw} {point:+g}")
 
-            if not selections:
-                continue
-            required = _MARKET_OUTCOMES[group]
-            complete = required.issubset(selections)
-            implied = {key: 1.0 / price for key, price in selections.items()}
-            overround = sum(implied.values()) if complete else None
-            if complete and (overround is None or not math.isfinite(overround) or overround <= 0):
-                complete = False
-                overround = None
+            for group_key, group in groups.items():
+                add_group(bookmaker, market, group_key, group["display"], group["required"], group["selections"])
 
-            labels = {
-                "home_win": "Home win", "draw": "Draw", "away_win": "Away win",
-                "over_2_5": "Over 2.5", "under_2_5": "Under 2.5",
-            }
-            provider_updated_at = market.get("last_update") or bookmaker.get("last_update")
-            for selection_key, price in selections.items():
-                quote = {
-                    "market": "1X2" if group == "1x2" else "Total goals 2.5",
-                    "selection": labels[selection_key],
-                    "odds": price,
-                    "bookmaker": bookmaker_name,
-                    "bookmaker_key": bookmaker_key,
-                    "preferred_bookmaker": None,
-                    "bookmaker_policy": "BEST_AVAILABLE",
-                    "bookmaker_fallback": False,
-                    "bookmaker_fallback_reason": None,
-                    "implied_probability": round(1.0 / price, 6),
-                    "no_vig_probability": (
-                        round(implied[selection_key] / overround, 6)
-                        if complete and overround is not None else None
-                    ),
-                    "overround": round(overround - 1.0, 6) if complete and overround is not None else None,
-                    "market_complete": complete,
-                    "provider_updated_at": provider_updated_at,
-                    "odds_observed_at": observed_at,
-                    "odds_source": "The Odds API",
-                    "provider_event_id": event.get("id"),
-                    "sport_key": event.get("sport_key"),
-                }
-                quotes_by_selection.setdefault(selection_key, []).append(quote)
-                destination = best_complete if complete else best_incomplete
-                current = destination.get(selection_key)
-                if current is None or price > current["odds"]:
-                    destination[selection_key] = quote
-
-    best = dict(best_incomplete)
-    best.update(best_complete)
-
-    # Keep every selected quote visible, but flag only statistical outliers for review.
-    # A three-bookmaker minimum avoids classifying a two-price disagreement as an outlier.
-    for selection_key, selected_quote in best.items():
-        observations = quotes_by_selection.get(selection_key, [])
-        by_bookmaker: dict[str, float] = {}
-        for observation in observations:
-            bookmaker_id = str(
-                observation.get("bookmaker_key") or observation.get("bookmaker") or "Unknown"
-            )
+    best = dict(incomplete_quotes)
+    best.update(complete_quotes)
+    for key, quote in best.items():
+        by_book: dict[str, float] = {}
+        for observation in observations.get(key, []):
+            book = str(observation.get("bookmaker_key") or observation.get("bookmaker") or "Unknown")
             price = observation.get("odds")
-            if isinstance(price, (int, float)) and math.isfinite(price) and price > 1.0:
-                by_bookmaker[bookmaker_id] = max(price, by_bookmaker.get(bookmaker_id, 0.0))
-        comparable_prices = sorted(by_bookmaker.values())
-        selected_price = float(selected_quote["odds"])
-        if len(comparable_prices) >= 3:
-            middle = len(comparable_prices) // 2
-            median_price = (
-                comparable_prices[middle]
-                if len(comparable_prices) % 2
-                else (comparable_prices[middle - 1] + comparable_prices[middle]) / 2
-            )
-            deviation = (selected_price / median_price) - 1.0 if median_price > 0 else None
-            quality = "POTENTIAL_OUTLIER" if deviation is not None and deviation >= 0.20 else "WITHIN_COMPARISON_RANGE"
+            if isinstance(price, (int,float)) and math.isfinite(price) and price > 1:
+                by_book[book] = max(price, by_book.get(book, 0))
+        values = sorted(by_book.values())
+        if len(values) >= 3:
+            mid = len(values)//2
+            median = values[mid] if len(values)%2 else (values[mid-1]+values[mid])/2
+            deviation = quote["odds"]/median-1 if median > 0 else None
+            quality = "POTENTIAL_OUTLIER" if deviation is not None and deviation >= .20 else "WITHIN_COMPARISON_RANGE"
         else:
-            median_price = None
-            deviation = None
-            quality = "INSUFFICIENT_COMPARISON"
-        selected_quote["quote_quality"] = quality
-        selected_quote["comparison_bookmakers"] = len(comparable_prices)
-        selected_quote["median_market_odds"] = round(median_price, 4) if median_price is not None else None
-        selected_quote["odds_vs_median_pct"] = round(deviation * 100, 2) if deviation is not None else None
-        selected_quote["quote_quality_policy"] = "best_quote_retained; >=3 bookmakers; >=20% above median flags review only"
+            median, deviation, quality = None, None, "INSUFFICIENT_COMPARISON"
+        quote["quote_quality"] = quality
+        quote["comparison_bookmakers"] = len(values)
+        quote["median_market_odds"] = round(median,4) if median is not None else None
+        quote["odds_vs_median_pct"] = round(deviation*100,2) if deviation is not None else None
+        quote["quote_quality_policy"] = "best_quote_retained; >=3 bookmakers; >=20% above median flags review only"
 
     return best, {
-        "status": "MATCHED",
-        "event_id": event.get("id"),
-        "fixture_id": fixture.get("id"),
-        "time_delta_seconds": match_info.get("time_delta_seconds"),
-        "bookmakers_with_odds": len(event.get("bookmakers") or []),
+        "status":"MATCHED", "event_id":event.get("id"), "fixture_id":fixture.get("id"),
+        "time_delta_seconds":match_info.get("time_delta_seconds"),
+        "bookmakers_with_odds":len(event.get("bookmakers") or []),
     }
+
+
+def _merge_the_odds_api_event_responses(
+    featured_response: dict[str, Any], additional_response: dict[str, Any], event_id: str
+) -> dict[str, Any]:
+    """Merge event-specific markets into the already matched featured event."""
+    if not additional_response.get("success"):
+        return featured_response
+    extra = next((item for item in (additional_response.get("data") or [])
+                  if isinstance(item,dict) and str(item.get("id")) == str(event_id)), None)
+    if extra is None:
+        return featured_response
+    merged = dict(featured_response)
+    merged["retrieved_at"] = additional_response.get("retrieved_at") or featured_response.get("retrieved_at")
+    events = [dict(item) for item in (featured_response.get("data") or []) if isinstance(item,dict)]
+    for event in events:
+        if str(event.get("id")) != str(event_id):
+            continue
+        books = {str(b.get("key") or b.get("title")):dict(b) for b in (event.get("bookmakers") or []) if isinstance(b,dict)}
+        for extra_book in extra.get("bookmakers") or []:
+            if not isinstance(extra_book,dict):
+                continue
+            book_key = str(extra_book.get("key") or extra_book.get("title"))
+            target = books.setdefault(book_key,dict(extra_book))
+            markets = list(target.get("markets") or [])
+            known = {m.get("key") for m in markets if isinstance(m,dict)}
+            markets.extend(m for m in (extra_book.get("markets") or []) if isinstance(m,dict) and m.get("key") not in known)
+            target["markets"] = markets
+        event["bookmakers"] = list(books.values())
+    merged["data"] = events
+    if additional_response.get("quota") is not None:
+        merged["quota"] = additional_response["quota"]
+    return merged
 
 
 async def _load_fixture_odds(analysis: dict[str, Any]) -> dict[str, Any]:
