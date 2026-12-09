@@ -747,6 +747,65 @@ def test_ucl_odds_api_aliases_match_and_map_market_outcomes(
 
 
 @pytest.mark.asyncio
+async def test_ucl_forecast_matches_xg_venue_scope_to_goals_form(monkeypatch):
+    import tools.recommendation as recommendation
+
+    monkeypatch.setenv("PITCHAPI_API_KEY", "test-key")
+
+    async def fake_xg(*args, **kwargs):
+        return {
+            "success": True, "status": "OK", "provider": "PitchAPI",
+            "teams": {
+                "home": {"recent_matches": [
+                    {"date": "2026-11-01", "venue": "home", "xg_for": 1.0, "xg_against": 0.5},
+                    {"date": "2026-11-02", "venue": "away", "xg_for": 9.0, "xg_against": 9.0},
+                    {"date": "2026-11-05", "venue": "home", "xg_for": 1.5, "xg_against": 0.6},
+                    {"date": "2026-11-08", "venue": "away", "xg_for": 8.0, "xg_against": 8.0},
+                    {"date": "2026-11-12", "venue": "home", "xg_for": 2.0, "xg_against": 0.7},
+                ]},
+                "away": {"recent_matches": [
+                    {"date": "2026-11-01", "venue": "away", "xg_for": 0.7, "xg_against": 1.5},
+                    {"date": "2026-11-02", "venue": "home", "xg_for": 8.0, "xg_against": 8.0},
+                    {"date": "2026-11-05", "venue": "away", "xg_for": 0.8, "xg_against": 1.4},
+                    {"date": "2026-11-08", "venue": "home", "xg_for": 9.0, "xg_against": 9.0},
+                    {"date": "2026-11-12", "venue": "away", "xg_for": 0.9, "xg_against": 1.3},
+                ]},
+            },
+            "data_quality": {"matches_with_shots": 10},
+        }
+
+    monkeypatch.setattr(recommendation, "_fetch_team_xg_form", fake_xg)
+    fixture = {
+        "fixture": {
+            "id": "ucl-venue-xg-test", "date": "2026-12-08T20:00:00+00:00",
+            "league": {"id": 2, "name": "UEFA Champions League"},
+            "teams": {"home": {"name": "Barcelona"}, "away": {"name": "Manchester City"}},
+        },
+        "home_form": {"available": True, "matches_played": 5, "average_goals_scored": 1.4,
+                      "average_goals_conceded": 0.8, "matches": []},
+        "away_form": {"available": True, "matches_played": 5, "average_goals_scored": 1.1,
+                      "average_goals_conceded": 1.2, "matches": []},
+        "model_home_form": {"available": True, "matches_played": 3, "venue_filter": "home",
+                            "venue_specific": True, "average_goals_scored": 1.4,
+                            "average_goals_conceded": 0.8, "matches": []},
+        "model_away_form": {"available": True, "matches_played": 3, "venue_filter": "away",
+                            "venue_specific": True, "average_goals_scored": 1.1,
+                            "average_goals_conceded": 1.2, "matches": []},
+    }
+    report = await recommendation.predict_open_matchday_entry(
+        fixture, odds_response={"success": False, "error": "mocked no odds"},
+        record_to_journal=False,
+    )
+    rates = report["forecast"]["goal_rates"]
+    assert rates["xg_form_used"] is True
+    assert rates["xg_matches_home"] == 3
+    assert rates["xg_matches_away"] == 3
+    assert rates["xg_venue_filter_home"] == "home"
+    assert rates["xg_venue_filter_away"] == "away"
+    assert report["journal_recorded"] is False
+
+
+@pytest.mark.asyncio
 async def test_ucl_forecast_uses_pitchapi_xg_when_coverage_is_sufficient(monkeypatch):
     import tools.recommendation as recommendation
 
