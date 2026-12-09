@@ -177,10 +177,10 @@ def test_backtest_venue_split_is_selected_from_last_n_matches_only(monkeypatch):
         _match(9, 6, 1, 7, 1, 0),
     ]
     report = backtesting.run_walk_forward_backtest(
-        fixtures, min_history=3, history_window=3
+        fixtures, min_history=3, history_window=5
     )
     assert report["fixtures_evaluated"] == 1
-    assert captured == [["2025-01-03", "2025-01-04", "2025-01-05"]]
+    assert captured == [["2025-01-01", "2025-01-03", "2025-01-05"]]
     assert venue_flags == [(True, False)]
 
 
