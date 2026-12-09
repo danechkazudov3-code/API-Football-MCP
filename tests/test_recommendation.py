@@ -55,6 +55,8 @@ def test_extract_best_prices_and_no_vig_are_bookmaker_consistent():
     assert prices["home_win"]["overround"] == pytest.approx(home_sum - 1, abs=1e-6)
     assert prices["home_win"]["provider_updated_at"] == "2026-11-10T11:59:00+00:00"
     assert prices["home_win"]["odds_observed_at"] == "2026-11-10T12:00:00+00:00"
+    assert prices["home_win"]["quote_freshness_status"] == "FRESH"
+    assert prices["home_win"]["quote_actionable"] is True
     assert prices["over_2_5"]["odds"] == 1.90
     assert prices["over_2_5"]["no_vig_probability"] is not None
     assert prices["btts_yes"]["bookmaker"] == "Book A"
@@ -722,6 +724,7 @@ def test_ucl_odds_api_aliases_match_and_map_market_outcomes(
             "title": "TestBook",
             "markets": [{
                 "key": "h2h",
+                "last_update": "2026-12-08T07:34:00Z",
                 "outcomes": [
                     {"name": event_home, "price": 2.10},
                     {"name": event_away, "price": 3.40},
@@ -744,6 +747,8 @@ def test_ucl_odds_api_aliases_match_and_map_market_outcomes(
     assert prices["home_win"]["odds"] == 2.10
     assert prices["away_win"]["odds"] == 3.40
     assert prices["draw"]["odds"] == 3.20
+    assert prices["home_win"]["quote_freshness_status"] == "FRESH"
+    assert prices["home_win"]["quote_freshness_age_seconds"] == 60.0
 
 
 @pytest.mark.asyncio
