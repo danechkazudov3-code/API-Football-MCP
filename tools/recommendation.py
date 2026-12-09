@@ -502,8 +502,12 @@ def extract_the_odds_api_prices(
             dc_quote["market_group"] = f"{dc_key}_vs_{complement_key}"
             dc_quote["no_vig_method"] = "same_bookmaker_double_chance_vs_opposing_1x2_outcome"
 
-    best = dict(incomplete_quotes)
-    best.update(complete_quotes)
+    best: dict[str, dict[str, Any]] = {}
+    for selection_key, quotes in observations.items():
+        complete = [quote for quote in quotes if quote.get("market_complete")]
+        pool = complete or quotes
+        if pool:
+            best[selection_key] = max(pool, key=lambda quote: quote["odds"])
     for key, quote in best.items():
         by_book: dict[str, float] = {}
         for observation in observations.get(key, []):
