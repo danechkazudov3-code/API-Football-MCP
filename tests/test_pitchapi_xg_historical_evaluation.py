@@ -4,6 +4,7 @@ from scripts.run_pitchapi_xg_historical_evaluation import (
     _build_fixture,
     _metric_summary,
     _paired_bootstrap,
+    _live_style_walk_forward,
 )
 
 
@@ -70,6 +71,47 @@ def test_build_fixture_rejects_missing_or_implausible_xg():
     }
     assert _build_fixture(match, {"home_xg": None, "away_xg": 0.5}, 2) is None
     assert _build_fixture(match, {"home_xg": 11.0, "away_xg": 0.5}, 2) is None
+
+
+def test_live_style_walk_forward_uses_prior_venue_matched_xg_only():
+    fixtures = []
+
+    def make_fixture(fixture_id, day, home_id, away_id, xg_home=1.2, xg_away=0.8):
+        return {
+            "fixture": {"id": fixture_id, "date": f"2025-08-{day:02d}T18:00:00Z",
+                        "status": {"short": "FT"}},
+            "teams": {
+                "home": {"id": home_id, "name": f"Team {home_id}"},
+                "away": {"id": away_id, "name": f"Team {away_id}"},
+            },
+            "goals": {"home": 2, "away": 1},
+            "league": {"id": "ucl"},
+            "xg_home": xg_home, "xg_away": xg_away,
+        }
+
+    # Five prior home matches for team 1 and five prior away matches for team 2.
+    for index in range(5):
+        fixtures.append(make_fixture(
+            f"home-{index}", index + 1, 1, 100 + index,
+            xg_home=1.0 + index * 0.1, xg_away=0.5,
+        ))
+        fixtures.append(make_fixture(
+            f"away-{index}", index + 6, 200 + index, 2,
+            xg_home=0.6, xg_away=0.9 + index * 0.1,
+        ))
+
+    # Extreme current-match xG must not enter its own pre-match forecast.
+    fixtures.append(make_fixture("target", 12, 1, 2, xg_home=10.0, xg_away=10.0))
+    result = _live_style_walk_forward(fixtures)
+
+    assert len(result["goals_predictions"]) == 1
+    assert len(result["production_blend_predictions"]) == 1
+    assert result["xg_used_forecasts"] == 1
+    prediction = result["production_blend_predictions"][0]
+    assert prediction["xg_matches_home"] == 5
+    assert prediction["xg_matches_away"] == 5
+    assert prediction["xg_venue_filter_home"] == "home"
+    assert prediction["xg_venue_filter_away"] == "away"
 
 
 def test_metric_summary_reports_probability_scores_without_profitability():
