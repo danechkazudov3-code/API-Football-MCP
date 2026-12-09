@@ -378,25 +378,64 @@ def build_score_matrix(
 
 
 def derive_market_probabilities(matrix: dict[str, Any]) -> dict[str, float]:
+    """Derive 1X2, double chance, totals, team totals and half-goal Asian handicaps."""
     scores = matrix["matrix"]
-    home_win = draw = away_win = over_25 = btts = 0.0
-    for h, row in enumerate(scores):
-        for a, probability in enumerate(row):
-            if h > a:
-                home_win += probability
-            elif h == a:
-                draw += probability
-            else:
-                away_win += probability
-            if h + a >= 3:
-                over_25 += probability
-            if h > 0 and a > 0:
-                btts += probability
-    return {
-        "home_win": home_win, "draw": draw, "away_win": away_win,
-        "over_2_5": over_25, "under_2_5": 1.0 - over_25,
-        "btts_yes": btts, "btts_no": 1.0 - btts,
+    markets: dict[str, float] = {
+        "home_win": 0.0, "draw": 0.0, "away_win": 0.0,
+        "btts_yes": 0.0,
     }
+    total_lines = (1.5, 2.5, 3.5)
+    team_lines = (0.5, 1.5, 2.5)
+    for line in total_lines:
+        markets[f"over_{str(line).replace('.', '_')}"] = 0.0
+    for side in ("home", "away"):
+        for line in team_lines:
+            markets[f"{side}_team_over_{str(line).replace('.', '_')}"] = 0.0
+    handicap_lines = (0.5, 1.5)
+    for side in ("home", "away"):
+        for handicap in (-1.5, -0.5, 0.5, 1.5):
+            markets[f"asian_{side}_{'plus' if handicap > 0 else 'minus'}_{str(abs(handicap)).replace('.', '_')}"] = 0.0
+
+    for home_goals, row in enumerate(scores):
+        for away_goals, probability in enumerate(row):
+            margin = home_goals - away_goals
+            total = home_goals + away_goals
+            if margin > 0:
+                markets["home_win"] += probability
+            elif margin == 0:
+                markets["draw"] += probability
+            else:
+                markets["away_win"] += probability
+            if home_goals > 0 and away_goals > 0:
+                markets["btts_yes"] += probability
+            for line in total_lines:
+                if total > line:
+                    markets[f"over_{str(line).replace('.', '_')}"] += probability
+            for side, goals in (("home", home_goals), ("away", away_goals)):
+                for line in team_lines:
+                    if goals > line:
+                        markets[f"{side}_team_over_{str(line).replace('.', '_')}"] += probability
+            for side in ("home", "away"):
+                side_margin = margin if side == "home" else -margin
+                for handicap in (-1.5, -0.5, 0.5, 1.5):
+                    # Half-goal Asian lines cannot push; side_margin + handicap > 0 wins.
+                    adjusted_margin = side_margin + handicap
+                    if adjusted_margin > 0:
+                        key = f"asian_{side}_{'plus' if handicap > 0 else 'minus'}_{str(abs(handicap)).replace('.', '_')}"
+                        markets[key] += probability
+
+    markets["under_1_5"] = 1.0 - markets["over_1_5"]
+    markets["under_2_5"] = 1.0 - markets["over_2_5"]
+    markets["under_3_5"] = 1.0 - markets["over_3_5"]
+    markets["btts_no"] = 1.0 - markets["btts_yes"]
+    for side in ("home", "away"):
+        for line in team_lines:
+            key = f"{side}_team_over_{str(line).replace('.', '_')}"
+            markets[f"{side}_team_under_{str(line).replace('.', '_')}"] = 1.0 - markets[key]
+    markets["double_chance_1x"] = markets["home_win"] + markets["draw"]
+    markets["double_chance_x2"] = markets["draw"] + markets["away_win"]
+    markets["double_chance_12"] = markets["home_win"] + markets["away_win"]
+    return markets
 
 
 def forecast_from_recent_form(
@@ -423,11 +462,28 @@ def forecast_from_recent_form(
     labels = {
         "home_win": ("1X2", "Home win"), "draw": ("1X2", "Draw"),
         "away_win": ("1X2", "Away win"),
-        "over_2_5": ("Total goals 2.5", "Over 2.5"),
-        "under_2_5": ("Total goals 2.5", "Under 2.5"),
+        "double_chance_1x": ("Double chance", "1X"),
+        "double_chance_x2": ("Double chance", "X2"),
+        "double_chance_12": ("Double chance", "12"),
         "btts_yes": ("Both teams to score", "Yes"),
         "btts_no": ("Both teams to score", "No"),
     }
+    for line in (1.5, 2.5, 3.5):
+        suffix = str(line).replace(".", "_")
+        labels[f"over_{suffix}"] = (f"Total goals {line}", f"Over {line}")
+        labels[f"under_{suffix}"] = (f"Total goals {line}", f"Under {line}")
+    for side, team_label in (("home", "Home team"), ("away", "Away team")):
+        for line in (0.5, 1.5, 2.5):
+            suffix = str(line).replace(".", "_")
+            labels[f"{side}_team_over_{suffix}"] = (f"{team_label} total {line}", f"Over {line}")
+            labels[f"{side}_team_under_{suffix}"] = (f"{team_label} total {line}", f"Under {line}")
+        for handicap in (-1.5, -0.5, 0.5, 1.5):
+            sign = "plus" if handicap > 0 else "minus"
+            suffix = str(abs(handicap)).replace(".", "_")
+            labels[f"asian_{side}_{sign}_{suffix}"] = (
+                f"Asian handicap {team_label.lower()} {handicap:+.1f}",
+                f"{team_label} {handicap:+.1f}",
+            )
     model_family = "Dixon-Coles" if dixon_coles_rho else "Poisson"
     candidates = []
     for key, probability in markets.items():
