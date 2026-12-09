@@ -150,9 +150,11 @@ def test_backtest_venue_split_is_selected_from_last_n_matches_only(monkeypatch):
     import tools.backtesting as backtesting
 
     captured = []
+    venue_flags = []
 
     def fake_forecast(home_form, away_form, **kwargs):
         captured.append([row["date"][:10] for row in home_form.get("matches", [])])
+        venue_flags.append((home_form.get("venue_specific"), away_form.get("venue_specific")))
         return {
             "available": True,
             "market_probabilities": {
@@ -179,6 +181,7 @@ def test_backtest_venue_split_is_selected_from_last_n_matches_only(monkeypatch):
     )
     assert report["fixtures_evaluated"] == 1
     assert captured == [["2025-01-03", "2025-01-04", "2025-01-05"]]
+    assert venue_flags == [(True, False)]
 
 
 
