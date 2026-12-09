@@ -89,3 +89,15 @@ def test_paired_bootstrap_is_zero_when_xg_and_goals_predictions_are_identical():
         assert result[metric]["xg_minus_goals_mean"] == pytest.approx(0.0)
         assert result[metric]["paired_bootstrap_95ci"]["lower"] == pytest.approx(0.0)
         assert result[metric]["paired_bootstrap_95ci"]["upper"] == pytest.approx(0.0)
+
+
+
+def test_paired_bootstrap_supports_production_blend_label():
+    goals = [_fixture_prediction(str(i), 0.5) for i in range(10)]
+    blend = [_fixture_prediction(str(i), 0.55) for i in range(10)]
+    result = _paired_bootstrap(
+        goals, blend, iterations=200, seed=9, comparison_label="xg_blend"
+    )
+    assert result["sample_size"] == 10
+    assert "xg_blend_minus_goals_mean" in result["brier"]
+    assert result["brier"]["xg_blend_minus_goals_mean"] < 0
