@@ -318,22 +318,10 @@ def test_forecast_exposes_lambda_sensitivity_for_every_market_without_claiming_c
     assert sensitivity["relative_perturbation"] == pytest.approx(0.10)
     assert "not a statistical confidence interval" in sensitivity["interpretation"]
     assert set(sensitivity["markets"]) == set(result["market_probabilities"])
+    assert len(result["candidates"]) == len(result["market_probabilities"])
 
     for candidate in result["candidates"]:
-        key = next(
-            market_key for market_key, labels in {
-                "home_win": ("1X2", "Home win"),
-                "draw": ("1X2", "Draw"),
-                "away_win": ("1X2", "Away win"),
-                "double_chance_1x": ("Double chance", "1X"),
-                "double_chance_x2": ("Double chance", "X2"),
-                "double_chance_12": ("Double chance", "12"),
-                "btts_yes": ("Both teams to score", "Yes"),
-                "btts_no": ("Both teams to score", "No"),
-            }.items() if labels == (candidate["market"], candidate["selection"])
-        ) if candidate["market"] in {"1X2", "Double chance", "Both teams to score"} else None
-        if key is not None:
-            diagnostic = candidate["lambda_sensitivity"]
-            assert diagnostic["probability_min"] <= candidate["model_probability"]
-            assert diagnostic["probability_max"] >= candidate["model_probability"]
-            assert diagnostic["probability_range"] >= 0
+        diagnostic = candidate["lambda_sensitivity"]
+        assert diagnostic["probability_min"] <= candidate["model_probability"]
+        assert diagnostic["probability_max"] >= candidate["model_probability"]
+        assert diagnostic["probability_range"] >= 0
