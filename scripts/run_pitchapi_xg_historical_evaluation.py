@@ -180,14 +180,9 @@ async def run_evaluation(season: str = "2025/2026", league_name: str = "Champion
     league = matches_leagues[0]
     league_id = league.get("id")
     available_seasons = _season_labels(league)
-    if available_seasons and season not in available_seasons:
-        return {
-            "success": False, "status": "SEASON_NOT_AVAILABLE", "provider": "PitchAPI",
-            "league": league_name, "requested_season": season,
-            "available_seasons": sorted(available_seasons),
-            "forecast_generated": False, "journal_write_performed": False,
-        }
 
+    # Season labels vary between API catalogue versions. Request the exact
+    # season explicitly and let the matches endpoint confirm availability.
     matches_result = await _get_json(
         f"/leagues/{league_id}/matches",
         params={"season": season},
@@ -263,6 +258,7 @@ async def run_evaluation(season: str = "2025/2026", league_name: str = "Champion
         "provider": "PitchAPI",
         "league": {"id": league_id, "name": league.get("name"), "country_code": league.get("country_code")},
         "season": season,
+        "available_seasons_reported_by_catalogue": sorted(available_seasons),
         "fixtures_finished": len(finished),
         "fixtures_with_complete_shot_xg": len(covered),
         "xg_fixture_coverage_rate": round(len(covered) / len(finished), 4) if finished else 0.0,
