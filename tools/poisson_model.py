@@ -391,10 +391,12 @@ def derive_market_probabilities(matrix: dict[str, Any]) -> dict[str, float]:
     for side in ("home", "away"):
         for line in team_lines:
             markets[f"{side}_team_over_{str(line).replace('.', '_')}"] = 0.0
-    handicap_lines = (0.5, 1.5)
     for side in ("home", "away"):
         for handicap in (-1.5, -0.5, 0.5, 1.5):
             markets[f"asian_{side}_{'plus' if handicap > 0 else 'minus'}_{str(abs(handicap)).replace('.', '_')}"] = 0.0
+        for handicap in (-1.0, 1.0):
+            for outcome in ("win", "draw", "lose"):
+                markets[f"european_{side}_{'plus' if handicap > 0 else 'minus'}_1_0_{outcome}"] = 0.0
 
     for home_goals, row in enumerate(scores):
         for away_goals, probability in enumerate(row):
@@ -423,6 +425,11 @@ def derive_market_probabilities(matrix: dict[str, Any]) -> dict[str, float]:
                     if adjusted_margin > 0:
                         key = f"asian_{side}_{'plus' if handicap > 0 else 'minus'}_{str(abs(handicap)).replace('.', '_')}"
                         markets[key] += probability
+                for handicap in (-1.0, 1.0):
+                    adjusted_margin = side_margin + handicap
+                    outcome = "win" if adjusted_margin > 0 else ("draw" if adjusted_margin == 0 else "lose")
+                    key = f"european_{side}_{'plus' if handicap > 0 else 'minus'}_1_0_{outcome}"
+                    markets[key] += probability
 
     markets["under_1_5"] = 1.0 - markets["over_1_5"]
     markets["under_2_5"] = 1.0 - markets["over_2_5"]
@@ -484,6 +491,14 @@ def forecast_from_recent_form(
                 f"Asian handicap {team_label.lower()} {handicap:+.1f}",
                 f"{team_label} {handicap:+.1f}",
             )
+        for handicap in (-1.0, 1.0):
+            sign = "plus" if handicap > 0 else "minus"
+            for outcome in ("win", "draw", "lose"):
+                key = f"european_{side}_{sign}_1_0_{outcome}"
+                labels[key] = (
+                    f"European handicap {team_label.lower()} {handicap:+.1f}",
+                    f"{team_label} {handicap:+.1f} {outcome}",
+                )
     model_family = "Dixon-Coles" if dixon_coles_rho else "Poisson"
     candidates = []
     for key, probability in markets.items():
