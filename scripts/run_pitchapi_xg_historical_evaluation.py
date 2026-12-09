@@ -461,6 +461,9 @@ async def run_evaluation(season: str = "2025/2026", league_name: str = "Champion
         "fixtures_evaluated_goals": len(goals_predictions),
         "fixtures_evaluated_xg": len(xg_predictions),
         "common_forecast_fixtures": len(common_ids),
+        "historical_backtest_forecasts_generated": len(xg_predictions),
+        "production_blend_backtest_forecasts_generated": len(production_blend),
+        "live_forecast_generated": False,
         "methodology": {
             "walk_forward": True,
             "minimum_prior_matches_per_team": 5,
