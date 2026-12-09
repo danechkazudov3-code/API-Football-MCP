@@ -209,7 +209,7 @@ async def get_the_odds_api_soccer_event_odds(
     sport_key: str,
     event_id: str,
     regions: str = "eu",
-    markets: str = "btts,double_chance,team_totals,alternate_totals,alternate_team_totals,alternate_spreads",
+    markets: str = "btts,double_chance,team_totals,alternate_totals,alternate_team_totals,alternate_spreads,spreads",
     bookmakers: str | None = None,
 ) -> dict[str, Any]:
     """Get event-specific soccer markets from The Odds API.
