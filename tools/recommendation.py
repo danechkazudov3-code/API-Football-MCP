@@ -451,8 +451,14 @@ def _merge_the_odds_api_event_responses(
     """Merge event-specific markets into the already matched featured event."""
     if not additional_response.get("success"):
         return featured_response
-    extra = next((item for item in (additional_response.get("data") or [])
-                  if isinstance(item,dict) and str(item.get("id")) == str(event_id)), None)
+    payload = additional_response.get("data") or []
+    if isinstance(payload, dict):
+        extra = payload if str(payload.get("id")) == str(event_id) else None
+    elif isinstance(payload, list):
+        extra = next((item for item in payload
+                      if isinstance(item,dict) and str(item.get("id")) == str(event_id)), None)
+    else:
+        extra = None
     if extra is None:
         return featured_response
     merged = dict(featured_response)
