@@ -2,7 +2,8 @@
 
 This is a transparent baseline, not a validated betting model. When season
 statistics are available, scoring rates are normalized against the league
-baseline and split by home/away venue. Recent form remains a documented fallback.
+baseline and split by home/away venue; do not apply a second home-advantage
+multiplier to those venue-specific rates. Recent form remains a documented fallback.
 """
 from __future__ import annotations
 import math
