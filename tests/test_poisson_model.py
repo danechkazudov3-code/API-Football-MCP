@@ -214,6 +214,37 @@ def test_recent_xg_form_is_time_weighted_and_missing_rows_are_ignored():
     assert result["xg_source"] == "PitchAPI"
 
 
+def test_recent_xg_form_filters_to_requested_venue_before_weighting():
+    rows = [
+        {"date": "2026-10-01", "venue": "home", "xg_for": 1.0, "xg_against": 0.5},
+        {"date": "2026-10-02", "venue": "away", "xg_for": 9.0, "xg_against": 9.0},
+        {"date": "2026-10-08", "venue": "home", "xg_for": 1.5, "xg_against": 0.7},
+        {"date": "2026-10-09", "venue": "away", "xg_for": 8.0, "xg_against": 8.0},
+        {"date": "2026-10-15", "venue": "home", "xg_for": 2.0, "xg_against": 0.8},
+    ]
+    result = adjust_recent_xg_form({"source": "PitchAPI", "recent_matches": rows}, venue="home")
+    assert result["xg_form_available"] is True
+    assert result["xg_matches_played"] == 3
+    assert result["xg_venue_filter"] == "home"
+    assert result["average_xg_for"] == pytest.approx(
+        (2.0 + 1.5 * 0.5**0.25 + 1.0 * 0.5**0.5)
+        / (1 + 0.5**0.25 + 0.5**0.5), abs=1e-4
+    )
+
+
+def test_recent_xg_form_does_not_fall_back_to_other_venue_when_sample_is_small():
+    rows = [
+        {"date": "2026-10-01", "venue": "home", "xg_for": 1.0, "xg_against": 0.5},
+        {"date": "2026-10-02", "venue": "away", "xg_for": 1.5, "xg_against": 0.7},
+        {"date": "2026-10-08", "venue": "away", "xg_for": 2.0, "xg_against": 0.8},
+    ]
+    result = adjust_recent_xg_form({"recent_matches": rows}, venue="home")
+    assert result["xg_form_available"] is False
+    assert result["xg_matches_played"] == 1
+    assert result["average_xg_for"] is None
+    assert result["xg_venue_filter"] == "home"
+
+
 def test_goal_rates_use_xg_xga_when_both_teams_have_sufficient_coverage():
     home = {
         **_form(1.0, 1.0),
