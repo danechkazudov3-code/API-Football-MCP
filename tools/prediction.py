@@ -108,13 +108,13 @@ def evaluate_candidate(
                 status = "LEAN"
                 reasons = ["Conservative probability is below the configured minimum."]
             elif conservative_edge <= min_edge:
-                status = "WATCHLIST"
+                status = "NO_BET"
                 reasons = ["Conservative edge does not exceed the configured minimum."]
             elif conservative_ev >= min_expected_value:
                 status = "VALUE_BET"
                 reasons = ["Validated conservative EV and edge clear configured thresholds."]
             else:
-                status = "WATCHLIST"
+                status = "NO_BET"
                 reasons = ["Point estimate is positive, but conservative EV misses the threshold."]
 
     # Keep unusually generous bookmaker prices visible, but explicitly warn that
@@ -161,7 +161,7 @@ def select_primary_candidate(candidates: list[dict[str, Any]]) -> dict[str, Any]
     """Return the highest-ranked visible candidate; never filter by VALUE status."""
     if not candidates:
         return None
-    rank = {"VALUE_BET": 0, "LEAN": 1, "WATCHLIST": 2, "NO_BET": 3, "INSUFFICIENT_DATA": 4}
+    rank = {"VALUE_BET": 0, "LEAN": 1, "NO_BET": 2, "INSUFFICIENT_DATA": 3}
 
     def key(candidate: dict[str, Any]) -> tuple[float, float, float]:
         status_rank = rank.get(candidate.get("status"), 5)
