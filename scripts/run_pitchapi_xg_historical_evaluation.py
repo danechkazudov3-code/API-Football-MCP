@@ -43,12 +43,21 @@ def _season_labels(league: dict[str, Any]) -> set[str]:
     return labels
 
 
-def _build_fixture(match: dict[str, Any], xg: dict[str, Any], league_id: Any) -> dict[str, Any] | None:
+def _build_fixture(
+    match: dict[str, Any],
+    xg: dict[str, Any],
+    league_id: Any,
+    team_id_map: dict[str, int] | None = None,
+) -> dict[str, Any] | None:
     home = match.get("home_team") or {}
     away = match.get("away_team") or {}
     try:
-        home_id = int(home.get("id"))
-        away_id = int(away.get("id"))
+        raw_home_id = str(home.get("id") or "").strip()
+        raw_away_id = str(away.get("id") or "").strip()
+        if team_id_map is None:
+            home_id, away_id = int(raw_home_id), int(raw_away_id)
+        else:
+            home_id, away_id = team_id_map[raw_home_id], team_id_map[raw_away_id]
         home_goals = int(match.get("score_home"))
         away_goals = int(match.get("score_away"))
         xg_home = float(xg["home_xg"])
@@ -217,6 +226,15 @@ async def run_evaluation(season: str = "2025/2026", league_name: str = "Champion
         return match, stats, None if stats else "NO_SHOT_XG"
 
     shot_results = await asyncio.gather(*(load_match_xg(row) for row in finished))
+    raw_team_ids = sorted({
+        str((team or {}).get("id") or "").strip()
+        for match in finished
+        for team in (match.get("home_team") or {}, match.get("away_team") or {})
+        if str((team or {}).get("id") or "").strip()
+    })
+    # PitchAPI uses opaque string IDs; the walk-forward engine expects integers.
+    # Map each provider ID once, consistently across the complete season.
+    team_id_map = {raw_id: index + 1 for index, raw_id in enumerate(raw_team_ids)}
     covered: list[dict[str, Any]] = []
     missing_reasons: dict[str, int] = {}
     total_shots = 0
@@ -227,7 +245,7 @@ async def run_evaluation(season: str = "2025/2026", league_name: str = "Champion
             reason = error or "UNKNOWN"
             missing_reasons[reason] = missing_reasons.get(reason, 0) + 1
             continue
-        fixture = _build_fixture(match, stats, league_id)
+        fixture = _build_fixture(match, stats, league_id, team_id_map=team_id_map)
         if fixture is None:
             missing_reasons["INVALID_MATCH_OR_XG"] = missing_reasons.get("INVALID_MATCH_OR_XG", 0) + 1
             continue
@@ -261,6 +279,7 @@ async def run_evaluation(season: str = "2025/2026", league_name: str = "Champion
         "available_seasons_reported_by_catalogue": sorted(available_seasons),
         "fixtures_finished": len(finished),
         "fixtures_with_complete_shot_xg": len(covered),
+        "provider_teams_mapped": len(team_id_map),
         "xg_fixture_coverage_rate": round(len(covered) / len(finished), 4) if finished else 0.0,
         "shot_data_quality": {
             "shots_with_xg": total_shots,
