@@ -115,7 +115,7 @@ def test_forecast_shows_candidates_but_does_not_claim_value():
     result = forecast_from_recent_form(_form(1.8, 1.0), _form(1.2, 1.5))
     assert result["available"] is True
     assert result["validated"] is False
-    assert len(result["candidates"]) == 7
+    assert len(result["candidates"]) == 34
     assert result["primary_forecast"]["status"] == "WATCHLIST"
     assert result["primary_forecast"]["odds"] is None
 
@@ -221,3 +221,22 @@ def test_goal_rates_fall_back_to_goals_if_xg_coverage_is_incomplete():
     result = estimate_goal_rates(home, away)
     assert result["xg_form_used"] is False
     assert result["method"] == "opponent_adjusted_time_weighted_recent_form_fallback"
+
+
+
+def test_expanded_market_probabilities_are_consistent_and_cover_required_lines():
+    matrix = build_score_matrix(1.45, 1.10)
+    markets = derive_market_probabilities(matrix)
+
+    assert markets["home_win"] + markets["draw"] + markets["away_win"] == pytest.approx(1.0)
+    assert markets["double_chance_1x"] == pytest.approx(markets["home_win"] + markets["draw"])
+    assert markets["double_chance_x2"] == pytest.approx(markets["draw"] + markets["away_win"])
+    assert markets["double_chance_12"] == pytest.approx(markets["home_win"] + markets["away_win"])
+    for line in ("1_5", "2_5", "3_5"):
+        assert markets[f"over_{line}"] + markets[f"under_{line}"] == pytest.approx(1.0)
+    for side in ("home", "away"):
+        for line in ("0_5", "1_5", "2_5"):
+            assert markets[f"{side}_team_over_{line}"] + markets[f"{side}_team_under_{line}"] == pytest.approx(1.0)
+    assert markets["asian_home_minus_0_5"] == pytest.approx(markets["home_win"])
+    assert markets["asian_away_minus_0_5"] == pytest.approx(markets["away_win"])
+    assert markets["btts_yes"] + markets["btts_no"] == pytest.approx(1.0)
