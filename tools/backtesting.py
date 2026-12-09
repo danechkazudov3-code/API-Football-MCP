@@ -6,7 +6,11 @@ This evaluates probability quality only; profitability requires historical odds.
 from __future__ import annotations
 import math
 from typing import Any
-from tools.poisson_model import forecast_from_recent_form, adjust_recent_form_for_opponents
+from tools.poisson_model import (
+    forecast_from_recent_form,
+    adjust_recent_form_for_opponents,
+    adjust_recent_xg_form,
+)
 from tools.football_data_provider import fetch_football_data_fixtures
 
 
@@ -33,17 +37,25 @@ def _form(
     limit: int,
     *,
     venue_specific: bool = False,
+    venue_filter: str | None = None,
+    include_xg: bool = False,
 ) -> dict[str, Any]:
     recent = history[-limit:]
     if not recent:
         return {"available": False, "team": team_name, "matches_played": 0, "matches": []}
-    return {
+    form = {
         "available": True, "team": team_name, "matches_played": len(recent),
         "venue_specific": venue_specific,
+        "venue_filter": venue_filter,
         "average_goals_scored": sum(x["scored"] for x in recent) / len(recent),
         "average_goals_conceded": sum(x["conceded"] for x in recent) / len(recent),
         "matches": recent,
     }
+    if include_xg:
+        # Use the same time decay, minimum coverage and venue filtering as the
+        # live PitchAPI enrichment. xG is blended later by forecast_from_recent_form.
+        form.update(adjust_recent_xg_form({"recent_matches": recent}, venue=venue_filter))
+    return form
 
 
 def _season_team_rates(
@@ -219,17 +231,28 @@ def run_walk_forward_backtest(
     home_advantage: float = 1.08,
     history_feature: str = "goals",
 ) -> dict[str, Any]:
-    """Evaluate a chronological fixture list using goals or strictly prior xG form."""
+    """Evaluate goals, xG-only, or the production 70/30 xG/goals recent-form blend."""
     if min_history < 1 or history_window < min_history:
         raise ValueError("Require 1 <= min_history <= history_window.")
-    if history_feature not in {"goals", "xg"}:
-        raise ValueError("history_feature must be goals or xg.")
+    if history_feature not in {"goals", "xg", "xg_blend"}:
+        raise ValueError("history_feature must be goals, xg, or xg_blend.")
 
     def feature_values(item: dict[str, Any]) -> tuple[float, float] | None:
         parts = _fixture_parts(item)
         if parts is None:
             return None
-        if history_feature == "goals":
+        if history_feature in {"goals", "xg_blend"}:
+            if history_feature == "xg_blend":
+                try:
+                    home_xg = float(item["xg_home"])
+                    away_xg = float(item["xg_away"])
+                except (KeyError, TypeError, ValueError):
+                    return None
+                if not (
+                    math.isfinite(home_xg) and math.isfinite(away_xg)
+                    and 0.0 <= home_xg <= 10.0 and 0.0 <= away_xg <= 10.0
+                ):
+                    return None
             return float(parts[3]), float(parts[4])
         try:
             home_xg = float(item["xg_home"])
@@ -262,7 +285,7 @@ def run_walk_forward_backtest(
         key=lambda item: (_fixture_parts(item) or ("", 0, 0, 0, 0))[0][:10],
     ):
         day_items = list(day_iter)
-        day_results: list[tuple[str, int, int, int, int, dict[str, Any], float, float]] = []
+        day_results: list[tuple[str, int, int, int, int, dict[str, Any], float, float, float | None, float | None]] = []
 
         # Generate every forecast for this date using history strictly before it.
         for item in day_items:
@@ -294,12 +317,23 @@ def run_walk_forward_backtest(
                 away_uses_venue = len(away_venue) >= 3
                 home_source = home_venue if home_uses_venue else home_recent
                 away_source = away_venue if away_uses_venue else away_recent
+                include_xg = history_feature == "xg_blend"
                 home_form = adjust_recent_form_for_opponents(
-                    _form(home_source, "home", history_window, venue_specific=home_uses_venue),
+                    _form(
+                        home_source, "home", history_window,
+                        venue_specific=home_uses_venue,
+                        venue_filter="home" if home_uses_venue else None,
+                        include_xg=include_xg,
+                    ),
                     strengths,
                 )
                 away_form = adjust_recent_form_for_opponents(
-                    _form(away_source, "away", history_window, venue_specific=away_uses_venue),
+                    _form(
+                        away_source, "away", history_window,
+                        venue_specific=away_uses_venue,
+                        venue_filter="away" if away_uses_venue else None,
+                        include_xg=include_xg,
+                    ),
                     strengths,
                 )
                 home_season_rates = _season_team_rates(home_hist, league_baseline=league_baseline)
@@ -339,20 +373,42 @@ def run_walk_forward_backtest(
                         "historical_odds": item.get("historical_odds"),
                         "history_feature": history_feature,
                     })
-            day_results.append((league_id, home_id, away_id, hg, ag, item, history_home, history_away))
+            xg_home = xg_away = None
+            if history_feature == "xg_blend":
+                xg_home = float(item["xg_home"])
+                xg_away = float(item["xg_away"])
+            elif history_feature == "goals":
+                try:
+                    xg_home = float(item["xg_home"])
+                    xg_away = float(item["xg_away"])
+                except (KeyError, TypeError, ValueError):
+                    xg_home = xg_away = None
+            day_results.append((
+                league_id, home_id, away_id, hg, ag, item,
+                history_home, history_away, xg_home, xg_away,
+            ))
 
         # Only after all forecasts for this date are complete, add that day's results.
-        for league_id, home_id, away_id, hg, ag, _item, history_home, history_away in day_results:
+        for league_id, home_id, away_id, hg, ag, _item, history_home, history_away, xg_home, xg_away in day_results:
             date_value = _fixture_parts(_item)[0]
-            team_history.setdefault((league_id, home_id), []).append({
+            home_row = {
                 "date": date_value, "scored": history_home, "conceded": history_away,
                 "opponent_id": away_id, "venue": "home",
-            })
-            team_history.setdefault((league_id, away_id), []).append({
+            }
+            away_row = {
                 "date": date_value, "scored": history_away, "conceded": history_home,
                 "opponent_id": home_id, "venue": "away",
-            })
-            league_history.setdefault(league_id, []).append((history_home, history_away))
+            }
+            if xg_home is not None and xg_away is not None:
+                home_row.update({"xg_for": xg_home, "xg_against": xg_away})
+                away_row.update({"xg_for": xg_away, "xg_against": xg_home})
+            team_history.setdefault((league_id, home_id), []).append(home_row)
+            team_history.setdefault((league_id, away_id), []).append(away_row)
+            # Season baselines and opponent strengths remain based on actual goals.
+            if history_feature == "xg":
+                league_history.setdefault(league_id, []).append((history_home, history_away))
+            else:
+                league_history.setdefault(league_id, []).append((float(hg), float(ag)))
 
     if not predictions:
         return {
