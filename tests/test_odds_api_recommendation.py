@@ -339,7 +339,20 @@ def test_extracts_event_specific_soccer_markets_without_cross_bookmaker_no_vig()
     assert match["status"] == "MATCHED"
     assert prices["btts_yes"]["odds"] == 1.80
     assert prices["btts_yes"]["market_complete"] is True
-    assert prices["double_chance_1x"]["no_vig_probability"] + prices["double_chance_x2"]["no_vig_probability"] + prices["double_chance_12"]["no_vig_probability"] == pytest.approx(1.0)
+    dc_1x = prices["double_chance_1x"]
+    dc_x2 = prices["double_chance_x2"]
+    dc_12 = prices["double_chance_12"]
+    assert dc_1x["no_vig_method"] == "same_bookmaker_double_chance_vs_opposing_1x2_outcome"
+    assert dc_1x["no_vig_probability"] == pytest.approx(
+        (1 / dc_1x["odds"]) / ((1 / dc_1x["odds"]) + (1 / prices["away_win"]["odds"]))
+    )
+    assert dc_x2["no_vig_probability"] == pytest.approx(
+        (1 / dc_x2["odds"]) / ((1 / dc_x2["odds"]) + (1 / prices["home_win"]["odds"]))
+    )
+    assert dc_12["no_vig_probability"] == pytest.approx(
+        (1 / dc_12["odds"]) / ((1 / dc_12["odds"]) + (1 / prices["draw"]["odds"]))
+    )
+    assert all(item["market_complete"] for item in (dc_1x, dc_x2, dc_12))
     assert prices["home_team_over_1_5"]["market_complete"] is True
     assert prices["away_team_under_1_5"]["market_complete"] is True
     assert prices["over_1_5"]["market_complete"] is True
@@ -444,3 +457,25 @@ def test_candidate_selection_key_maps_expanded_markets(market, selection, expect
         "market": market,
         "selection": selection,
     }) == expected
+
+
+
+def test_double_chance_without_same_bookmaker_1x2_complement_has_no_vig():
+    event = _event()
+    bookmaker = event["bookmakers"][0]
+    bookmaker["markets"] = [
+        market for market in bookmaker["markets"] if market.get("key") != "h2h"
+    ]
+    bookmaker["markets"].append({
+        "key": "double_chance",
+        "outcomes": [
+            {"name": "Home/Draw", "price": 1.30},
+            {"name": "Draw/Away", "price": 1.70},
+            {"name": "Home/Away", "price": 1.35},
+        ],
+    })
+    prices, _ = recommendation.extract_the_odds_api_prices(
+        {"success": True, "data": [event]}, FIXTURE
+    )
+    assert prices["double_chance_1x"]["market_complete"] is False
+    assert prices["double_chance_1x"]["no_vig_probability"] is None
