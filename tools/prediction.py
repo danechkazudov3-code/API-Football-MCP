@@ -215,14 +215,14 @@ def evaluate_candidate(
         result["quote_actionable"] = freshness_status == "FRESH"
         if freshness_status != "FRESH":
             result["status_before_quote_freshness"] = status
-            result["status"] = "INSUFFICIENT_DATA"
+            status = "INSUFFICIENT_DATA"
             reasons.append(
                 "Bookmaker quote is not confirmed fresh "
                 f"(freshness status: {freshness_status}); keep the price visible "
                 "but do not treat its EV as actionable."
             )
 
-    result["status"] = result.get("status", status)
+    result["status"] = status
     result["reasons"] = reasons
     return result
 
