@@ -434,7 +434,10 @@ def extract_the_odds_api_prices(
                     has_draw = "draw" in compact
                     key = "double_chance_1x" if has_home and has_draw else "double_chance_x2" if has_away and has_draw else "double_chance_12" if has_home and has_away else {"1x":"double_chance_1x","x2":"double_chance_x2","12":"double_chance_12"}.get(compact)
                     if key:
-                        put("double_chance", "Double chance", {"double_chance_1x","double_chance_x2","double_chance_12"},
+                        # Double-chance outcomes overlap; they are NOT a
+                        # mutually-exclusive three-way market. Leave no-vig blank
+                        # here and pair each selection with its 1X2 complement below.
+                        put(f"double_chance_{key}", "Double chance", {key, f"complement_{key}"},
                             key, outcome.get("price"), {"double_chance_1x":"1X","double_chance_x2":"X2","double_chance_12":"12"}[key])
                 elif market_key in {"team_totals", "alternate_team_totals"}:
                     team = _normalize_team_name(str(outcome.get("description") or raw))
@@ -469,6 +472,35 @@ def extract_the_odds_api_prices(
 
             for group_key, group in groups.items():
                 add_group(bookmaker, market, group_key, group["display"], group["required"], group["selections"])
+
+    # Double-chance selections overlap each other. Calculate a valid two-outcome
+    # no-vig probability only against the mutually exclusive opposing 1X2 result,
+    # from the same bookmaker and event snapshot:
+    # 1X vs 2, X2 vs 1, and 12 vs X.
+    double_chance_complements = {
+        "double_chance_1x": "away_win",
+        "double_chance_x2": "home_win",
+        "double_chance_12": "draw",
+    }
+    for dc_key, complement_key in double_chance_complements.items():
+        for dc_quote in observations.get(dc_key, []):
+            same_book_complements = [
+                quote for quote in observations.get(complement_key, [])
+                if quote.get("bookmaker_key") == dc_quote.get("bookmaker_key")
+                and quote.get("provider_event_id") == dc_quote.get("provider_event_id")
+                and quote.get("odds_observed_at") == dc_quote.get("odds_observed_at")
+            ]
+            if not same_book_complements:
+                continue
+            opposing_quote = max(same_book_complements, key=lambda quote: quote["odds"])
+            inverse_sum = 1.0 / dc_quote["odds"] + 1.0 / opposing_quote["odds"]
+            if not math.isfinite(inverse_sum) or inverse_sum <= 0:
+                continue
+            dc_quote["no_vig_probability"] = round((1.0 / dc_quote["odds"]) / inverse_sum, 6)
+            dc_quote["overround"] = round(inverse_sum - 1.0, 6)
+            dc_quote["market_complete"] = True
+            dc_quote["market_group"] = f"{dc_key}_vs_{complement_key}"
+            dc_quote["no_vig_method"] = "same_bookmaker_double_chance_vs_opposing_1x2_outcome"
 
     best = dict(incomplete_quotes)
     best.update(complete_quotes)
