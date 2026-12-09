@@ -46,6 +46,21 @@ def test_build_fixture_preserves_exact_scores_team_ids_and_shot_xg():
     assert result["xg_away"] == pytest.approx(0.84)
 
 
+def test_build_fixture_maps_opaque_pitchapi_team_ids_to_stable_integers():
+    match = {
+        "id": "fixture-103", "date": "2025-11-06",
+        "home_team": {"id": "team_alpha", "name": "Home FC"},
+        "away_team": {"id": "team_beta", "name": "Away FC"},
+        "score_home": 1, "score_away": 2,
+    }
+    result = _build_fixture(
+        match, {"home_xg": 0.9, "away_xg": 1.4}, 2,
+        team_id_map={"team_alpha": 101, "team_beta": 202},
+    )
+    assert result["teams"]["home"]["id"] == 101
+    assert result["teams"]["away"]["id"] == 202
+
+
 def test_build_fixture_rejects_missing_or_implausible_xg():
     match = {
         "id": "fixture-102", "date": "2025-11-05",
