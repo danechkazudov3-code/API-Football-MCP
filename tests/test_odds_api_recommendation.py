@@ -304,3 +304,178 @@ def test_flags_best_price_outlier_without_hiding_the_quote():
     assert prices["home_win"]["comparison_bookmakers"] == 4
     assert prices["home_win"]["median_market_odds"] == pytest.approx(2.175)
     assert prices["home_win"]["odds_vs_median_pct"] >= 20
+
+
+
+def test_extracts_event_specific_soccer_markets_without_cross_bookmaker_no_vig():
+    event = _event()
+    event["bookmakers"][0]["markets"].extend([
+        {"key": "btts", "last_update": "2026-12-06T15:52:00Z", "outcomes": [
+            {"name": "Yes", "price": 1.80}, {"name": "No", "price": 2.00},
+        ]},
+        {"key": "double_chance", "last_update": "2026-12-06T15:52:00Z", "outcomes": [
+            {"name": "Home/Draw", "price": 1.30},
+            {"name": "Draw/Away", "price": 1.70},
+            {"name": "Home/Away", "price": 1.35},
+        ]},
+        {"key": "team_totals", "last_update": "2026-12-06T15:52:00Z", "outcomes": [
+            {"name": "Over", "description": "Arsenal", "price": 1.50, "point": 1.5},
+            {"name": "Under", "description": "Arsenal", "price": 2.40, "point": 1.5},
+            {"name": "Over", "description": "Chelsea", "price": 2.10, "point": 1.5},
+            {"name": "Under", "description": "Chelsea", "price": 1.65, "point": 1.5},
+        ]},
+        {"key": "alternate_totals", "last_update": "2026-12-06T15:52:00Z", "outcomes": [
+            {"name": "Over", "price": 1.40, "point": 1.5},
+            {"name": "Under", "price": 2.80, "point": 1.5},
+        ]},
+        {"key": "alternate_spreads", "last_update": "2026-12-06T15:52:00Z", "outcomes": [
+            {"name": "Arsenal", "price": 1.85, "point": -0.5},
+            {"name": "Chelsea", "price": 2.05, "point": 0.5},
+        ]},
+    ])
+    response = {"success": True, "retrieved_at": "2026-12-06T15:55:00Z", "data": [event]}
+    prices, match = recommendation.extract_the_odds_api_prices(response, FIXTURE)
+
+    assert match["status"] == "MATCHED"
+    assert prices["btts_yes"]["odds"] == 1.80
+    assert prices["btts_yes"]["market_complete"] is True
+    dc_1x = prices["double_chance_1x"]
+    dc_x2 = prices["double_chance_x2"]
+    dc_12 = prices["double_chance_12"]
+    assert dc_1x["no_vig_method"] == "same_bookmaker_double_chance_vs_opposing_1x2_outcome"
+    assert dc_1x["no_vig_probability"] == pytest.approx(
+        (1 / dc_1x["odds"]) / ((1 / dc_1x["odds"]) + (1 / prices["away_win"]["odds"]))
+    )
+    assert dc_x2["no_vig_probability"] == pytest.approx(
+        (1 / dc_x2["odds"]) / ((1 / dc_x2["odds"]) + (1 / prices["home_win"]["odds"]))
+    )
+    assert dc_12["no_vig_probability"] == pytest.approx(
+        (1 / dc_12["odds"]) / ((1 / dc_12["odds"]) + (1 / prices["draw"]["odds"]))
+    )
+    assert all(item["market_complete"] for item in (dc_1x, dc_x2, dc_12))
+    assert prices["home_team_over_1_5"]["market_complete"] is True
+    assert prices["away_team_under_1_5"]["market_complete"] is True
+    assert prices["over_1_5"]["market_complete"] is True
+    assert prices["asian_home_minus_0_5"]["market_complete"] is True
+    assert prices["asian_away_plus_0_5"]["no_vig_probability"] is not None
+
+
+def test_event_specific_markets_do_not_synthesize_no_vig_across_bookmakers():
+    event = _event()
+    event["bookmakers"][0]["markets"].append({
+        "key": "btts", "outcomes": [{"name": "Yes", "price": 1.8}],
+    })
+    event["bookmakers"][1]["markets"].append({
+        "key": "btts", "outcomes": [{"name": "No", "price": 2.0}],
+    })
+    prices, _ = recommendation.extract_the_odds_api_prices(
+        {"success": True, "data": [event]}, FIXTURE
+    )
+    assert prices["btts_yes"]["market_complete"] is False
+    assert prices["btts_yes"]["no_vig_probability"] is None
+    assert prices["btts_no"]["market_complete"] is False
+    assert prices["btts_no"]["no_vig_probability"] is None
+
+
+
+@pytest.mark.asyncio
+async def test_loader_requests_event_markets_only_after_exact_fixture_match(monkeypatch):
+    calls = []
+
+    async def fake_featured(sport_key, *, regions, markets, bookmakers=None):
+        assert markets == "h2h,totals"
+        return {"success": True, "retrieved_at": "2026-12-06T15:55:00Z", "quota": {"remaining": 490},
+                "data": [_event()]}
+
+    async def fake_event(sport_key, event_id, *, regions, markets="default", bookmakers=None):
+        assert "double_chance" in markets
+        assert "spreads" in markets
+        calls.append((sport_key, event_id, regions))
+        extra = _event()
+        extra["bookmakers"] = [{
+            "key": "book_a", "title": "Book A",
+            "markets": [{"key":"btts","outcomes":[{"name":"Yes","price":1.8},{"name":"No","price":2.0}]}],
+        }]
+        return {"success": True, "retrieved_at": "2026-12-06T15:56:00Z",
+                "quota": {"remaining": 484, "last_cost": 6}, "data": extra}
+
+    async def unexpected_api_football(*args, **kwargs):
+        raise AssertionError("API-Football fallback must not run when Odds API matched.")
+
+    monkeypatch.setattr(recommendation, "get_the_odds_api_soccer_odds", fake_featured)
+    monkeypatch.setattr(recommendation, "get_the_odds_api_soccer_event_odds", fake_event)
+    monkeypatch.setattr(recommendation, "api_request", unexpected_api_football)
+
+    result = await recommendation._load_fixture_odds({"fixture": FIXTURE})
+    assert calls == [("soccer_epl", "odds-event-1", "eu")]
+    assert result["best_prices"]["btts_yes"]["odds"] == 1.8
+    assert result["provider_quota"]["remaining"] == 484
+    assert result["provider_match"]["additional_markets_status"] == "AVAILABLE"
+
+
+@pytest.mark.asyncio
+async def test_loader_skips_additional_markets_when_free_quota_is_low(monkeypatch):
+    calls = []
+
+    async def fake_featured(*args, **kwargs):
+        return {"success": True, "retrieved_at": "2026-12-06T15:55:00Z",
+                "quota": {"remaining": 4}, "data": [_event()]}
+
+    async def fake_event(*args, **kwargs):
+        calls.append(True)
+        raise AssertionError("additional event markets must be skipped below reserve")
+
+    monkeypatch.setattr(recommendation, "get_the_odds_api_soccer_odds", fake_featured)
+    monkeypatch.setattr(recommendation, "get_the_odds_api_soccer_event_odds", fake_event)
+    result = await recommendation._load_fixture_odds({"fixture": FIXTURE})
+    assert calls == []
+    assert result["provider_match"]["additional_markets_status"] == "SKIPPED_LOW_QUOTA"
+    assert result["best_prices"]["home_win"]["odds"] == 2.10
+
+
+
+@pytest.mark.parametrize(
+    ("market", "selection", "expected"),
+    [
+        ("1X2", "Home win", "home_win"),
+        ("Double chance", "1X", "double_chance_1x"),
+        ("Double chance", "X2", "double_chance_x2"),
+        ("Double chance", "12", "double_chance_12"),
+        ("Total goals 1.5", "Over 1.5", "over_1_5"),
+        ("Total goals 3.5", "Under 3.5", "under_3_5"),
+        ("Both teams to score", "Yes", "btts_yes"),
+        ("Home team total 1.5", "Over 1.5", "home_team_over_1_5"),
+        ("Away team total 2.5", "Under 2.5", "away_team_under_2_5"),
+        ("Asian handicap home team -0.5", "Home team -0.5", "asian_home_minus_0_5"),
+        ("Asian handicap away team +1.5", "Away team +1.5", "asian_away_plus_1_5"),
+        ("European handicap home team -1.0", "Home team -1.0 win", "european_home_minus_1_0_win"),
+        ("European handicap away team +1.0", "Away team +1.0 draw", "european_away_plus_1_0_draw"),
+    ],
+)
+def test_candidate_selection_key_maps_expanded_markets(market, selection, expected):
+    assert recommendation._candidate_selection_key({
+        "market": market,
+        "selection": selection,
+    }) == expected
+
+
+
+def test_double_chance_without_same_bookmaker_1x2_complement_has_no_vig():
+    event = _event()
+    bookmaker = event["bookmakers"][0]
+    bookmaker["markets"] = [
+        market for market in bookmaker["markets"] if market.get("key") != "h2h"
+    ]
+    bookmaker["markets"].append({
+        "key": "double_chance",
+        "outcomes": [
+            {"name": "Home/Draw", "price": 1.30},
+            {"name": "Draw/Away", "price": 1.70},
+            {"name": "Home/Away", "price": 1.35},
+        ],
+    })
+    prices, _ = recommendation.extract_the_odds_api_prices(
+        {"success": True, "data": [event]}, FIXTURE
+    )
+    assert prices["double_chance_1x"]["market_complete"] is False
+    assert prices["double_chance_1x"]["no_vig_probability"] is None

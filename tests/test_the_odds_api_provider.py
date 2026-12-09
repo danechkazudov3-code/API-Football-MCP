@@ -201,3 +201,43 @@ async def test_startup_smoke_test_checks_h2h_and_totals_with_two_credits(monkeyp
     assert calls[1][0] == "/sports/soccer_epl/odds"
     assert calls[1][1]["markets"] == "h2h,totals"
     assert calls[1][1]["regions"] == "eu"
+
+
+
+@pytest.mark.asyncio
+async def test_event_odds_endpoint_validates_event_and_requests_only_allowlisted_markets(monkeypatch):
+    calls = []
+
+    async def fake_get(path, params=None):
+        calls.append((path, params))
+        return {"success": True, "data": [], "quota": {"remaining": 480, "used": 20, "last_cost": 6}}
+
+    monkeypatch.setattr(odds_api, "_get", fake_get)
+    result = await odds_api.get_the_odds_api_soccer_event_odds(
+        "soccer_epl", "event-123", regions="eu"
+    )
+    assert result["success"] is True
+    assert calls[0][0] == "/sports/soccer_epl/events/event-123/odds"
+    assert calls[0][1]["regions"] == "eu"
+    assert "btts" in calls[0][1]["markets"]
+    assert "double_chance" in calls[0][1]["markets"]
+
+    invalid = await odds_api.get_the_odds_api_soccer_event_odds(
+        "soccer_epl", "event-123", markets="h2h,not_a_market"
+    )
+    assert invalid["success"] is False
+    assert "supported event market keys" in invalid["error"]
+
+
+
+@pytest.mark.asyncio
+async def test_event_odds_rejects_unsafe_event_id_before_request(monkeypatch):
+    async def fail_if_called(*args, **kwargs):
+        raise AssertionError("invalid event id must be rejected before network call")
+
+    monkeypatch.setattr(odds_api, "_get", fail_if_called)
+    result = await odds_api.get_the_odds_api_soccer_event_odds(
+        "soccer_epl", "event-123?markets=h2h"
+    )
+    assert result["success"] is False
+    assert "provider event ID" in result["error"]

@@ -37,7 +37,10 @@ x-api-key header. It is not returned in tool output or logged by this adapter.
 - get_the_odds_api_soccer_sports(include_inactive=False): lists supported
   soccer competition keys. The catalogue request does not consume quota.
 - get_the_odds_api_soccer_odds(sport_key, regions="eu", markets="h2h,totals"):
-  fetches upcoming/live events and bookmaker markets. Use exact soccer_*
+  fetches upcoming/live featured markets.
+- get_the_odds_api_soccer_event_odds(sport_key, event_id, regions="eu", markets=...):
+  fetches event-specific soccer markets such as BTTS, double chance, team totals,
+  alternate totals and handicap lines after an exact fixture match. Use exact soccer_*
   keys from the catalogue. The response preserves event IDs, team names,
   kickoff, bookmaker keys, market outcomes, prices, and provider update times.
   Quota counters are returned when present.
