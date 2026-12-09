@@ -13,7 +13,10 @@ from api_client import api_request
 from server import mcp
 from tools.analyzer import analyze_match
 from tools.prediction import evaluate_candidate, select_primary_candidate
-from tools.the_odds_api_provider import (\n    get_the_odds_api_soccer_odds,\n    get_the_odds_api_soccer_event_odds,\n)
+from tools.the_odds_api_provider import (
+    get_the_odds_api_soccer_odds,
+    get_the_odds_api_soccer_event_odds,
+)
 from tools.poisson_model import adjust_recent_form_for_opponents, adjust_recent_xg_form, forecast_from_recent_form
 from tools.pitchapi_provider import _fetch_team_xg_form
 from tools.prediction_journal import record_scan_reports
