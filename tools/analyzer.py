@@ -2,16 +2,19 @@
 from __future__ import annotations
 
 import asyncio
+import os
 from datetime import datetime
 from typing import Any
 
 from api_client import api_request, _error_response
 from server import mcp
+from tools.pitchapi_provider import _fetch_team_xg_form
 from tools.poisson_model import (
     extract_team_rates,
     extract_league_goal_baseline,
     extract_standings_team_strengths,
     adjust_recent_form_for_opponents,
+    adjust_recent_xg_form,
     forecast_from_recent_form,
 )
 
@@ -248,6 +251,56 @@ async def analyze_match(fixture_id: int) -> dict[str, Any]:
     model_home_form = adjust_recent_form_for_opponents(model_home_form, opponent_strength_map)
     model_away_form = adjust_recent_form_for_opponents(model_away_form, opponent_strength_map)
 
+    # PitchAPI xG enrichment is optional and limited to the Champions League.
+    # xG is filtered to the same venue scope as the goals-form inputs and to
+    # fixtures strictly before the analyzed kickoff. Any incomplete coverage
+    # fails closed to the existing goals-based forecast.
+    xg_provider = {
+        "provider": "PitchAPI",
+        "status": "NOT_APPLICABLE" if str(league_id) != "2" else "NOT_CONFIGURED",
+        "available": False,
+        "used_for_model": False,
+    }
+    if str(league_id) == "2" and os.getenv("PITCHAPI_API_KEY", "").strip():
+        try:
+            xg_provider = await _fetch_team_xg_form(
+                "Champions League",
+                str(home.get("name") or ""),
+                str(away.get("name") or ""),
+                history_matches=5,
+            )
+        except Exception as exc:
+            xg_provider = {
+                "provider": "PitchAPI",
+                "status": "PROVIDER_ERROR",
+                "available": False,
+                "error": type(exc).__name__,
+            }
+
+        if xg_provider.get("success"):
+            xg_teams = xg_provider.get("teams") or {}
+            fixture_date = str((match.get("fixture") or {}).get("date") or "")
+
+            def _prior_xg_form(team_xg_form: dict[str, Any] | None) -> dict[str, Any] | None:
+                if not isinstance(team_xg_form, dict):
+                    return None
+                rows = [
+                    row for row in (team_xg_form.get("recent_matches") or [])
+                    if fixture_date and str(row.get("date") or "") < fixture_date
+                ]
+                return {**team_xg_form, "recent_matches": rows}
+
+            home_xg_form = adjust_recent_xg_form(
+                _prior_xg_form(xg_teams.get("home")),
+                venue="home" if home_uses_venue else None,
+            )
+            away_xg_form = adjust_recent_xg_form(
+                _prior_xg_form(xg_teams.get("away")),
+                venue="away" if away_uses_venue else None,
+            )
+            model_home_form.update(home_xg_form)
+            model_away_form.update(away_xg_form)
+
     forecast = forecast_from_recent_form(
         model_home_form,
         model_away_form,
@@ -300,12 +353,26 @@ async def analyze_match(fixture_id: int) -> dict[str, Any]:
             "league_baseline": league_rates,
         },
         "forecast": forecast,
+        "xg_provider": {
+            **xg_provider,
+            "available": bool(xg_provider.get("success")),
+            "used_for_model": bool(forecast.get("goal_rates", {}).get("xg_form_used")),
+            "model_xg_matches_home": forecast.get("goal_rates", {}).get("xg_matches_home"),
+            "model_xg_matches_away": forecast.get("goal_rates", {}).get("xg_matches_away"),
+            "model_xg_venue_filter_home": forecast.get("goal_rates", {}).get("xg_venue_filter_home"),
+            "model_xg_venue_filter_away": forecast.get("goal_rates", {}).get("xg_venue_filter_away"),
+        },
         "data_limitations": [
             "H2H and injury information remain contextual; they are not numerical goal-rate adjustments.",
             "Opponent adjustment uses current league standings as a proxy, not a full historical strength model; unknown opponents receive neutral adjustment.",
             "The current standings snapshot is not suitable for historical walk-forward validation because it may contain future information relative to past fixtures.",
             "Lineups are not confirmed until the provider publishes them.",
             "Season statistics may be unavailable on the current API plan; recent-form fallback is used instead.",
+            (
+                "PitchAPI xG/xGA was supplied to the experimental UCL model using venue-matched, pre-kickoff observations; this blend is not independently calibrated."
+                if forecast.get("goal_rates", {}).get("xg_form_used") else
+                "PitchAPI xG/xGA was not used in this forecast; actual-goals form remains the input."
+            ),
         ],
         "rate_limit_remaining": collected[-1].get("rate_limit_remaining") if collected else None,
     }
