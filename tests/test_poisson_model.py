@@ -116,7 +116,7 @@ def test_forecast_shows_candidates_but_does_not_claim_value():
     assert result["available"] is True
     assert result["validated"] is False
     assert len(result["candidates"]) == 46
-    assert result["primary_forecast"]["status"] == "WATCHLIST"
+    assert result["primary_forecast"]["status"] == "INSUFFICIENT_DATA"
     assert result["primary_forecast"]["odds"] is None
 
 
