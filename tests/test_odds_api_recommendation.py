@@ -362,3 +362,57 @@ def test_event_specific_markets_do_not_synthesize_no_vig_across_bookmakers():
     assert prices["btts_yes"]["no_vig_probability"] is None
     assert prices["btts_no"]["market_complete"] is False
     assert prices["btts_no"]["no_vig_probability"] is None
+
+
+
+@pytest.mark.asyncio
+async def test_loader_requests_event_markets_only_after_exact_fixture_match(monkeypatch):
+    calls = []
+
+    async def fake_featured(sport_key, *, regions, markets, bookmakers=None):
+        assert markets == "h2h,totals"
+        return {"success": True, "retrieved_at": "2026-12-06T15:55:00Z", "quota": {"remaining": 490},
+                "data": [_event()]}
+
+    async def fake_event(sport_key, event_id, *, regions, markets, bookmakers=None):
+        calls.append((sport_key, event_id, regions))
+        extra = _event()
+        extra["bookmakers"] = [{
+            "key": "book_a", "title": "Book A",
+            "markets": [{"key":"btts","outcomes":[{"name":"Yes","price":1.8},{"name":"No","price":2.0}]}],
+        }]
+        return {"success": True, "retrieved_at": "2026-12-06T15:56:00Z",
+                "quota": {"remaining": 484, "last_cost": 6}, "data": [extra]}
+
+    async def unexpected_api_football(*args, **kwargs):
+        raise AssertionError("API-Football fallback must not run when Odds API matched.")
+
+    monkeypatch.setattr(recommendation, "get_the_odds_api_soccer_odds", fake_featured)
+    monkeypatch.setattr(recommendation, "get_the_odds_api_soccer_event_odds", fake_event)
+    monkeypatch.setattr(recommendation, "api_request", unexpected_api_football)
+
+    result = await recommendation._load_fixture_odds({"fixture": FIXTURE})
+    assert calls == [("soccer_epl", "odds-event-1", "eu")]
+    assert result["best_prices"]["btts_yes"]["odds"] == 1.8
+    assert result["provider_quota"]["remaining"] == 484
+    assert result["provider_match"]["additional_markets_status"] == "AVAILABLE"
+
+
+@pytest.mark.asyncio
+async def test_loader_skips_additional_markets_when_free_quota_is_low(monkeypatch):
+    calls = []
+
+    async def fake_featured(*args, **kwargs):
+        return {"success": True, "retrieved_at": "2026-12-06T15:55:00Z",
+                "quota": {"remaining": 4}, "data": [_event()]}
+
+    async def fake_event(*args, **kwargs):
+        calls.append(True)
+        raise AssertionError("additional event markets must be skipped below reserve")
+
+    monkeypatch.setattr(recommendation, "get_the_odds_api_soccer_odds", fake_featured)
+    monkeypatch.setattr(recommendation, "get_the_odds_api_soccer_event_odds", fake_event)
+    result = await recommendation._load_fixture_odds({"fixture": FIXTURE})
+    assert calls == []
+    assert result["provider_match"]["additional_markets_status"] == "SKIPPED_LOW_QUOTA"
+    assert result["best_prices"]["home_win"]["odds"] == 2.10
