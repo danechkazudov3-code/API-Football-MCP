@@ -5,7 +5,65 @@ supplied by a separately implemented model.
 """
 from __future__ import annotations
 import math
+from datetime import datetime, timezone
 from typing import Any
+
+
+DEFAULT_MAX_QUOTE_AGE_SECONDS = 30 * 60
+
+
+def _parse_timestamp(value: Any) -> datetime | None:
+    if isinstance(value, datetime):
+        parsed = value
+    elif isinstance(value, (int, float)) and not isinstance(value, bool):
+        try:
+            parsed = datetime.fromtimestamp(float(value), tz=timezone.utc)
+        except (OverflowError, OSError, ValueError):
+            return None
+    elif isinstance(value, str) and value.strip():
+        try:
+            parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+        except ValueError:
+            return None
+    else:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
+def classify_quote_freshness(
+    provider_updated_at: Any,
+    odds_observed_at: Any,
+    *,
+    max_age_seconds: int = DEFAULT_MAX_QUOTE_AGE_SECONDS,
+    future_tolerance_seconds: int = 300,
+) -> dict[str, Any]:
+    """Classify a quote against its provider update time, preserving stale prices."""
+    if max_age_seconds <= 0 or future_tolerance_seconds < 0:
+        raise ValueError("Quote freshness limits must be positive/non-negative.")
+    updated = _parse_timestamp(provider_updated_at)
+    observed = _parse_timestamp(odds_observed_at)
+    result = {
+        "quote_freshness_status": "UNKNOWN",
+        "quote_freshness_age_seconds": None,
+        "quote_freshness_max_age_seconds": max_age_seconds,
+        "quote_actionable": False,
+    }
+    if updated is None or observed is None:
+        return result
+
+    age_seconds = (observed - updated).total_seconds()
+    result["quote_freshness_age_seconds"] = round(age_seconds, 1)
+    if age_seconds < -future_tolerance_seconds:
+        result["quote_freshness_status"] = "FUTURE_TIMESTAMP"
+    elif age_seconds > max_age_seconds:
+        result["quote_freshness_status"] = "STALE"
+    else:
+        result["quote_freshness_status"] = "FRESH"
+        result["quote_freshness_age_seconds"] = max(0.0, round(age_seconds, 1))
+        result["quote_actionable"] = True
+    return result
 
 
 def evaluate_candidate(
@@ -152,7 +210,19 @@ def evaluate_candidate(
     else:
         result["model_market_disagreement_warning"] = False
 
-    result["status"] = status
+    freshness_status = result.get("quote_freshness_status")
+    if freshness_status is not None:
+        result["quote_actionable"] = freshness_status == "FRESH"
+        if freshness_status != "FRESH":
+            result["status_before_quote_freshness"] = status
+            result["status"] = "INSUFFICIENT_DATA"
+            reasons.append(
+                "Bookmaker quote is not confirmed fresh "
+                f"(freshness status: {freshness_status}); keep the price visible "
+                "but do not treat its EV as actionable."
+            )
+
+    result["status"] = result.get("status", status)
     result["reasons"] = reasons
     return result
 
