@@ -227,3 +227,17 @@ async def test_event_odds_endpoint_validates_event_and_requests_only_allowlisted
     )
     assert invalid["success"] is False
     assert "supported event market keys" in invalid["error"]
+
+
+
+@pytest.mark.asyncio
+async def test_event_odds_rejects_unsafe_event_id_before_request(monkeypatch):
+    async def fail_if_called(*args, **kwargs):
+        raise AssertionError("invalid event id must be rejected before network call")
+
+    monkeypatch.setattr(odds_api, "_get", fail_if_called)
+    result = await odds_api.get_the_odds_api_soccer_event_odds(
+        "soccer_epl", "event-123?markets=h2h"
+    )
+    assert result["success"] is False
+    assert "provider event ID" in result["error"]
