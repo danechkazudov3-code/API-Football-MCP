@@ -53,9 +53,11 @@ def test_same_day_results_do_not_leak_into_other_same_day_forecasts(monkeypatch)
     import tools.backtesting as backtesting
 
     observed_home_matches = []
+    observed_venue_flags = []
 
     def fake_forecast(home_form, away_form, *, home_team_rates=None, away_team_rates=None, league_baseline, home_advantage):
         observed_home_matches.append(home_form.get("matches", []))
+        observed_venue_flags.append((home_form.get("venue_specific"), away_form.get("venue_specific")))
         return {
             "available": True,
             "market_probabilities": {
@@ -82,6 +84,7 @@ def test_same_day_results_do_not_leak_into_other_same_day_forecasts(monkeypatch)
     assert len(observed_home_matches) == 2
     assert all(len(rows) == 1 for rows in observed_home_matches)
     assert all(rows[0]["date"].startswith("2025-01-01") for rows in observed_home_matches)
+    assert observed_venue_flags == [(False, False), (False, False)]
 
 
 def test_season_team_rates_require_three_prior_matches_at_each_venue():
