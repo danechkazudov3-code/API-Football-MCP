@@ -78,6 +78,58 @@ def _market_group(selection_key: str) -> str | None:
             return group
     return None
 
+def _candidate_selection_key(candidate: dict[str, Any]) -> str | None:
+    """Map every model-generated market label to its stable probability key."""
+    market = str(candidate.get("market") or "").strip().casefold()
+    selection = str(candidate.get("selection") or "").strip().casefold()
+
+    fixed = {
+        ("1x2", "home win"): "home_win",
+        ("1x2", "draw"): "draw",
+        ("1x2", "away win"): "away_win",
+        ("double chance", "1x"): "double_chance_1x",
+        ("double chance", "x2"): "double_chance_x2",
+        ("double chance", "12"): "double_chance_12",
+        ("both teams to score", "yes"): "btts_yes",
+        ("both teams to score", "no"): "btts_no",
+    }
+    if (market, selection) in fixed:
+        return fixed[(market, selection)]
+
+    total = re.fullmatch(r"total goals (\d+(?:\.\d+)?)", market)
+    if total:
+        line = total.group(1).replace(".", "_")
+        outcome = re.fullmatch(r"(over|under)\s+\d+(?:\.\d+)?", selection)
+        if outcome:
+            return f"{outcome.group(1)}_{line}"
+
+    team_total = re.fullmatch(r"(home|away) team total (\d+(?:\.\d+)?)", market)
+    if team_total:
+        side, raw_line = team_total.groups()
+        line = raw_line.replace(".", "_")
+        outcome = re.fullmatch(r"(over|under)\s+\d+(?:\.\d+)?", selection)
+        if outcome:
+            return f"{side}_team_{outcome.group(1)}_{line}"
+
+    asian = re.fullmatch(r"asian handicap (home|away) team ([+-]\d+(?:\.\d+)?)", market)
+    if asian:
+        side, raw_handicap = asian.groups()
+        handicap = float(raw_handicap)
+        sign = "plus" if handicap > 0 else "minus"
+        suffix = str(abs(handicap)).replace(".", "_")
+        return f"asian_{side}_{sign}_{suffix}"
+
+    european = re.fullmatch(r"european handicap (home|away) team ([+-]\d+(?:\.\d+)?)", market)
+    if european:
+        side, raw_handicap = european.groups()
+        handicap = float(raw_handicap)
+        sign = "plus" if handicap > 0 else "minus"
+        suffix = str(abs(handicap)).replace(".", "_")
+        outcome = selection.rsplit(" ", 1)[-1]
+        if outcome in {"win", "draw", "lose"}:
+            return f"european_{side}_{sign}_{suffix}_{outcome}"
+    return None
+
 
 def extract_best_prices(
     odds_response: dict[str, Any],
@@ -740,17 +792,10 @@ async def predict_open_matchday_entry(
     else:
         odds_error = "The Odds API does not have a configured sport key for this league."
 
-    selection_keys = {
-        ("1X2", "Home win"): "home_win",
-        ("1X2", "Draw"): "draw",
-        ("1X2", "Away win"): "away_win",
-        ("Total goals 2.5", "Over 2.5"): "over_2_5",
-        ("Total goals 2.5", "Under 2.5"): "under_2_5",
-    }
     candidates = []
     for original in forecast.get("candidates") or []:
         candidate = dict(original)
-        selection_key = selection_keys.get((candidate.get("market"), candidate.get("selection")))
+        selection_key = _candidate_selection_key(candidate)
         quote = best_prices.get(selection_key) if selection_key else None
         if quote:
             candidate.update(quote)
@@ -1001,18 +1046,7 @@ async def _predict_match_bet(
 
     for item in forecast.get("candidates") or []:
         candidate = dict(item)
-        market_key = next(
-            (key for key, label in {
-                "home_win": "Home win", "draw": "Draw", "away_win": "Away win",
-                "over_2_5": "Over 2.5", "under_2_5": "Under 2.5",
-                "btts_yes": "Yes", "btts_no": "No",
-            }.items() if label == candidate.get("selection") and (
-                (key in {"home_win", "draw", "away_win"} and candidate.get("market") == "1X2")
-                or (key in {"over_2_5", "under_2_5"} and candidate.get("market") == "Total goals 2.5")
-                or (key in {"btts_yes", "btts_no"} and candidate.get("market") == "Both teams to score")
-            )),
-            None,
-        )
+        market_key = _candidate_selection_key(candidate)
         price = best_prices.get(market_key) if market_key else None
         if price:
             candidate.update(price)
