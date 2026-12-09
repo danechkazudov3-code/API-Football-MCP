@@ -5,6 +5,7 @@ supplied by a separately implemented model.
 """
 from __future__ import annotations
 import math
+from datetime import datetime, timezone
 from typing import Any
 
 
@@ -15,6 +16,8 @@ def evaluate_candidate(
     min_expected_value: float = 0.03,
     min_probability: float = 0.0,
     min_edge: float = 0.0,
+    require_quote_freshness: bool = False,
+    max_quote_age_seconds: int = 900,
 ) -> dict[str, Any]:
     """Calculate pricing metrics and assign a visible recommendation status."""
     result = dict(candidate)
@@ -116,6 +119,58 @@ def evaluate_candidate(
             else:
                 status = "NO_BET"
                 reasons = ["Point estimate is positive, but conservative EV misses the threshold."]
+
+    # A retrieved price is not necessarily a current bookmaker price. When
+    # production callers require freshness, compare the provider's market update
+    # timestamp with the time this response was retrieved. Missing or malformed
+    # timestamps cannot support an actionable price.
+    if require_quote_freshness:
+        def _timestamp(value: Any) -> datetime | None:
+            if not isinstance(value, str) or not value.strip():
+                return None
+            try:
+                parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+            except ValueError:
+                return None
+            if parsed.tzinfo is None:
+                parsed = parsed.replace(tzinfo=timezone.utc)
+            return parsed.astimezone(timezone.utc)
+
+        observed_at = _timestamp(result.get("odds_observed_at"))
+        provider_updated_at = _timestamp(result.get("provider_updated_at"))
+        if max_quote_age_seconds <= 0 or observed_at is None or provider_updated_at is None:
+            freshness = "UNKNOWN"
+            quote_age_seconds = None
+            freshness_reason = "Quote freshness cannot be verified because provider update or retrieval timestamp is missing/invalid."
+        else:
+            quote_age_seconds = (observed_at - provider_updated_at).total_seconds()
+            if quote_age_seconds < -60:
+                freshness = "UNKNOWN"
+                freshness_reason = "Provider update timestamp is materially later than retrieval time."
+            elif quote_age_seconds > max_quote_age_seconds:
+                freshness = "STALE"
+                freshness_reason = (
+                    f"Provider quote was already {int(quote_age_seconds)} seconds old when retrieved; "
+                    f"maximum permitted age is {max_quote_age_seconds} seconds."
+                )
+            else:
+                freshness = "FRESH"
+                quote_age_seconds = max(0, int(quote_age_seconds))
+                freshness_reason = None
+
+        result["quote_freshness_status"] = freshness
+        result["quote_age_seconds"] = (
+            int(quote_age_seconds) if quote_age_seconds is not None else None
+        )
+        result["quote_freshness_reason"] = freshness_reason
+        if freshness == "STALE":
+            status = "NO_BET"
+            reasons.append("Stale bookmaker price: " + str(freshness_reason))
+        elif freshness == "UNKNOWN" and status in {"VALUE_BET", "LEAN"}:
+            status = "INSUFFICIENT_DATA"
+            reasons.append("Unverified bookmaker price freshness: " + str(freshness_reason))
+    else:
+        result.setdefault("quote_freshness_status", "NOT_CHECKED")
 
     # Keep unusually generous bookmaker prices visible, but explicitly warn that
     # their point-estimate EV may be driven by a stale, limited, or erroneous quote.
