@@ -418,3 +418,29 @@ async def test_loader_skips_additional_markets_when_free_quota_is_low(monkeypatc
     assert calls == []
     assert result["provider_match"]["additional_markets_status"] == "SKIPPED_LOW_QUOTA"
     assert result["best_prices"]["home_win"]["odds"] == 2.10
+
+
+
+@pytest.mark.parametrize(
+    ("market", "selection", "expected"),
+    [
+        ("1X2", "Home win", "home_win"),
+        ("Double chance", "1X", "double_chance_1x"),
+        ("Double chance", "X2", "double_chance_x2"),
+        ("Double chance", "12", "double_chance_12"),
+        ("Total goals 1.5", "Over 1.5", "over_1_5"),
+        ("Total goals 3.5", "Under 3.5", "under_3_5"),
+        ("Both teams to score", "Yes", "btts_yes"),
+        ("Home team total 1.5", "Over 1.5", "home_team_over_1_5"),
+        ("Away team total 2.5", "Under 2.5", "away_team_under_2_5"),
+        ("Asian handicap home team -0.5", "Home team -0.5", "asian_home_minus_0_5"),
+        ("Asian handicap away team +1.5", "Away team +1.5", "asian_away_plus_1_5"),
+        ("European handicap home team -1.0", "Home team -1.0 win", "european_home_minus_1_0_win"),
+        ("European handicap away team +1.0", "Away team +1.0 draw", "european_away_plus_1_0_draw"),
+    ],
+)
+def test_candidate_selection_key_maps_expanded_markets(market, selection, expected):
+    assert recommendation._candidate_selection_key({
+        "market": market,
+        "selection": selection,
+    }) == expected
