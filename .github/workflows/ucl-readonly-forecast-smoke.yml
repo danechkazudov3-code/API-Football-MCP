@@ -1,24 +1,8 @@
 name: UCL read-only forecast smoke
 
 on:
-  push:
-    branches: [test/ucl-live-readonly-forecast, feature/prediction-engine]
-    paths:
-      - "scripts/ucl_readonly_forecast_smoke.py"
-      - "tools/pitchapi_provider.py"
-      - "tools/recommendation.py"
-      - "tools/open_matchday_provider.py"
-      - "tools/poisson_model.py"
-      - ".github/workflows/ucl-readonly-forecast-smoke.yml"
-  pull_request:
-    branches: [feature/prediction-engine]
-    paths:
-      - "scripts/ucl_readonly_forecast_smoke.py"
-      - "tools/pitchapi_provider.py"
-      - "tools/recommendation.py"
-      - "tools/open_matchday_provider.py"
-      - "tools/poisson_model.py"
-      - ".github/workflows/ucl-readonly-forecast-smoke.yml"
+  # Live calls consume the limited free The Odds API quota. Run this smoke
+  # manually when a live provider check is intentionally needed.
   workflow_dispatch:
 
 permissions:
