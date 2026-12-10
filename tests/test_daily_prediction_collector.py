@@ -191,3 +191,63 @@ async def test_champions_league_uses_full_fixture_cap_and_real_form_path(monkeyp
     assert result["journal_recorded"] == 1
     assert writes[0]["data_source"] == "open-matchday"
     assert writes[0]["model_validated"] is False
+
+
+@pytest.mark.asyncio
+async def test_odds_provider_failure_is_reported_after_forecasts_are_journaled(monkeypatch):
+    from datetime import date
+
+    monkeypatch.delenv("GITHUB_RUN_ID", raising=False)
+    monkeypatch.setenv("THE_ODDS_API_KEY", "test-key")
+    monkeypatch.setenv("PREDICTION_JOURNAL_DATABASE_URL", "postgresql://test/test")
+    monkeypatch.setattr(collector, "LEAGUES", {39: ("ENG_1", "Premier League")})
+    monkeypatch.setattr(collector, "_THE_ODDS_API_SPORTS_BY_LEAGUE_ID", {39: "soccer_epl"})
+    fixture = {
+        "fixture": {
+            "id": "open-matchday:39:2026-12-10:Arsenal:Chelsea",
+            "date": "2026-12-10T19:00:00+00:00",
+            "league": {"id": 39, "name": "Premier League", "season": 2026},
+            "teams": {"home": {"name": "Arsenal"}, "away": {"name": "Chelsea"}},
+        }
+    }
+    writes = []
+
+    async def fake_fixtures(*args):
+        return {"success": True, "fixtures": [fixture]}
+
+    async def fake_odds(*args, **kwargs):
+        return {
+            "success": False,
+            "error": "The Odds API rejected the configured key (HTTP 401).",
+            "request_sent": True,
+        }
+
+    async def fake_prediction(entry, **kwargs):
+        return {
+            "success": True,
+            "fixture": entry["fixture"],
+            "forecast": {"available": True},
+            "candidates": [{"model_probability": 0.58, "status": "INSUFFICIENT_DATA"}],
+            "model_validated": False,
+        }
+
+    def fake_record(reports, **kwargs):
+        writes.extend(reports)
+        return {"enabled": True, "recorded": len(reports)}
+
+    monkeypatch.setattr(collector, "fetch_open_matchday_scan", fake_fixtures)
+    monkeypatch.setattr(collector, "get_the_odds_api_soccer_odds", fake_odds)
+    monkeypatch.setattr(collector, "predict_open_matchday_entry", fake_prediction)
+    monkeypatch.setattr(collector, "record_scan_reports", fake_record)
+
+    result = await collector.collect_daily_predictions(
+        scan_date=date(2026, 12, 10), days_ahead=1, max_fixtures_per_league=5
+    )
+
+    assert result["success"] is False
+    assert result["status"] == "COLLECTION_RECORDED_WITH_PROVIDER_ERRORS"
+    assert result["provider_errors"] == 1
+    assert result["journal_recorded"] == 1
+    assert len(writes) == 1
+    assert result["leagues"][0]["odds_provider_status"] == "UNAVAILABLE"
+    assert "HTTP 401" in result["leagues"][0]["odds_provider_error"]
