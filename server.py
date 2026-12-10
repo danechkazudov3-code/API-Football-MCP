@@ -1,4 +1,4 @@
-"""API-Football MCP Server — comprehensive MCP server for API-Football v3."""
+"""MyAnalytics Football MCP Server with policy-controlled data providers."""
 
 import argparse
 import os
@@ -9,10 +9,10 @@ from mcp.server.fastmcp import FastMCP
 mcp = FastMCP(
     "API-Football",
     instructions=(
-        "Football/soccer data server powered by API-Football v3. "
+        "MyAnalytics Football multi-source data server. "
         "For a match specified by team names, call predict_match_by_names(home_team, away_team, match_date) "
         "to resolve the fixture and fetch bookmaker odds automatically; if names or fixture are ambiguous, "
-        "it returns candidates instead of guessing. For a known fixture ID, use analyze_match and predict_match_bet. "
+        "it returns candidates instead of guessing. Do not use legacy API-Football fixture/analyzer tools: they return SOURCE_NOT_APPROVED and make no provider request. "
         "Use search_team, search_player, search_league, search_coach, or search_venue "
         "to find IDs by name before calling other tools. "
         "Most tools require numeric IDs (team, player, league, fixture). "
