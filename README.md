@@ -314,7 +314,8 @@ A small password-protected browser interface is available at `/tester` on the de
 The Odds API is the primary bookmaker-odds source. Configure THE_ODDS_API_KEY
 to use its read-only MCP tools. API-Football odds are a labelled fallback only
 when their data is actually available; bookmaker quotes are never silently
-substituted or combined.
+substituted or combined. A free sports-catalogue refresh checks remaining credits;
+credit-consuming requests are blocked when the known balance is below request cost.
 
 For fixtures, completed results and basic statistics, the forecast scan now
 prefers Sportradar Soccer v4 when SPORTRADAR_API_KEY is configured. Until a
