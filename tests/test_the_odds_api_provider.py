@@ -307,7 +307,6 @@ async def test_free_catalogue_refreshes_quota_after_monthly_renewal(monkeypatch)
     import tools.the_odds_api_provider as provider
 
     monkeypatch.setenv("THE_ODDS_API_KEY", "test-key")
-    monkeypatch.delenv("THE_ODDS_API_CREDITS_REMAINING", raising=False)
     monkeypatch.setattr(provider, "_LAST_KNOWN_QUOTA_REMAINING", None)
 
     class Response:
