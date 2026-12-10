@@ -102,6 +102,4 @@ Credit-consuming odds endpoints are blocked when the most recently observed
 remaining balance is below the request cost (number of requested markets times
 number of regions). The free `/sports` catalogue endpoint is still available
 and refreshes the latest quota headers without spending monthly odds credits.
-The service starts with `THE_ODDS_API_CREDITS_REMAINING=0` as an operator seed
-because the last recorded balance was exhausted. A fresh catalogue response
-with a renewed balance supersedes that seed for the running process.
+The service starts with `THE_ODDS_API_CREDITS_REMAINING=0` as a conservative fail-closed seed because the current balance is unknown. The last verified diagnostic (2026-12-04) reported 489 remaining / 11 used; that is historical, not a current balance. A fresh free catalogue response supersedes the seed for the running process.
