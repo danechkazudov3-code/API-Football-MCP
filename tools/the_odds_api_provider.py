@@ -6,6 +6,7 @@ verified. Credentials are sent in the x-api-key header and never returned.
 """
 from __future__ import annotations
 
+import math
 import os
 import re
 from datetime import datetime, timezone
@@ -86,18 +87,26 @@ async def _get(path: str, params: dict[str, Any] | None = None) -> dict[str, Any
     }
     global _LAST_KNOWN_QUOTA_REMAINING
     is_odds_request = path.rstrip("/").endswith("/odds")
+    if is_odds_request and _LAST_KNOWN_QUOTA_REMAINING is None:
+        # /sports is free and returns current quota headers. Refresh before every
+        # process's first odds request; never spend credits with an unknown balance.
+        await _get("/sports")
     if is_odds_request:
         remaining = _LAST_KNOWN_QUOTA_REMAINING
-        if remaining is None:
-            raw_remaining = os.getenv("THE_ODDS_API_CREDITS_REMAINING")
-            try:
-                remaining = int(raw_remaining) if raw_remaining is not None else None
-            except (TypeError, ValueError):
-                remaining = None
         markets = [x for x in str(clean_params.get("markets") or "").split(",") if x]
+        bookmakers = [x for x in str(clean_params.get("bookmakers") or "").split(",") if x]
         regions = [x for x in str(clean_params.get("regions") or "").split(",") if x]
-        required_credits = max(1, len(markets)) * max(1, len(regions))
-        if remaining is not None and remaining < required_credits:
+        region_units = math.ceil(len(bookmakers) / 10) if bookmakers else max(1, len(regions))
+        required_credits = max(1, len(markets)) * region_units
+        if remaining is None:
+            return _result(
+                success=False,
+                error="Odds request skipped: current quota could not be verified from the free sports catalogue.",
+                quota={"remaining": None, "used": None, "last_cost": 0},
+                request_sent=False,
+                quota_guarded=True,
+            )
+        if remaining < required_credits:
             return _result(
                 success=False,
                 error=f"Odds request skipped: only {remaining} credits remain; {required_credits} required.",
