@@ -168,11 +168,11 @@ async def get_sportradar_match_summary(sport_event_id: str) -> dict[str, Any]:
 
 # Internal scan integration: Sportradar is the primary fixture/results source.
 LEAGUE_NAME_MAP = {
-    39: ("Premier League",),
-    140: ("La Liga", "Primera Division"),
-    135: ("Serie A",),
-    78: ("Bundesliga",),
-    61: ("Ligue 1", "Ligue 1 Uber Eats"),
+    39: ("Premier League", "English Premier League"),
+    140: ("La Liga", "LaLiga", "Primera Division", "Spanish La Liga"),
+    135: ("Serie A", "Italian Serie A"),
+    78: ("Bundesliga", "German Bundesliga"),
+    61: ("Ligue 1", "Ligue 1 Uber Eats", "French Ligue 1"),
     2: ("UEFA Champions League", "Champions League"),
     3: ("UEFA Europa League", "Europa League"),
 }
