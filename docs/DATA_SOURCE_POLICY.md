@@ -16,7 +16,7 @@ This document is the repository's operational source-of-truth policy. Provider s
 
 - The Odds API adapter is implemented and deployed.
 - It reports x-requests-remaining, x-requests-used, and x-requests-last when the provider supplies them.
-- The latest verified Render diagnostic (2026-12-04 19:11 UTC) reported 489 credits remaining / 11 used. This is historical, not a current balance. Render seeds the quota guard at 0 until the free /sports catalogue supplies fresh quota headers during a normal scan; no credit-consuming odds request is sent while the balance is unknown.
+- The latest verified Render diagnostic (2026-12-04 19:11 UTC) reported 489 credits remaining / 11 used. This is historical, not a current balance. Before credit-consuming requests, the adapter refreshes quota through the free /sports catalogue; requests are blocked if the current balance cannot be verified or is below estimated cost.
 - The 15-minute freshness gate is deployed. Stale prices remain visible for audit but are not actionable; missing or unverifiable update timestamps cannot support LEAN/VALUE_BET.
 - API-Football odds are only a labelled fallback. No PARI integration is permitted.
 
