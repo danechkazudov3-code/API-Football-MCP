@@ -88,7 +88,7 @@ async def analyze_match(fixture_id: str) -> dict[str, Any]:
 
     data = summary.get("data") or {}
     event = data.get("event") or {}
-    competition = data.get("competition") or {}
+    competition = event.get("competition") or data.get("competition") or {}
     kickoff = str(event.get("start_time") or "")
     try:
         match_day = date.fromisoformat(kickoff[:10])
