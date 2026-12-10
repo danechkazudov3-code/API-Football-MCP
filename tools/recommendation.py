@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import math
-import os
 import re
 import unicodedata
 from datetime import datetime, timezone
@@ -17,8 +16,7 @@ from tools.the_odds_api_provider import (
     get_the_odds_api_soccer_odds,
     get_the_odds_api_soccer_event_odds,
 )
-from tools.poisson_model import adjust_recent_form_for_opponents, adjust_recent_xg_form, forecast_from_recent_form
-from tools.pitchapi_provider import _fetch_team_xg_form
+from tools.poisson_model import adjust_recent_form_for_opponents, forecast_from_recent_form
 from tools.prediction_journal import record_scan_reports
 
 
@@ -739,30 +737,15 @@ async def predict_open_matchday_entry(
         entry.get("model_away_form") or entry.get("away_form") or {},
         opponent_strengths,
     )
+    # StatZ is the designated xG/xGA source, but its currently documented
+    # connector does not expose raw team-match xG/xGA observations. Do not
+    # substitute another provider or feed model projections into this input.
     xg_provider_result: dict[str, Any] = {
         "success": False,
-        "status": "NOT_APPLICABLE" if league_id != 2 else "NOT_CONFIGURED",
-        "provider": "PitchAPI",
+        "status": "UNAVAILABLE",
+        "provider": "StatZ",
+        "error": "No verified machine-readable StatZ xG/xGA feed is currently available.",
     }
-    if league_id == 2 and os.getenv("PITCHAPI_API_KEY", "").strip():
-        try:
-            xg_provider_result = await _fetch_team_xg_form(
-                "Champions League",
-                str(home_team.get("name") or ""),
-                str(away_team.get("name") or ""),
-                history_matches=5,
-            )
-        except Exception as exc:
-            xg_provider_result = {
-                "success": False,
-                "status": "PROVIDER_ERROR",
-                "provider": "PitchAPI",
-                "error": f"PitchAPI enrichment failed: {type(exc).__name__}",
-            }
-        if xg_provider_result.get("success"):
-            xg_teams = xg_provider_result.get("teams") or {}
-            home_input.update(adjust_recent_xg_form(xg_teams.get("home")))
-            away_input.update(adjust_recent_xg_form(xg_teams.get("away")))
     forecast = forecast_from_recent_form(home_input, away_input)
     provider_response: dict[str, Any] = odds_response or {
         "success": False,
@@ -919,7 +902,7 @@ async def predict_open_matchday_entry(
         "odds_provider_match": provider_match,
         "odds_provider_quota": provider_response.get("quota"),
         "xg_provider": {
-            "provider": "PitchAPI",
+            "provider": "StatZ",
             "status": xg_provider_result.get("status"),
             "available": bool(xg_provider_result.get("success")),
             "used_for_model": bool(forecast.get("goal_rates", {}).get("xg_form_used")),
@@ -940,7 +923,7 @@ async def predict_open_matchday_entry(
             "lineups": {"available": False, "reason": "Not supplied by Open-Matchday."},
             "xg": {
                 "available": bool(xg_provider_result.get("success")),
-                "provider": "PitchAPI" if xg_provider_result.get("success") else None,
+                "provider": "StatZ",
                 "status": xg_provider_result.get("status"),
                 "used_for_model": bool(
                     forecast.get("goal_rates", {}).get("xg_form_used")
@@ -950,7 +933,7 @@ async def predict_open_matchday_entry(
                 "error": xg_provider_result.get("error"),
                 "reason": (
                     None if xg_provider_result.get("success") else
-                    "PitchAPI xG/xGA is optional; the forecast falls back to actual-goals form."
+                    "StatZ does not currently expose a verified raw xG/xGA feed; no substitute provider is used."
                 ),
             },
         },
@@ -958,7 +941,7 @@ async def predict_open_matchday_entry(
         "data_limitations": [
             "Open-Matchday is a daily snapshot, not a live feed.",
             (
-                "Recent actual goals come from Open-Matchday; team xG/xGA comes from PitchAPI shot-level data."
+                "Recent form is based on actual goals; StatZ raw xG/xGA is not yet available through a verified feed."
                 if xg_provider_result.get("success") else
                 "Recent form is based on actual goals and partial match statistics; xG/xGA is unavailable."
             ),
@@ -974,7 +957,7 @@ async def predict_open_matchday_entry(
             "or validated as a profitable betting strategy."
             if not forecast.get("available") else
             (
-                "Experimental Poisson forecast using PitchAPI xG/xGA blended with recent actual goals. "
+                 "Experimental goals-based Poisson forecast. "
                 if forecast.get("goal_rates", {}).get("xg_form_used") else
                 "Experimental goals-based Poisson forecast. "
             )
