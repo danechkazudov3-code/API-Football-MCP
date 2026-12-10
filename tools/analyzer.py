@@ -1,20 +1,10 @@
 """Aggregated matchup-first analysis for a single football fixture."""
 from __future__ import annotations
 
-import asyncio
 from datetime import datetime
 from typing import Any
 
-from api_client import api_request, _error_response
 from server import mcp
-from tools.poisson_model import (
-    extract_team_rates,
-    extract_league_goal_baseline,
-    extract_standings_team_strengths,
-    adjust_recent_form_for_opponents,
-    forecast_from_recent_form,
-)
-
 
 FINISHED = {"FT", "AET", "PEN"}
 
