@@ -278,15 +278,24 @@ async def test_free_catalogue_refreshes_quota_after_monthly_renewal(monkeypatch)
         def json(self):
             return [{"key": "soccer_epl", "group": "Soccer", "active": True}]
 
+    calls = []
+
     class Client:
         def __init__(self, *args, **kwargs): pass
         async def __aenter__(self): return self
         async def __aexit__(self, *args): return None
-        async def get(self, *args, **kwargs): return Response()
+        async def get(self, path, **kwargs):
+            calls.append(path)
+            return Response()
 
     monkeypatch.setattr(provider.httpx, "AsyncClient", Client)
     catalogue = await provider.get_the_odds_api_soccer_sports()
     assert catalogue["success"] is True
     assert catalogue["quota"]["remaining"] == 500
     assert provider._LAST_KNOWN_QUOTA_REMAINING == 500
+    odds = await provider.get_the_odds_api_soccer_odds(
+        "soccer_epl", regions="eu", markets="h2h,totals"
+    )
+    assert odds["request_sent"] is True
+    assert calls == ["/sports", "/sports/soccer_epl/odds"]
 
