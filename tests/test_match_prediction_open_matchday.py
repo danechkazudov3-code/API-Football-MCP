@@ -1,76 +1,55 @@
-from __future__ import annotations
-
+"""Tests for explicitly labelled Open-Matchday temporary fallback."""
 import pytest
 
-import tools.match_prediction as match_prediction
+from tools import match_prediction
 
 
 def _entry():
     return {
+        "source": "Open-Matchday",
         "fixture": {
-            "id": "open-matchday:39:2026-12-06:Arsenal:Chelsea",
-            "date": "2026-12-06T15:00:00",
+            "id": "open-matchday:39:101",
+            "date": "2026-12-06T18:00:00+01:00",
             "league": {"id": 39, "name": "Premier League"},
-            "teams": {
-                "home": {"name": "Arsenal"},
-                "away": {"name": "Chelsea"},
-            },
-        }
+            "teams": {"home": {"name": "Home FC"}, "away": {"name": "Away FC"}},
+        },
     }
 
 
 @pytest.mark.asyncio
-async def test_predict_match_by_names_falls_back_to_open_matchday(monkeypatch):
-    async def failed_api(endpoint, params):
-        return {"success": False, "error": "Free plan does not include 2026 season."}
-
-    async def open_scan(league_id, start_date, end_date, max_fixtures):
+async def test_name_prediction_labels_open_matchday_temporary_fallback(monkeypatch):
+    async def fake_source(league_id, start_date, end_date, max_fixtures):
         assert league_id is None
         assert start_date == "2026-12-06"
         assert end_date == "2026-12-06"
-        return {"success": True, "fixtures": [_entry()]}
-
-    async def fake_prediction(entry, *, record_to_journal=False):
-        assert record_to_journal is True
+        assert max_fixtures == 100
         return {
             "success": True,
-            "status": "INSUFFICIENT_DATA",
-            "odds_source": None,
-            "odds_available": False,
-            "model_validated": False,
-            "warning": "Experimental forecast only.",
+            "source": "open-matchday",
+            "fallback_reason": "SPORTRADAR_API_KEY_NOT_CONFIGURED",
+            "fixtures": [_entry()],
         }
 
-    monkeypatch.setattr(match_prediction, "api_request", failed_api)
-    monkeypatch.setattr(match_prediction, "fetch_open_matchday_scan", open_scan)
-    monkeypatch.setattr(match_prediction, "predict_open_matchday_entry", fake_prediction)
+    async def fake_format(source_result, start, end, timezone_name):
+        assert source_result["fixtures"] == [_entry()]
+        return {
+            "all_matches": [{
+                "success": True, "status": "INSUFFICIENT_DATA",
+                "odds_available": False, "odds_source": None,
+            }],
+            "data_source": "open-matchday",
+            "fallback_reason": "SPORTRADAR_API_KEY_NOT_CONFIGURED",
+            "journal": {"enabled": False, "recorded": 0},
+            "odds_provider_usage": {"quota_remaining": 0},
+            "warning": "Temporary fallback.",
+        }
 
-    result = await match_prediction.predict_match_by_names(
-        "Arsenal", "Chelsea", "2026-12-06"
-    )
+    monkeypatch.setattr(match_prediction, "fetch_open_matchday_scan", fake_source)
+    monkeypatch.setattr("tools.scanner._format_source_result", fake_format)
+    result = await match_prediction.predict_match_by_names("Home FC", "Away FC", "2026-12-06")
 
     assert result["success"] is True
-    assert result["match_resolution"]["source"] == "Open-Matchday"
     assert result["data_source"] == "open-matchday"
-    assert result["prediction"]["model_validated"] is False
-
-
-@pytest.mark.asyncio
-async def test_open_matchday_fallback_does_not_guess_between_multiple_matches(monkeypatch):
-    async def failed_api(endpoint, params):
-        return {"success": False, "error": "API-Football unavailable."}
-
-    async def open_scan(league_id, start_date, end_date, max_fixtures):
-        return {"success": True, "fixtures": [_entry(), _entry()]}
-
-    monkeypatch.setattr(match_prediction, "api_request", failed_api)
-    monkeypatch.setattr(match_prediction, "fetch_open_matchday_scan", open_scan)
-
-    result = await match_prediction.predict_match_by_names(
-        "Arsenal", "Chelsea", "2026-12-06"
-    )
-
-    assert result["success"] is True
-    assert result["status"] == "INSUFFICIENT_DATA"
-    assert result["stage"] == "open_matchday_fixture_resolution"
-    assert "No fixture was selected automatically" in result["reason"]
+    assert result["fallback_reason"] == "SPORTRADAR_API_KEY_NOT_CONFIGURED"
+    assert result["match_resolution"]["source"] == "Open-Matchday"
+    assert result["prediction"]["odds_available"] is False

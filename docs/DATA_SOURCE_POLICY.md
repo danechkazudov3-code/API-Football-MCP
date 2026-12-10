@@ -16,7 +16,7 @@ This document is the repository's operational source-of-truth policy. Provider s
 
 - The Odds API adapter is implemented and deployed.
 - It reports x-requests-remaining, x-requests-used, and x-requests-last when the provider supplies them.
-- The latest Render startup diagnostic currently available in logs is from 2026-12-04 19:11 UTC and reported 489 credits remaining / 11 used. This is a historical observation, not a current quota balance; the current balance is unknown until a subsequent authorized The Odds API response supplies its quota headers. Do not spend a request solely to refresh the balance.
+- The latest verified Render diagnostic (2026-12-04 19:11 UTC) reported 489 credits remaining / 11 used. This is historical, not a current balance. Render seeds the quota guard at 0 until the free /sports catalogue supplies fresh quota headers during a normal scan; no credit-consuming odds request is sent while the balance is unknown.
 - The 15-minute freshness gate is deployed. Stale prices remain visible for audit but are not actionable; missing or unverifiable update timestamps cannot support LEAN/VALUE_BET.
 - API-Football odds are only a labelled fallback. No PARI integration is permitted.
 
@@ -25,8 +25,8 @@ This document is the repository's operational source-of-truth policy. Provider s
 - A read-only Sportradar Soccer v4 adapter is implemented and deployed for daily schedules and match summaries.
 - Render does not currently have SPORTRADAR_API_KEY; the scan uses the explicitly labelled temporary Open-Matchday fallback. The adapter returns NOT_CONFIGURED and makes no request without the key.
 - Sportradar event IDs (sr:sport_event:<id>) are not API-Football numeric fixture IDs. A verified event-mapping and coverage layer is still required before the existing analyzer/fixture workflows can be switched.
-- The automatic `scan_best_bets` path now uses the approved results-source selector directly: Sportradar when the key is present, and explicitly labelled Open-Matchday only when the key is absent. It no longer queries API-Football fixtures or results.
-- Other legacy API-Football fixture/analyzer MCP tools remain to be migrated or deprecated; they are not used by the automatic scanner. Do not describe the entire source migration as complete.
+- The automatic `scan_best_bets` and name-resolved `predict_match_by_names` paths use the approved results-source selector: Sportradar when configured, explicitly labelled Open-Matchday only when the key is absent. These paths do not query API-Football fixtures or results.
+- Other legacy API-Football fixture/analyzer MCP tools remain to be migrated or deprecated; they are not used by the automatic scanner or name-resolved prediction workflow. Do not describe the entire source migration as complete.
 
 ### xG/xGA
 
