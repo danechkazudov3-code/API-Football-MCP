@@ -214,3 +214,41 @@ def test_large_model_market_disagreement_is_explicitly_flagged():
     assert result["model_market_disagreement_percentage_points"] == 14.81
     assert any("Large model/market disagreement" in reason for reason in result["reasons"])
 
+
+
+def test_fresh_quote_can_remain_lean_when_model_is_unvalidated():
+    result = evaluate_candidate({
+        "market": "1X2", "selection": "Home", "odds": 2.2,
+        "model_probability": 0.60, "no_vig_probability": 0.50,
+        "odds_observed_at": "2026-12-09T12:00:00Z",
+        "provider_updated_at": "2026-12-09T11:55:00Z",
+    }, require_quote_freshness=True)
+    assert result["quote_freshness_status"] == "FRESH"
+    assert result["quote_age_seconds"] == 300
+    assert result["status"] == "LEAN"
+
+
+def test_stale_quote_is_no_bet_but_price_and_ev_remain_visible():
+    result = evaluate_candidate({
+        "market": "1X2", "selection": "Home", "odds": 2.2,
+        "model_probability": 0.60, "no_vig_probability": 0.50,
+        "odds_observed_at": "2026-12-09T12:00:00Z",
+        "provider_updated_at": "2026-12-09T11:40:00Z",
+    }, require_quote_freshness=True, max_quote_age_seconds=900)
+    assert result["quote_freshness_status"] == "STALE"
+    assert result["quote_age_seconds"] == 1200
+    assert result["expected_value"] == 0.32
+    assert result["odds"] == 2.2
+    assert result["status"] == "NO_BET"
+    assert any("Stale bookmaker price" in reason for reason in result["reasons"])
+
+
+def test_unknown_quote_freshness_cannot_be_lean_or_value_bet():
+    result = evaluate_candidate({
+        "market": "1X2", "selection": "Home", "odds": 2.2,
+        "model_probability": 0.60, "no_vig_probability": 0.50,
+        "odds_observed_at": "2026-12-09T12:00:00Z",
+    }, require_quote_freshness=True)
+    assert result["quote_freshness_status"] == "UNKNOWN"
+    assert result["expected_value"] == 0.32
+    assert result["status"] == "INSUFFICIENT_DATA"
