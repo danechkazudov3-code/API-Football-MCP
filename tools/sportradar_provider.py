@@ -264,10 +264,11 @@ async def fetch_sportradar_scan(
     for result in successful_days:
         for item in _schedule_rows(result.get("data") or {}):
             event = item.get("sport_event") or {}
-            context = item.get("sport_event_context") or {}
+            context = event.get("sport_event_context") or item.get("sport_event_context") or {}
             status = item.get("sport_event_status") or {}
-            competition = (context.get("competition") or {}).get("name") or ""
-            if competition.casefold() not in accepted_names:
+            competition_data = context.get("competition") or {}
+            competition_names = {str(competition_data.get("name") or "").casefold(), str(competition_data.get("alternative_name") or "").casefold()}
+            if not (competition_names & accepted_names):
                 continue
             kickoff = str(event.get("start_time") or "")
             if not kickoff or not (start.isoformat() <= kickoff[:10] <= end.isoformat()):
@@ -318,7 +319,7 @@ async def fetch_sportradar_scan(
     fixtures: list[dict[str, Any]] = []
     for item in upcoming:
         event = item.get("sport_event") or {}
-        context = item.get("sport_event_context") or {}
+        context = event.get("sport_event_context") or item.get("sport_event_context") or {}
         home, away = _competitors(event)
         home_id, away_id = str(home["id"]), str(away["id"])
         home_name, away_name = str(home.get("name") or ""), str(away.get("name") or "")
@@ -335,10 +336,10 @@ async def fetch_sportradar_scan(
         model_away = away_venue if away_venue["matches_played"] >= 3 else away_form
         competition = context.get("competition") or {}
         season = context.get("season") or {}
-        competition_name = str(competition.get("name") or "Unknown competition")
+        competition_name = str(competition.get("name") or competition.get("alternative_name") or "Unknown competition")
         mapped_id = next((
             key for key, names in LEAGUE_NAME_MAP.items()
-            if competition_name.casefold() in {name.casefold() for name in names}
+            if ({competition_name.casefold(), str(competition.get("alternative_name") or "").casefold()} & {name.casefold() for name in names})
         ), None)
         fixtures.append({
             "fixture": {
