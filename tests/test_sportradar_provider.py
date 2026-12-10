@@ -256,3 +256,71 @@ async def test_scan_applies_history_cutoff_per_fixture_kickoff(monkeypatch):
     assert forecasts[0]["home_form"]["goals_scored"] == 1
     assert forecasts[1]["fixture"]["id"] == "sr:sport_event:102"
     assert forecasts[1]["home_form"]["goals_scored"] == 4
+
+@pytest.mark.asyncio
+async def test_scan_applies_historical_cutoff_per_fixture_kickoff(monkeypatch):
+    from tools import sportradar_provider as provider
+
+    def scheduled(event_id, kickoff):
+        return {
+            "sport_event": {
+                "id": event_id, "start_time": kickoff,
+                "competitors": [
+                    {"id": "sr:competitor:1", "name": "Home FC", "qualifier": "home"},
+                    {"id": "sr:competitor:2", "name": "Away FC", "qualifier": "away"},
+                ],
+            },
+            "sport_event_context": {
+                "competition": {"id": "sr:competition:17", "name": "Premier League"},
+                "season": {"year": "26/27"},
+            },
+            "sport_event_status": {"status": "not_started"},
+        }
+
+    schedules = {
+        "schedules/2026-12-12/schedules.json": {"schedules": [scheduled("sr:sport_event:100", "2026-12-12T20:00:00+00:00")]},
+        "schedules/2026-12-13/schedules.json": {"schedules": []},
+        "schedules/2026-12-14/schedules.json": {"schedules": []},
+        "schedules/2026-12-15/schedules.json": {"schedules": [scheduled("sr:sport_event:101", "2026-12-15T20:00:00+00:00")]},
+    }
+
+    def result(event_id, match_date, home, away, home_score, away_score):
+        return {
+            "sport_event": {
+                "id": event_id, "start_time": match_date,
+                "competitors": [
+                    {"id": home[0], "name": home[1], "qualifier": "home"},
+                    {"id": away[0], "name": away[1], "qualifier": "away"},
+                ],
+            },
+            "sport_event_status": {"status": "ended", "home_score": home_score, "away_score": away_score},
+        }
+
+    async def fake_get_json(path, params=None):
+        if path in schedules:
+            return {"success": True, "status": "OK", "data": schedules[path]}
+        if path == "competitors/sr:competitor:1/summaries.json":
+            return {"success": True, "status": "OK", "data": {"summaries": [
+                result("sr:sport_event:201", "2026-11-01T15:00:00+00:00",
+                       ("sr:competitor:1", "Home FC"), ("sr:competitor:3", "Other FC"), 2, 0),
+                result("sr:sport_event:202", "2026-12-13T15:00:00+00:00",
+                       ("sr:competitor:1", "Home FC"), ("sr:competitor:4", "Other FC 2"), 1, 0),
+            ]}}
+        if path == "competitors/sr:competitor:2/summaries.json":
+            return {"success": True, "status": "OK", "data": {"summaries": [
+                result("sr:sport_event:203", "2026-11-02T15:00:00+00:00",
+                       ("sr:competitor:3", "Other FC"), ("sr:competitor:2", "Away FC"), 0, 1),
+                result("sr:sport_event:204", "2026-12-14T15:00:00+00:00",
+                       ("sr:competitor:4", "Other FC 2"), ("sr:competitor:2", "Away FC"), 1, 1),
+            ]}}
+        raise AssertionError(path)
+
+    monkeypatch.setenv("SPORTRADAR_API_KEY", "test-key")
+    monkeypatch.setattr(provider, "_get_json", fake_get_json)
+    result = await provider.fetch_sportradar_scan(39, "2026-12-12", "2026-12-15", 10)
+    first, second = result["data"]["fixtures"]
+    assert first["home_form"]["matches_played"] == 1
+    assert first["away_form"]["matches_played"] == 1
+    assert second["home_form"]["matches_played"] == 2
+    assert second["away_form"]["matches_played"] == 2
+
