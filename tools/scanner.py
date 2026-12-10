@@ -178,12 +178,15 @@ def _apply_api_football_fallback(
     primary = select_primary_candidate(candidates)
     prediction["candidates"] = candidates
     prediction["primary_pick"] = primary
+    prediction["status"] = primary.get("status", "INSUFFICIENT_DATA") if primary else "INSUFFICIENT_DATA"
+    prediction["success"] = True
     prediction["odds_available"] = any(candidate.get("odds") for candidate in candidates)
     prediction["odds_source"] = "API-Football" if prediction["odds_available"] else None
     prediction["odds_retrieved_at"] = (fallback.get("response") or {}).get("retrieved_at")
     prediction["odds_error"] = None if prediction["odds_available"] else fallback.get("error")
     prediction["odds_fallback_used"] = bool(prediction["odds_available"])
-    prediction["odds_fallback_reason"] = primary_error
+    prediction["odds_fallback_status"] = "AVAILABLE" if prediction["odds_available"] else "ODDS_UNAVAILABLE"
+    prediction["odds_fallback_reason"] = primary_error or "The Odds API returned no usable prices."
     prediction["odds_fallback_mapping"] = {
         "provider": "API-Football",
         "api_fixture_id": fallback.get("api_fixture_id"),
@@ -309,6 +312,16 @@ async def _format_source_result(
         for response in odds_by_sport_key.values()
     )
     quota_guarded = sum(bool(response.get("quota_guarded")) for response in odds_by_sport_key.values())
+    if not api_football_usage["enabled"]:
+        api_football_usage["status"] = "NOT_CONFIGURED"
+    elif not api_football_usage["bookmaker_allowlist_configured"]:
+        api_football_usage["status"] = "BOOKMAKER_ALLOWLIST_REQUIRED"
+    elif api_football_usage["odds_requests"] and not api_football_usage["odds_errors"]:
+        api_football_usage["status"] = "AVAILABLE"
+    elif api_football_usage["mapping_requests"]:
+        api_football_usage["status"] = "PARTIAL_OR_UNAVAILABLE"
+    else:
+        api_football_usage["status"] = "NOT_NEEDED_PRIMARY_QUOTES_AVAILABLE"
     priced = [entry for entry in reports if entry.get("odds_available")]
     is_sportradar = "sportradar" in source_name.casefold()
     warning = (
