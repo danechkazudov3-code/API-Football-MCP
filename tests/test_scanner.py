@@ -279,12 +279,12 @@ async def test_scan_persists_sportradar_snapshot_and_odds_to_isolated_sqlite_jou
 
     assert result["success"] is True
     assert result["journal"]["recorded"] == 1
-    assert result["journal"]["data_source"] == "sportradar"
     assert status["snapshots"] == 1
     assert status["candidates"] == 1
     assert status["odds_observations"] == 1
     assert rows["count"] == 1
     assert rows["items"][0]["fixture_id"] == "sr:sport_event:901"
+    assert rows["items"][0]["data_source"] == "sportradar"
     assert rows["items"][0]["bookmaker"] == "TestBookmaker"
     assert rows["items"][0]["initial_odds"] == 2.10
 
