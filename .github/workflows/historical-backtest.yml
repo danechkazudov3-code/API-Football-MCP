@@ -1,130 +1,17 @@
-name: Historical walk-forward evaluation
+name: Historical evaluation (disabled by source policy)
 
 on:
-  push:
-    branches: [feature/prediction-engine, feat/openplay-xg-walk-forward-backtest]
-    paths:
-      - "scripts/run_historical_evaluation.py"
-      - "scripts/run_xg_historical_evaluation.py"
-      - ".github/workflows/historical-backtest.yml"
-      - "tools/backtesting.py"
-      - "tools/football_data_provider.py"
-      - "tools/poisson_model.py"
-  pull_request:
-    branches: [feature/prediction-engine]
-    paths:
-      - "scripts/run_historical_evaluation.py"
-      - "scripts/run_xg_historical_evaluation.py"
-      - ".github/workflows/historical-backtest.yml"
-      - "tools/backtesting.py"
-      - "tools/football_data_provider.py"
-      - "tools/poisson_model.py"
   workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: historical-evaluation-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
-  evaluate:
+  source-policy-disabled:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-          cache: pip
-
-      - name: Install dependencies
+      - name: Explain why evaluation is disabled
         run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-
-      - name: Run two-season calibration and 2025/26 holdout evaluation
-        run: python scripts/run_historical_evaluation.py
-
-      - name: Upload evaluation report
-        uses: actions/upload-artifact@v4
-        with:
-          name: historical-backtest-2025-26
-          path: historical_backtest_report.json
-          if-no-files-found: error
-          retention-days: 30
-
-
-  check-openplay-data:
-    runs-on: ubuntu-latest
-    outputs:
-      available: ${{ steps.check.outputs.available }}
-    steps:
-      - name: Check public OpenPlay data release
-        id: check
-        run: |
-          python - <<'PY'
-          import json
-          import urllib.error
-          import urllib.request
-
-          url = "https://api.github.com/repos/nlbair/openplay/releases/tags/data-v0.1.0"
-          request = urllib.request.Request(
-              url,
-              headers={
-                  "Accept": "application/vnd.github+json",
-                  "User-Agent": "MyAnalytics-Football-CI",
-              },
-          )
-          try:
-              with urllib.request.urlopen(request, timeout=20) as response:
-                  release = json.load(response)
-              assets = {asset.get("name") for asset in release.get("assets", [])}
-              available = "checksums.json" in assets
-          except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError) as exc:
-              print(f"OpenPlay data release is not publicly available: {exc}")
-              available = False
-
-          with open(__import__("os").environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write(f"available={'true' if available else 'false'}\n")
-
-          if not available:
-              print("::notice::xG historical evaluation will be skipped; the upstream OpenPlay data release is unavailable.")
-          PY
-
-
-  evaluate-xg:
-    needs: check-openplay-data
-    if: needs.check-openplay-data.outputs.available == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-          cache: pip
-
-      - name: Install evaluation dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-          pip install openplay==0.1.0
-
-      - name: Run xG-driven walk-forward evaluation
-        run: python scripts/run_xg_historical_evaluation.py
-
-      - name: Upload xG evaluation report
-        uses: actions/upload-artifact@v4
-        with:
-          name: xg-historical-backtest-2025-26
-          path: xg_historical_backtest_report.json
-          if-no-files-found: error
-          retention-days: 30
+          echo "::notice::Historical evaluation is disabled until Sportradar historical results and StatZ xG/xGA are configured and verified."
+          echo "No external football data provider was queried."
+          echo "No model validation or profitability claim was produced."

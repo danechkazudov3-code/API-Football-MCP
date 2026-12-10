@@ -1,8 +1,7 @@
-"""Evaluate a historical xG-driven Poisson model using the openplay CC-BY dataset.
+"""Archived xG research helpers. Production xG/xGA must come from StatZ only.
 
-This is an offline research pipeline only. It does not feed live predictions or
-write to the prediction journal. Data is downloaded by the pinned openplay
-package, which verifies the release checksums.
+The executable evaluation path is disabled. Pure transformation and metric
+helpers remain for isolated tests; they must not be fed unapproved OpenPlay data.
 """
 from __future__ import annotations
 
@@ -34,7 +33,6 @@ from run_historical_evaluation import (
     _temperature_scale_binary,
 )
 from tools.backtesting import _no_vig_1x2, run_walk_forward_backtest
-from tools.football_data_provider import DIVISIONS, fetch_football_data_fixtures
 
 
 COMPETITIONS = {
@@ -300,33 +298,10 @@ def build_xg_fixtures(
 
 
 async def _fetch_market_fixtures() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    requests = [
-        (league_id, season, dates)
-        for season, dates in SEASONS.items()
-        if season in TARGET_SEASONS
-        for league_id in sorted(COMPETITIONS)
-    ]
-    results = await asyncio.gather(*(
-        fetch_football_data_fixtures(
-            league_id=league_id,
-            season=season,
-            from_date=dates[0],
-            to_date=dates[1],
-        )
-        for league_id, season, dates in requests
-    ))
-    fixtures: list[dict[str, Any]] = []
-    failures = []
-    for (league_id, season, _dates), result in zip(requests, results):
-        if not result.get("success"):
-            failures.append({
-                "league_id": league_id,
-                "season": season,
-                "error": result.get("error"),
-            })
-            continue
-        fixtures.extend(result.get("data") or [])
-    return fixtures, failures
+    """Disabled: historical odds/results must not be downloaded from Football-Data."""
+    return [], [{
+        "error": "SOURCE_NOT_APPROVED: historical results and odds require verified Sportradar coverage."
+    }]
 
 
 def _model_pair_differences(
@@ -413,125 +388,24 @@ def _model_pair_differences(
 
 
 async def main() -> None:
-    import openplay as op
-
-    print("Loading the pinned openplay data release (CC-BY 4.0)...")
-    match_rows = _records(op.matches())
-    team_rows = _records(op.team_match_stats())
-    issue_rows = _records(op.data_issues())
-    market_fixtures, market_failures = await _fetch_market_fixtures()
-
-    built = build_xg_fixtures(match_rows, team_rows, issue_rows, market_fixtures)
-    fixtures = built["fixtures"]
-    if len(fixtures) < 1000:
-        raise SystemExit(f"Insufficient clean xG fixtures: {len(fixtures)}.")
-
-    goals = run_walk_forward_backtest(fixtures, history_feature="goals")
-    xg = run_walk_forward_backtest(fixtures, history_feature="xg")
-    goals_predictions = goals.get("predictions") or []
-    xg_predictions = xg.get("predictions") or []
-    if not goals_predictions or not xg_predictions:
-        raise SystemExit("Insufficient walk-forward prediction samples.")
-
-    training_goals = [
-        row for row in goals_predictions
-        if "2023-08-01" <= str(row.get("date", ""))[:10] <= "2025-06-30"
-    ]
-    holdout_goals = [
-        row for row in goals_predictions
-        if "2025-08-01" <= str(row.get("date", ""))[:10] <= "2026-06-30"
-    ]
-    training_xg = [
-        row for row in xg_predictions
-        if "2023-08-01" <= str(row.get("date", ""))[:10] <= "2025-06-30"
-    ]
-    holdout_xg = [
-        row for row in xg_predictions
-        if "2025-08-01" <= str(row.get("date", ""))[:10] <= "2026-06-30"
-    ]
-    if min(len(training_goals), len(holdout_goals), len(training_xg), len(holdout_xg)) < 100:
-        raise SystemExit("Training or holdout sample is too small for a meaningful xG evaluation.")
-
-    goals_temp = _fit_temperature_1x2(training_goals)
-    goals_over_temp = _fit_temperature_over25(training_goals)
-    xg_temp = _fit_temperature_1x2(training_xg)
-    xg_over_temp = _fit_temperature_over25(training_xg)
-
-    output = {
-        "status": "EXPERIMENTAL_RESEARCH_ONLY",
-        "data_provider": "openplay data-v0.1.0 (CC-BY 4.0; credit openplay (Noah Bair))",
-        "source_release": "https://github.com/nlbair/openplay/releases/tag/data-v0.1.0",
-        "source_license": "CC-BY 4.0",
-        "source_limitations": [
-            "Preview release; snapshot through 2025/26, not a live feed.",
-            "Only matches with event data are available; known gaps are excluded.",
-            "All matches listed in data_issues.csv are excluded.",
-            "The openplay xG model is a separate provider model and has not been validated against StatZ.",
-            "Football-Data.co.uk odds are historical market references.",
-        ],
-        "method": {
-            "goal_model": "Existing chronological goals-based Poisson baseline.",
-            "xg_model": "Same Poisson engine with prior-match xG/xGA replacing goals-for/goals-against history; actual goals remain the target.",
-            "history": "Chronological; all fixtures on the same calendar day are forecast before any same-day result is added.",
-            "calibration": "Separate one-parameter temperature scaling fitted on 2023/24 and 2024/25 only.",
-            "holdout": "2025/26; no holdout outcomes used for fitting.",
-            "comparison": "Same clean openplay fixture sample and same-match market prices where available.",
-        },
-        "fixtures": {
-            "clean_xg_fixtures": len(fixtures),
-            "goals_model_predictions": len(goals_predictions),
-            "xg_model_predictions": len(xg_predictions),
-            "training_goals": len(training_goals),
-            "training_xg": len(training_xg),
-            "holdout_goals": len(holdout_goals),
-            "holdout_xg": len(holdout_xg),
-            "market_odds_coverage_complete_1x2": built["odds_coverage"],
-            "market_odds_matched_any": built["odds_matched"],
-            "coverage_by_league_season": built["coverage"],
-            "skipped": built["skipped"],
-            "known_issue_match_ids": built["known_issue_match_ids"],
-            "market_data_failures": market_failures,
-        },
-        "calibration": {
-            "goals_temperature_1x2": goals_temp,
-            "goals_temperature_over_2_5": goals_over_temp,
-            "xg_temperature_1x2": xg_temp,
-            "xg_temperature_over_2_5": xg_over_temp,
-        },
-        "holdout_goals_raw": _evaluate_predictions(holdout_goals),
-        "holdout_goals_calibrated": _evaluate_predictions(
-            holdout_goals,
-            temperature_1x2=goals_temp,
-            temperature_over25=goals_over_temp,
-        ),
-        "holdout_xg_raw": _evaluate_predictions(holdout_xg),
-        "holdout_xg_calibrated": _evaluate_predictions(
-            holdout_xg,
-            temperature_1x2=xg_temp,
-            temperature_over25=xg_over_temp,
-        ),
-        "holdout_xg_vs_goals_calibrated": _model_pair_differences(
-            holdout_xg,
-            holdout_goals,
-            xg_temperature=xg_temp,
-            goals_temperature=goals_temp,
-            xg_over_temperature=xg_over_temp,
-            goals_over_temperature=goals_over_temp,
-        ),
-        "profitability_evaluated": False,
-        "warning": (
-            "Research comparison only. No ROI or CLV is evaluated. "
-            "Do not enable VALUE_BET based on this report."
-        ),
-    }
+    """Write an explicit disabled report; do not download OpenPlay or other xG data."""
     import json
     from pathlib import Path
 
+    output = {
+        "status": "SOURCE_NOT_APPROVED",
+        "validation_status": "UNAVAILABLE",
+        "data_provider": "DISABLED",
+        "required_xg_source": "StatZ",
+        "reason": (
+            "The former xG evaluation used OpenPlay data, which is not the approved "
+            "xG/xGA provider. No OpenPlay data was downloaded and no xG validation was performed."
+        ),
+    }
     Path("xg_historical_backtest_report.json").write_text(
-        json.dumps(output, ensure_ascii=False, indent=2, default=str),
-        encoding="utf-8",
+        json.dumps(output, ensure_ascii=False, indent=2), encoding="utf-8"
     )
-    print(json.dumps(output, ensure_ascii=False, indent=2, default=str))
+    print(json.dumps(output, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":

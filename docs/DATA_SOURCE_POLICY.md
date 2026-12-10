@@ -29,6 +29,7 @@ This document is the repository's operational source-of-truth policy. Provider s
 - Legacy API-Football fixture/analyzer MCP tools are disabled and return `SOURCE_NOT_APPROVED` without making a provider request. Use `scan_best_bets`, `predict_match_by_names`, `get_sportradar_daily_schedule`, and `get_sportradar_match_summary` instead. API-Football remains eligible only as an explicitly labelled odds fallback.
 
 ### Live data and historical validation
+- The former automated historical evaluation workflow is disabled. It used Football-Data.co.uk results/odds and OpenPlay xG, neither of which is approved for the production model. Its scripts now emit `SOURCE_NOT_APPROVED` reports without downloading data. The only approved future inputs are Sportradar historical results and StatZ xG/xGA.
 
 - The legacy `predict_live_match_bet` tool is disabled. Its implementation queried API-Football for live statistics, events and in-play odds, which is outside the approved source policy.
 - Live prediction remains a required project capability, but it is not production-ready until Sportradar live match-state/statistics coverage and The Odds API in-play market availability are verified. Until then, return `SOURCE_NOT_APPROVED`; do not fall back to API-Football.
