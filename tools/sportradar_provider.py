@@ -5,9 +5,10 @@ back to another provider and never exposes credentials.
 """
 from __future__ import annotations
 
+import asyncio
 import os
 import re
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 import httpx
@@ -162,4 +163,220 @@ async def get_sportradar_match_summary(sport_event_id: str) -> dict[str, Any]:
         "team_statistics": team_statistics,
         "player_statistics_available": bool(statistics.get("players")),
         "provider_payload": payload,
+    })
+
+
+# Internal forecast scan integration using the approved Sportradar result feed.
+LEAGUE_NAME_MAP = {
+    39: ("Premier League",),
+    140: ("La Liga", "Primera Division"),
+    135: ("Serie A",),
+    78: ("Bundesliga",),
+    61: ("Ligue 1", "Ligue 1 Uber Eats"),
+    2: ("UEFA Champions League", "Champions League"),
+}
+
+
+def _summary_rows(payload: dict[str, Any]) -> list[dict[str, Any]]:
+    rows = payload.get("summaries") or payload.get("sport_events") or []
+    return [row for row in rows if isinstance(row, dict)]
+
+
+def _result_row_from_summary(row: dict[str, Any]) -> dict[str, Any] | None:
+    event = row.get("sport_event") or {}
+    status = row.get("sport_event_status") or {}
+    competitors = event.get("competitors") or row.get("competitors") or []
+    home = next((item for item in competitors if item.get("qualifier") == "home"), None)
+    away = next((item for item in competitors if item.get("qualifier") == "away"), None)
+    if not home or not away:
+        return None
+    try:
+        home_score = int(status["home_score"])
+        away_score = int(status["away_score"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    if home_score < 0 or away_score < 0:
+        return None
+    stats_root = row.get("statistics") or {}
+    stats_items = stats_root.get("competitors") or stats_root.get("competitor") or []
+    stats_by_side = {
+        item.get("qualifier"): item.get("statistics") or {}
+        for item in stats_items if isinstance(item, dict)
+    }
+    hs, aws = stats_by_side.get("home", {}), stats_by_side.get("away", {})
+    return {
+        "event_id": event.get("id"),
+        "date": event.get("start_time") or event.get("scheduled"),
+        "home": str(home.get("name") or ""),
+        "away": str(away.get("name") or ""),
+        "ft_home": str(home_score),
+        "ft_away": str(away_score),
+        "home_shots": hs.get("shots_total"),
+        "away_shots": aws.get("shots_total"),
+        "home_target": hs.get("shots_on_target"),
+        "away_target": aws.get("shots_on_target"),
+        "home_fouls": hs.get("fouls"),
+        "away_fouls": aws.get("fouls"),
+        "home_corners": hs.get("corner_kicks"),
+        "away_corners": aws.get("corner_kicks"),
+        "home_yellow": hs.get("yellow_cards"),
+        "away_yellow": aws.get("yellow_cards"),
+        "home_red": hs.get("red_cards"),
+        "away_red": aws.get("red_cards"),
+    }
+
+
+async def fetch_sportradar_scan(
+    league_id: int | None, start_date: str, end_date: str, max_fixtures: int,
+) -> dict[str, Any]:
+    """Build the existing forecast-input contract from Sportradar feeds only."""
+    try:
+        start, end = date.fromisoformat(start_date), date.fromisoformat(end_date)
+        if end < start or not 1 <= int(max_fixtures) <= 100:
+            raise ValueError
+    except (TypeError, ValueError):
+        return _result(success=False, status="INVALID_INPUT",
+                       error="Use YYYY-MM-DD dates, an ordered range, and max_fixtures from 1 to 100.")
+    if league_id is not None and league_id not in LEAGUE_NAME_MAP:
+        return _result(success=False, status="UNSUPPORTED_LEAGUE",
+                       error=f"No Sportradar competition mapping for league_id={league_id}.")
+    if _access_config() is None:
+        return _result(success=False, status="NOT_CONFIGURED",
+                       error="SPORTRADAR_API_KEY is not configured or access settings are invalid.")
+
+    day_values = [(start + timedelta(days=offset)).isoformat()
+                  for offset in range((end - start).days + 1)]
+    daily_results = await asyncio.gather(*(
+        _get_json(f"schedules/{day}/schedules.json") for day in day_values
+    ))
+    successful_days = [item for item in daily_results if item.get("success")]
+    if not successful_days:
+        first = next((item for item in daily_results if not item.get("success")), None)
+        return _result(success=False, status=(first or {}).get("status", "NO_DATA"),
+                       error=(first or {}).get("error", "No Sportradar daily schedules were available."))
+
+    accepted_names = (
+        {name.casefold() for name in LEAGUE_NAME_MAP[league_id]}
+        if league_id is not None else
+        {name.casefold() for names in LEAGUE_NAME_MAP.values() for name in names}
+    )
+    upcoming: list[dict[str, Any]] = []
+    for result in successful_days:
+        for item in _schedule_rows(result.get("data") or {}):
+            event = item.get("sport_event") or {}
+            context = item.get("sport_event_context") or {}
+            status = item.get("sport_event_status") or {}
+            competition = (context.get("competition") or {}).get("name") or ""
+            if competition.casefold() not in accepted_names:
+                continue
+            kickoff = str(event.get("start_time") or "")
+            if not kickoff or not (start.isoformat() <= kickoff[:10] <= end.isoformat()):
+                continue
+            try:
+                kickoff_dt = datetime.fromisoformat(kickoff.replace("Z", "+00:00"))
+                if kickoff_dt.tzinfo is None:
+                    kickoff_dt = kickoff_dt.replace(tzinfo=timezone.utc)
+                if kickoff_dt <= datetime.now(timezone.utc):
+                    continue
+            except ValueError:
+                continue
+            if str(status.get("status") or "").casefold() in {
+                "ended", "closed", "cancelled", "canceled", "abandoned", "postponed"
+            }:
+                continue
+            home, away = _competitors(event)
+            if not home or not away or not home.get("id") or not away.get("id"):
+                continue
+            upcoming.append(item)
+
+    upcoming.sort(key=lambda item: str((item.get("sport_event") or {}).get("start_time") or ""))
+    upcoming = upcoming[:int(max_fixtures)]
+    competitor_ids = sorted({
+        str(team["id"])
+        for item in upcoming
+        for team in _competitors(item.get("sport_event") or {})
+        if team and team.get("id")
+    })
+    history_results = await asyncio.gather(*(
+        _get_json(f"competitors/{competitor_id}/summaries.json")
+        for competitor_id in competitor_ids
+    ))
+    histories: dict[str, list[dict[str, Any]]] = {}
+    history_errors: dict[str, str] = {}
+    for competitor_id, result in zip(competitor_ids, history_results):
+        if not result.get("success"):
+            histories[competitor_id] = []
+            history_errors[competitor_id] = str(result.get("error") or result.get("status"))
+            continue
+        histories[competitor_id] = [
+            converted for summary in _summary_rows(result.get("data") or {})
+            if (converted := _result_row_from_summary(summary)) is not None
+        ]
+
+    from tools.open_matchday_provider import _form
+
+    fixtures: list[dict[str, Any]] = []
+    for item in upcoming:
+        event = item.get("sport_event") or {}
+        context = item.get("sport_event_context") or {}
+        home, away = _competitors(event)
+        home_id, away_id = str(home["id"]), str(away["id"])
+        home_name, away_name = str(home.get("name") or ""), str(away.get("name") or "")
+        kickoff = str(event.get("start_time") or "")
+        unique_rows: dict[str, dict[str, Any]] = {}
+        for row in histories.get(home_id, []) + histories.get(away_id, []):
+            row_date = str(row.get("date") or "")
+            if row.get("event_id") and row_date and row_date < kickoff:
+                unique_rows[str(row["event_id"])] = row
+        prior = list(unique_rows.values())
+        home_form, away_form = _form(home_name, prior), _form(away_name, prior)
+        home_venue, away_venue = _form(home_name, prior, "home"), _form(away_name, prior, "away")
+        model_home = home_venue if home_venue["matches_played"] >= 3 else home_form
+        model_away = away_venue if away_venue["matches_played"] >= 3 else away_form
+        competition = context.get("competition") or {}
+        season = context.get("season") or {}
+        competition_name = str(competition.get("name") or "Unknown competition")
+        mapped_id = next((
+            key for key, names in LEAGUE_NAME_MAP.items()
+            if competition_name.casefold() in {name.casefold() for name in names}
+        ), None)
+        fixtures.append({
+            "fixture": {
+                "id": event.get("id"),
+                "date": kickoff,
+                "league": {"id": mapped_id, "name": competition_name, "season": season.get("year")},
+                "teams": {
+                    "home": {"id": home_id, "name": home_name},
+                    "away": {"id": away_id, "name": away_name},
+                    "home_name": home_name, "away_name": away_name,
+                },
+                "round": (context.get("round") or {}).get("name"),
+            },
+            "home_form": home_form, "away_form": away_form,
+            "home_venue_form": home_venue, "away_venue_form": away_venue,
+            "model_home_form": model_home, "model_away_form": model_away,
+            "opponent_strengths": {},
+            "opponent_strengths_as_of": kickoff,
+            "source": "Sportradar Soccer API v4",
+            "history_data_quality": {
+                "home_history_available": home_id not in history_errors,
+                "away_history_available": away_id not in history_errors,
+                "home_history_error": history_errors.get(home_id),
+                "away_history_error": history_errors.get(away_id),
+            },
+        })
+    return _result(success=True, status="OK", data={
+        "fixtures": fixtures,
+        "fixtures_found_in_window": len(fixtures),
+        "competitors_queried": len(competitor_ids),
+        "history_errors": history_errors,
+        "daily_schedule_errors": [
+            item.get("error") for item in daily_results if not item.get("success")
+        ],
+        "data_limitations": [
+            "Sportradar coverage and available team statistics vary by competition and access package.",
+            "Competitor Summaries provide the latest 30 completed matches; history is filtered before each fixture kickoff.",
+            "Missing match statistics remain unavailable and are never filled with zero.",
+            "This adapter does not provide xG; xG is not inferred from shots or goals.",
+        ],
     })
