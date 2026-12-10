@@ -64,55 +64,13 @@ def test_extract_best_prices_and_no_vig_are_bookmaker_consistent():
 
 
 @pytest.mark.asyncio
-async def test_match_report_exposes_probabilities_and_separates_most_likely_1x2(monkeypatch):
+async def test_legacy_internal_prediction_path_is_disabled():
     import tools.recommendation as recommendation
 
-    async def fake_analysis(_fixture_id):
-        return {
-            "success": True,
-            "fixture": {"id": 123},
-            "forecast": {
-                "available": True,
-                "model": "experimental_poisson_baseline",
-                "market_probabilities": {
-                    "home_win": 0.34, "draw": 0.27, "away_win": 0.39,
-                    "over_2_5": 0.60, "under_2_5": 0.40,
-                },
-                "goal_rates": {"lambda_home": 1.2, "lambda_away": 1.3},
-                "candidates": [
-                    {"market": "1X2", "selection": "Home win", "model_probability": 0.34},
-                    {"market": "1X2", "selection": "Draw", "model_probability": 0.27},
-                    {"market": "1X2", "selection": "Away win", "model_probability": 0.39},
-                    {"market": "Total goals 2.5", "selection": "Over 2.5", "model_probability": 0.60},
-                    {"market": "Total goals 2.5", "selection": "Under 2.5", "model_probability": 0.40},
-                ],
-            },
-        }
-
-    async def fake_load_odds(_analysis):
-        return {
-            "best_prices": {},
-            "response": {"success": False, "error": "No odds"},
-            "source": "The Odds API",
-            "fallback_reason": None,
-            "provider_match": {"status": "NOT_FOUND"},
-            "provider_quota": None,
-            "rate_limit_remaining": None,
-        }
-
-    monkeypatch.setattr(recommendation, "analyze_match", fake_analysis)
-    monkeypatch.setattr(recommendation, "_load_fixture_odds", fake_load_odds)
-
     result = await recommendation._predict_match_bet(123, record_to_journal=False)
-
-    assert result["forecast_diagnostics"]["market_probabilities"]["away_win"] == 0.39
-    assert result["forecast_diagnostics"]["goal_rates"]["lambda_home"] == 1.2
-    assert result["forecast_diagnostics"]["probability_uncertainty"]["available"] is False
-    assert result["most_likely_outcome"]["selection"] == "Away win"
-    assert result["most_likely_market"]["selection"] == "Over 2.5"
-    assert result["most_likely_market"]["market"] == "Total goals 2.5"
-
-
+    assert result["success"] is False
+    assert result["status"] == "SOURCE_NOT_APPROVED"
+    assert "predict_match_by_names" in result["replacement_tools"]
 
 
 @pytest.mark.asyncio
