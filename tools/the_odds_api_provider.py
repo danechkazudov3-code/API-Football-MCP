@@ -113,9 +113,9 @@ async def _get(path: str, params: dict[str, Any] | None = None) -> dict[str, Any
         ) as client:
             response = await client.get(path, params=clean_params)
     except httpx.TimeoutException:
-        return _result(success=False, error="The Odds API request timed out.")
+        return _result(success=False, error="The Odds API request timed out.", request_sent=True)
     except httpx.HTTPError:
-        return _result(success=False, error="Could not connect to The Odds API.")
+        return _result(success=False, error="Could not connect to The Odds API.", request_sent=True)
 
     retrieved_at = datetime.now(timezone.utc).isoformat()
     quota = _quota_headers(response.headers)
@@ -129,29 +129,29 @@ async def _get(path: str, params: dict[str, Any] | None = None) -> dict[str, Any
     if response.status_code == 403:
         return _result(
             success=False, error="The Odds API denied access to this endpoint or data tier (HTTP 403).",
-            retrieved_at=retrieved_at, quota=quota,
+            retrieved_at=retrieved_at, quota=quota, request_sent=True,
         )
     if response.status_code == 429:
         return _result(
             success=False, error="The Odds API quota or rate limit was reached (HTTP 429).",
-            retrieved_at=retrieved_at, quota=quota,
+            retrieved_at=retrieved_at, quota=quota, request_sent=True,
         )
     if response.status_code >= 400:
         return _result(
             success=False, error=f"The Odds API returned HTTP {response.status_code}.",
-            retrieved_at=retrieved_at, quota=quota,
+            retrieved_at=retrieved_at, quota=quota, request_sent=True,
         )
     try:
         payload = response.json()
     except ValueError:
         return _result(
             success=False, error="The Odds API returned invalid JSON.",
-            retrieved_at=retrieved_at, quota=quota,
+            retrieved_at=retrieved_at, quota=quota, request_sent=True,
         )
     if not isinstance(payload, (dict, list)):
         return _result(
             success=False, error="The Odds API returned an unexpected response shape.",
-            retrieved_at=retrieved_at, quota=quota,
+            retrieved_at=retrieved_at, quota=quota, request_sent=True,
         )
     return _result(
         success=True, data=payload, retrieved_at=retrieved_at, quota=quota, request_sent=True,
