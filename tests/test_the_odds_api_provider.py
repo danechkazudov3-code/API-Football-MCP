@@ -133,6 +133,9 @@ async def test_rate_limit_error_is_sanitized_and_quota_is_returned(monkeypatch):
             self.status_code = status_code
             self.headers = headers
 
+        def json(self):
+            return {"message": "rate limit"}
+
     class FakeClient:
         def __init__(self, **kwargs):
             self.calls = []
