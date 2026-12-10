@@ -111,3 +111,19 @@ No static quota seed is shipped in configuration. The last Render diagnostic
 available in logs (2026-12-04 19:11 UTC) was a historical observation of 489
 remaining / 11 used; the live balance must be refreshed from the free catalogue
 before the next odds request.
+
+
+## API-Football odds-only fallback
+
+The automatic scanner may use API-Football only after The Odds API has no
+usable quotes for a fixture. It resolves the API-Football numeric fixture ID
+using exact normalized home/away names and kickoff time (maximum 30-minute
+difference); ambiguous or missing mappings fail closed. Fixture metadata is
+used only to resolve the odds endpoint ID, never as model results/statistics.
+
+The fallback is disabled unless both `API_FOOTBALL_KEY` and an explicit
+`API_FOOTBALL_ALLOWED_BOOKMAKERS` comma-separated allowlist are configured.
+Each returned quote retains bookmaker, source, observed time, provider update
+time, and original decimal price. The scanner does not combine fallback quotes
+with The Odds API quotes: API-Football is used only when the primary provider
+returns no usable prices for that fixture.

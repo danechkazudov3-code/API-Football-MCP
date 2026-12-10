@@ -1,5 +1,6 @@
 """Tests for source-prioritized automatic fixture scanning."""
 import pytest
+from datetime import datetime, timedelta, timezone
 
 from tools.scanner import scan_best_bets
 
@@ -61,6 +62,8 @@ def _prediction(entry, status, odds_available):
 @pytest.mark.asyncio
 async def test_scan_uses_approved_results_source_and_keeps_no_bet_visible(monkeypatch):
     import tools.scanner as scanner
+    monkeypatch.delenv("API_FOOTBALL_KEY", raising=False)
+    monkeypatch.delenv("API_FOOTBALL_ALLOWED_BOOKMAKERS", raising=False)
 
     source_calls = []
 
@@ -123,6 +126,8 @@ async def test_scan_uses_approved_results_source_and_keeps_no_bet_visible(monkey
 @pytest.mark.asyncio
 async def test_scan_uses_open_matchday_only_as_explicit_temporary_fallback(monkeypatch):
     import tools.scanner as scanner
+    monkeypatch.delenv("API_FOOTBALL_KEY", raising=False)
+    monkeypatch.delenv("API_FOOTBALL_ALLOWED_BOOKMAKERS", raising=False)
 
     async def fake_source(*_args, **_kwargs):
         return {
@@ -195,6 +200,8 @@ async def test_scan_validates_limits_before_source_call(monkeypatch):
 @pytest.mark.asyncio
 async def test_scan_reuses_one_odds_request_per_league(monkeypatch):
     import tools.scanner as scanner
+    monkeypatch.delenv("API_FOOTBALL_KEY", raising=False)
+    monkeypatch.delenv("API_FOOTBALL_ALLOWED_BOOKMAKERS", raising=False)
     entries = [_entry("sr:sport_event:11", "Arsenal", "Chelsea"),
                _entry("sr:sport_event:12", "Liverpool", "Everton")]
     async def fake_source(*_args, **_kwargs):
@@ -245,6 +252,7 @@ async def test_scan_persists_sportradar_snapshot_and_odds_to_isolated_sqlite_jou
     monkeypatch.delenv("PREDICTION_JOURNAL_DATABASE_URL", raising=False)
     monkeypatch.delenv("DATABASE_URL", raising=False)
 
+    from datetime import datetime, timedelta, timezone
     entry = _entry("sr:sport_event:901", "Arsenal", "Chelsea")
 
     async def fake_source(*_args, **_kwargs):
@@ -287,4 +295,128 @@ async def test_scan_persists_sportradar_snapshot_and_odds_to_isolated_sqlite_jou
     assert rows["items"][0]["data_source"] == "sportradar"
     assert rows["items"][0]["bookmaker"] == "TestBookmaker"
     assert rows["items"][0]["initial_odds"] == 2.10
+
+@pytest.mark.asyncio
+async def test_api_football_odds_fallback_is_used_only_after_primary_has_no_quotes(monkeypatch):
+    import tools.scanner as scanner
+    entry = _entry("sr:sport_event:901", "Arsenal", "Chelsea")
+    monkeypatch.setenv("API_FOOTBALL_KEY", "test-key")
+    monkeypatch.setenv("API_FOOTBALL_ALLOWED_BOOKMAKERS", "Book A")
+    async def fake_source(*_args, **_kwargs):
+        return {"success": True, "source": "Sportradar Soccer API v4",
+                "fixtures_found_in_window": 1, "fixtures": [entry]}
+    async def fake_catalogue():
+        return {"success": True, "data": [{"key": "soccer_epl", "active": True}],
+                "quota": {"remaining": 0, "used": 500, "last_cost": 0}}
+    async def fake_the_odds(*_args, **_kwargs):
+        return {"success": False, "request_sent": False, "quota_guarded": True,
+                "error": "quota exhausted", "quota": {"remaining": 0, "used": 500, "last_cost": 0}}
+    calls = []
+    async def fake_api_request(endpoint, params):
+        calls.append((endpoint, params))
+        if endpoint == "/fixtures":
+            return {"success": True, "rate_limit_remaining": 90, "data": [{
+                "fixture": {"id": 321, "date": "2026-12-12T20:00:00+00:00"},
+                "teams": {"home": {"name": "Arsenal"}, "away": {"name": "Chelsea"}},
+            }]}
+        if endpoint == "/odds":
+            return {"success": True, "retrieved_at": (datetime.now(timezone.utc) - timedelta(minutes=2)).isoformat(),
+                    "rate_limit_remaining": 89, "data": [{
+                "update": (datetime.now(timezone.utc) - timedelta(minutes=3)).isoformat(),
+                "bookmakers": [{"name": "Book A", "bets": [{"name": "Match Winner", "values": [
+                    {"value": "Home", "odd": "2.10"}, {"value": "Draw", "odd": "3.20"},
+                    {"value": "Away", "odd": "3.60"},
+                ]}]}],
+            }]}
+        raise AssertionError(f"Unexpected API-Football endpoint: {endpoint}")
+    async def fake_prediction(entry, *, odds_response=None, record_to_journal=True):
+        return {"success": True, "status": "INSUFFICIENT_DATA", "odds_available": False,
+                "forecast": {"available": True, "primary_forecast": {"selection": "Home win"}, "candidates": []},
+                "primary_pick": None,
+                "candidates": [{"market": "1X2", "selection": "Home win", "model_probability": 0.55}],
+                "match_analysis": {"model_inputs": {"home": {}, "away": {}}}}
+    monkeypatch.setattr(scanner, "fetch_open_matchday_scan", fake_source)
+    monkeypatch.setattr(scanner, "get_the_odds_api_soccer_sports", fake_catalogue)
+    monkeypatch.setattr(scanner, "get_the_odds_api_soccer_odds", fake_the_odds)
+    monkeypatch.setattr(scanner, "api_request", fake_api_request)
+    monkeypatch.setattr(scanner, "predict_open_matchday_entry", fake_prediction)
+    monkeypatch.setattr(scanner, "record_scan_reports", lambda reports, **kwargs: {"enabled": False, "recorded": len(reports)})
+    result = await scan_best_bets(scan_date="2026-12-12", league_id=39, max_fixtures=1)
+    report = result["all_matches"][0]
+    assert calls == [("/fixtures", {"date": "2026-12-12", "league": 39, "season": 2026}),
+                     ("/odds", {"fixture": 321})]
+    assert report["odds_available"] is True
+    assert report["odds_source"] == "API-Football"
+    assert report["candidates"][0]["bookmaker"] == "Book A"
+    assert report["candidates"][0]["odds_source"] == "API-Football"
+    assert report["odds_fallback_used"] is True
+    assert result["odds_provider_usage"]["api_football_fallback"]["odds_requests"] == 1
+    assert result["odds_provider_usage"]["api_football_fallback"]["rate_limit_remaining"] == 89
+
+
+@pytest.mark.asyncio
+async def test_api_football_odds_fallback_requires_explicit_bookmaker_allowlist(monkeypatch):
+    import tools.scanner as scanner
+    entry = _entry("sr:sport_event:902", "Arsenal", "Chelsea")
+    monkeypatch.setenv("API_FOOTBALL_KEY", "test-key")
+    monkeypatch.delenv("API_FOOTBALL_ALLOWED_BOOKMAKERS", raising=False)
+    async def fake_source(*_args, **_kwargs):
+        return {"success": True, "source": "Sportradar Soccer API v4", "fixtures": [entry]}
+    async def fake_catalogue():
+        return {"success": True, "data": [{"key": "soccer_epl", "active": True}]}
+    async def fake_the_odds(*_args, **_kwargs):
+        return {"success": False, "request_sent": False, "quota_guarded": True,
+                "error": "quota exhausted", "quota": {"remaining": 0, "used": 500, "last_cost": 0}}
+    async def unexpected_api_request(*_args, **_kwargs):
+        raise AssertionError("API-Football must not be queried without an allowlist.")
+    async def fake_prediction(entry, *, odds_response=None, record_to_journal=True):
+        return {"success": True, "status": "INSUFFICIENT_DATA", "odds_available": False,
+                "forecast": {"available": True, "primary_forecast": {"selection": "Home win"}, "candidates": []},
+                "primary_pick": None, "candidates": [{"market": "1X2", "selection": "Home win", "model_probability": 0.55}],
+                "match_analysis": {"model_inputs": {"home": {}, "away": {}}}}
+    monkeypatch.setattr(scanner, "fetch_open_matchday_scan", fake_source)
+    monkeypatch.setattr(scanner, "get_the_odds_api_soccer_sports", fake_catalogue)
+    monkeypatch.setattr(scanner, "get_the_odds_api_soccer_odds", fake_the_odds)
+    monkeypatch.setattr(scanner, "api_request", unexpected_api_request)
+    monkeypatch.setattr(scanner, "predict_open_matchday_entry", fake_prediction)
+    monkeypatch.setattr(scanner, "record_scan_reports", lambda reports, **kwargs: {"enabled": False, "recorded": len(reports)})
+    result = await scan_best_bets(scan_date="2026-12-12", league_id=39, max_fixtures=1)
+    report = result["all_matches"][0]
+    assert report["odds_available"] is False
+    assert report["odds_fallback_status"] == "BOOKMAKER_ALLOWLIST_REQUIRED"
+    assert result["odds_provider_usage"]["api_football_fallback"]["status"] == "BOOKMAKER_ALLOWLIST_REQUIRED"
+
+
+@pytest.mark.asyncio
+async def test_primary_odds_quotes_prevent_api_football_fallback_and_cross_source_mixing(monkeypatch):
+    import tools.scanner as scanner
+    entry = _entry("sr:sport_event:903", "Arsenal", "Chelsea")
+    async def fake_source(*_args, **_kwargs):
+        return {"success": True, "source": "Sportradar Soccer API v4", "fixtures": [entry]}
+    async def fake_catalogue():
+        return {"success": True, "data": [{"key": "soccer_epl", "active": True}]}
+    async def fake_the_odds(*_args, **_kwargs):
+        return {"success": True, "request_sent": True, "quota": {"remaining": 498, "used": 2, "last_cost": 2}, "data": []}
+    async def unexpected_api_request(*_args, **_kwargs):
+        raise AssertionError("API-Football fallback must not run when primary quotes are present.")
+    async def fake_prediction(entry, *, odds_response=None, record_to_journal=True):
+        return {"success": True, "status": "NO_BET", "odds_available": True, "odds_source": "The Odds API",
+                "forecast": {"available": True, "primary_forecast": {"selection": "Home win"}, "candidates": []},
+                "primary_pick": {"status": "NO_BET"},
+                "candidates": [{"market": "1X2", "selection": "Home win", "model_probability": 0.55,
+                                "odds": 1.90, "bookmaker": "PrimaryBook", "odds_source": "The Odds API"}],
+                "match_analysis": {"model_inputs": {"home": {}, "away": {}}}}
+    monkeypatch.setenv("API_FOOTBALL_KEY", "test-key")
+    monkeypatch.setenv("API_FOOTBALL_ALLOWED_BOOKMAKERS", "Book A")
+    monkeypatch.setattr(scanner, "fetch_open_matchday_scan", fake_source)
+    monkeypatch.setattr(scanner, "get_the_odds_api_soccer_sports", fake_catalogue)
+    monkeypatch.setattr(scanner, "get_the_odds_api_soccer_odds", fake_the_odds)
+    monkeypatch.setattr(scanner, "api_request", unexpected_api_request)
+    monkeypatch.setattr(scanner, "predict_open_matchday_entry", fake_prediction)
+    monkeypatch.setattr(scanner, "record_scan_reports", lambda reports, **kwargs: {"enabled": False, "recorded": len(reports)})
+    result = await scan_best_bets(scan_date="2026-12-12", league_id=39, max_fixtures=1)
+    report = result["all_matches"][0]
+    assert report["odds_source"] == "The Odds API"
+    assert report["candidates"][0]["bookmaker"] == "PrimaryBook"
+    assert result["odds_provider_usage"]["api_football_fallback"]["odds_requests"] == 0
 
