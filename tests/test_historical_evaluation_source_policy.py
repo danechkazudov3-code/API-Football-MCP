@@ -17,7 +17,7 @@ def test_results_backtest_script_writes_disabled_report_without_provider_data(tm
 
 def test_xg_backtest_script_writes_disabled_report_without_openplay(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    xg_main()
+    asyncio.run(xg_main())
     report = json.loads((tmp_path / "xg_historical_backtest_report.json").read_text())
     assert report["status"] == "SOURCE_NOT_APPROVED"
     assert report["validation_status"] == "UNAVAILABLE"
