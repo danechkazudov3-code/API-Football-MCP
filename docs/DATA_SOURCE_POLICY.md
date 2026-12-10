@@ -7,7 +7,7 @@ This document is the repository's operational source-of-truth policy. Provider s
 | Data domain | Primary source | Fallback | Operational rule |
 |---|---|---|---|
 | Bookmaker odds | The Odds API | API-Football, only when actually available | Preserve bookmaker, provider, original decimal price, provider update time and retrieval time. Explicitly label API-Football fallback quotes. Never synthesize a market across bookmakers. |
-| Match results and basic football statistics | Sportradar Soccer v4 | None defined | Use exact Sportradar event IDs and validate competition coverage. Do not silently use API-Football as a result/statistics fallback. |
+| Match results and basic football statistics | Sportradar Soccer v4 | Open-Matchday only while the Sportradar key is absent | Use exact Sportradar event IDs and validate competition coverage. The temporary fallback is explicitly labelled; if Sportradar is configured but fails, propagate the error. Never use API-Football as a result/statistics fallback. |
 | xG/xGA | StatZ, only when raw observations are available and verified | None | Do not infer xG from model projections or substitute PitchAPI. If unavailable, use goals-only inputs and report xG as unavailable. |
 
 ## Current implementation status — 10 December 2026
@@ -23,9 +23,9 @@ This document is the repository's operational source-of-truth policy. Provider s
 ### Results and basic statistics
 
 - A read-only Sportradar Soccer v4 adapter is implemented and deployed for daily schedules and match summaries.
-- Render does not currently have SPORTRADAR_API_KEY; the adapter returns NOT_CONFIGURED and makes no request without it.
+- Render does not currently have SPORTRADAR_API_KEY; the scan uses the explicitly labelled temporary Open-Matchday fallback. The adapter returns NOT_CONFIGURED and makes no request without the key.
 - Sportradar event IDs (sr:sport_event:<id>) are not API-Football numeric fixture IDs. A verified event-mapping and coverage layer is still required before the existing analyzer/fixture workflows can be switched.
-- Until that integration is complete, the existing API-Football-backed fixture and statistics paths remain legacy/incomplete relative to this policy. Do not describe the full source migration as complete.
+- The current-season forecast scan now routes through Sportradar when the key is present, and uses Open-Matchday only when the key is absent. Other legacy API-Football fixture/analyzer tools remain to be migrated; do not describe the entire source migration as complete.
 
 ### xG/xGA
 
