@@ -205,10 +205,16 @@ def _result_row_from_summary(row: dict[str, Any]) -> dict[str, Any] | None:
     away = next((item for item in competitors if item.get("qualifier") == "away"), None)
     if not home or not away:
         return None
+    score_basis = (
+        "normal_time"
+        if status.get("home_normaltime_score") is not None
+        and status.get("away_normaltime_score") is not None
+        else "provider_total"
+    )
     try:
-        home_score = int(status["home_score"])
-        away_score = int(status["away_score"])
-    except (KeyError, TypeError, ValueError):
+        home_score = int(status.get("home_normaltime_score", status.get("home_score")))
+        away_score = int(status.get("away_normaltime_score", status.get("away_score")))
+    except (TypeError, ValueError):
         return None
     if home_score < 0 or away_score < 0:
         return None
@@ -228,6 +234,7 @@ def _result_row_from_summary(row: dict[str, Any]) -> dict[str, Any] | None:
         "away": str(away.get("name") or ""),
         "ft_home": str(home_score),
         "ft_away": str(away_score),
+        "score_basis": score_basis,
         "home_shots": hs.get("shots_total"),
         "away_shots": aws.get("shots_total"),
         "home_target": hs.get("shots_on_target"),
