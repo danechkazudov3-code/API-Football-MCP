@@ -144,7 +144,12 @@ async def test_fixture_odds_loader_uses_the_odds_api_first(monkeypatch):
     async def unexpected_api_football(*args, **kwargs):
         raise AssertionError("API-Football fallback must not run when Odds API matched.")
 
+    async def fake_catalogue():
+        return {"success": True, "data": [{"key": "soccer_epl", "active": True}],
+                "quota": {"remaining": 493, "used": 7, "last_cost": 0}}
+
     monkeypatch.setattr(recommendation, "get_the_odds_api_soccer_odds", fake_odds)
+    monkeypatch.setattr(recommendation, "get_the_odds_api_soccer_sports", fake_catalogue)
     monkeypatch.setattr(recommendation, "api_request", unexpected_api_football)
 
     result = await recommendation._load_fixture_odds({
@@ -178,7 +183,12 @@ async def test_fixture_odds_loader_labels_api_football_fallback(monkeypatch):
             "data": [],
         }
 
+    async def fake_catalogue():
+        return {"success": True, "data": [{"key": "soccer_epl", "active": True}],
+                "quota": {"remaining": 493, "used": 7, "last_cost": 0}}
+
     monkeypatch.setattr(recommendation, "get_the_odds_api_soccer_odds", fake_odds)
+    monkeypatch.setattr(recommendation, "get_the_odds_api_soccer_sports", fake_catalogue)
     monkeypatch.setattr(recommendation, "api_request", fake_api_football)
 
     result = await recommendation._load_fixture_odds({"fixture": FIXTURE})
@@ -192,7 +202,7 @@ async def test_fixture_odds_loader_labels_api_football_fallback(monkeypatch):
 @pytest.mark.asyncio
 async def test_api_football_recommendation_is_saved_to_journal(monkeypatch):
     fixture = {
-        "id": 123456,
+        "id": "sr:sport_event:123456",
         "date": "2026-12-06T16:30:00Z",
         "league": {"id": 39, "name": "Premier League", "season": 2026},
         "teams": {
@@ -250,7 +260,7 @@ async def test_api_football_recommendation_is_saved_to_journal(monkeypatch):
     monkeypatch.setattr(recommendation, "_load_fixture_odds", fake_load_odds)
     monkeypatch.setattr(recommendation, "record_scan_reports", fake_record)
 
-    result = await recommendation.predict_match_bet(123456)
+    result = await recommendation.predict_match_bet("sr:sport_event:123456")
 
     assert result["journal_recorded"] is True
     assert result["journal_write_status"]["recorded"] == 1
@@ -402,7 +412,12 @@ async def test_loader_requests_event_markets_only_after_exact_fixture_match(monk
     async def unexpected_api_football(*args, **kwargs):
         raise AssertionError("API-Football fallback must not run when Odds API matched.")
 
+    async def fake_catalogue():
+        return {"success": True, "data": [{"key": "soccer_epl", "active": True}],
+                "quota": {"remaining": 493, "used": 7, "last_cost": 0}}
+
     monkeypatch.setattr(recommendation, "get_the_odds_api_soccer_odds", fake_featured)
+    monkeypatch.setattr(recommendation, "get_the_odds_api_soccer_sports", fake_catalogue)
     monkeypatch.setattr(recommendation, "get_the_odds_api_soccer_event_odds", fake_event)
     monkeypatch.setattr(recommendation, "api_request", unexpected_api_football)
 
@@ -425,7 +440,12 @@ async def test_loader_skips_additional_markets_when_free_quota_is_low(monkeypatc
         calls.append(True)
         raise AssertionError("additional event markets must be skipped below reserve")
 
+    async def fake_catalogue():
+        return {"success": True, "data": [{"key": "soccer_epl", "active": True}],
+                "quota": {"remaining": 493, "used": 7, "last_cost": 0}}
+
     monkeypatch.setattr(recommendation, "get_the_odds_api_soccer_odds", fake_featured)
+    monkeypatch.setattr(recommendation, "get_the_odds_api_soccer_sports", fake_catalogue)
     monkeypatch.setattr(recommendation, "get_the_odds_api_soccer_event_odds", fake_event)
     result = await recommendation._load_fixture_odds({"fixture": FIXTURE})
     assert calls == []
