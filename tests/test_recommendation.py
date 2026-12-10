@@ -432,7 +432,7 @@ def test_open_matchday_matches_observed_auxerre_toulouse_provider_spellings():
 
 @pytest.mark.asyncio
 async def test_public_predict_match_bet_is_disabled():
-    result = await recommendation.predict_match_bet(456)
+    result = await predict_match_bet(456)
     assert result["success"] is False
     assert result["status"] == "SOURCE_NOT_APPROVED"
 
