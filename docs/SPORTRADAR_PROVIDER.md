@@ -21,10 +21,16 @@ Both tools retain the provider identity and retrieval timestamp. They do not que
 
 ## Integration boundary
 
-Sportradar IDs use the `sr:sport_event:<id>` namespace and are not interchangeable with API-Football numeric fixture IDs. A verified event-mapping layer is required before replacing existing fixture/analyzer workflows. This adapter does not silently map IDs or fall back to another provider.
+Sportradar IDs use the `sr:sport_event:<id>` namespace and are not interchangeable with API-Football numeric fixture IDs. The forecast scan integration resolves fixtures from Sportradar Daily Schedules and builds recent form from each competitor's 30 most recent completed summaries. It preserves Sportradar event IDs and does not mix API-Football results/statistics into this path. When the key is absent, Open-Matchday is used as a temporary, explicitly labelled fallback. When the key is present but a Sportradar feed fails, the error is propagated; no fallback is attempted.
 
 ## Official documentation
 
 - Soccer API basics: https://developer.sportradar.com/soccer/docs/soccer-ig-api-basics
 - Daily Schedules: https://developer.sportradar.com/soccer/reference/soccer-daily-schedules
 - Sport Event Summary: https://developer.sportradar.com/soccer/reference/soccer-sport-event-summary
+
+## Forecast scan integration
+
+The scan wrapper uses Sportradar when SPORTRADAR_API_KEY is configured. It loads Daily Schedules for the requested date range, then fetches each distinct participating team's Competitor Summaries once and builds the recent-form contract from completed results strictly before kickoff. The Competitor Summaries feed documents the 30 most recent completed matches.
+
+If the key is absent, Open-Matchday remains a temporary fallback and every affected forecast is labelled with fallback_reason=SPORTRADAR_API_KEY_NOT_CONFIGURED. If the key is configured but a Sportradar feed fails, the failure is propagated; the application does not silently switch to another provider.
