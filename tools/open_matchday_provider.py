@@ -95,6 +95,8 @@ def _form(team: str, matches: list[dict[str, str]], venue: str | None = None) ->
         }
     return {
         "available": count > 0, "team": team, "matches_played": count,
+        "venue_filter": venue,
+        "venue_specific": venue is not None,
         "statistics": statistics,
         "statistics_note": "Averages use only matches with both values present; missing values are not treated as zero.",
         "form": "".join(x["result"] for x in selected),

@@ -24,18 +24,43 @@ def test_league_normalized_rates_use_venue_splits_and_opponent_defence():
             "conceded_home": 0.8, "conceded_away": 1.4}
     away = {"available": True, "scored_home": 1.4, "scored_away": 1.2,
             "conceded_home": 1.1, "conceded_away": 1.6}
-    result = estimate_goal_rates(_form(1.5, 1.0), _form(1.2, 1.4),
-                                 home_team_rates=home, away_team_rates=away,
-                                 league_baseline=1.35, home_advantage=1.08)
+    result = estimate_goal_rates(
+        {**_form(1.5, 1.0), "venue_specific": True},
+        {**_form(1.2, 1.4), "venue_specific": True},
+        home_team_rates=home, away_team_rates=away,
+        league_baseline=1.35, home_advantage=1.08,
+    )
     assert result["available"] is True
     assert result["method"] == "venue_season_rates_blended_with_opponent_adjusted_recent_form"
-    season_home = 2.0 * 1.6 / 1.35 * 1.08
-    recent_home = (1.5 + 1.4) / 2 * 1.08
-    season_away = 1.2 * 0.8 / 1.35 / 1.08
-    recent_away = (1.2 + 1.0) / 2 / 1.08
+    season_home = 2.0 * 1.6 / 1.35
+    recent_home = (1.5 + 1.4) / 2
+    season_away = 1.2 * 0.8 / 1.35
+    recent_away = (1.2 + 1.0) / 2
     assert result["lambda_home"] == pytest.approx(0.825 * season_home + 0.175 * recent_home, abs=1e-4)
     assert result["lambda_away"] == pytest.approx(0.825 * season_away + 0.175 * recent_away, abs=1e-4)
     assert result["recent_form_weight"] == pytest.approx(0.175)
+    assert result["lambda_home_season"] == pytest.approx(season_home, abs=5e-5)
+    assert result["lambda_away_season"] == pytest.approx(season_away, abs=5e-5)
+    assert result["season_venue_rates_home_advantage_applied"] is False
+    assert result["recent_home_advantage_factor"] == pytest.approx(1.0)
+
+
+
+def test_recent_form_home_advantage_respects_venue_specific_inputs():
+    all_venue = estimate_goal_rates(_form(1.5, 1.0), _form(1.2, 1.4), home_advantage=1.08)
+    venue_split = estimate_goal_rates(
+        {**_form(1.5, 1.0), "venue_specific": True},
+        {**_form(1.2, 1.4), "venue_specific": True},
+        home_advantage=1.08,
+    )
+    mixed = estimate_goal_rates(
+        {**_form(1.5, 1.0), "venue_specific": True},
+        _form(1.2, 1.4),
+        home_advantage=1.08,
+    )
+    assert all_venue["recent_home_advantage_factor"] == pytest.approx(1.08)
+    assert venue_split["recent_home_advantage_factor"] == pytest.approx(1.0)
+    assert mixed["recent_home_advantage_factor"] == pytest.approx(1.08 ** 0.5)
 
 
 def test_extract_team_rates_from_api_football_shape():
