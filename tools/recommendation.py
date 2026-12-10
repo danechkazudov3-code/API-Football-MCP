@@ -1181,5 +1181,12 @@ async def _predict_match_bet(
 
 @mcp.tool()
 async def predict_match_bet(fixture_id: int) -> dict[str, Any]:
-    """Generate a primary pre-match pick and append one immutable journal snapshot."""
-    return await _predict_match_bet(fixture_id, record_to_journal=True)
+    """Deprecated: numeric API-Football fixture IDs are not approved for project predictions."""
+    return {
+        "success": False,
+        "status": "SOURCE_NOT_APPROVED",
+        "stage": "source_policy",
+        "error": "API-Football fixture analysis is disabled. Use predict_match_by_names or scan_best_bets; no provider request was sent.",
+        "replacement_tools": ["predict_match_by_names", "scan_best_bets"],
+        "received_fixture_id": fixture_id,
+    }
