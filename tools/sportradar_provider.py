@@ -318,6 +318,13 @@ async def fetch_sportradar_scan(
             if not home or not away or not home.get("id") or not away.get("id"):
                 continue
             upcoming.append(item)
+# Daily feeds can overlap around provider corrections; keep one row per immutable SR event ID.
+    upcoming_by_id = {
+        str((item.get("sport_event") or {}).get("id")): item
+        for item in upcoming
+        if (item.get("sport_event") or {}).get("id")
+    }
+    upcoming = list(upcoming_by_id.values())
     upcoming.sort(key=lambda item: str((item.get("sport_event") or {}).get("start_time") or ""))
     upcoming = upcoming[:int(max_fixtures)]
     competitor_ids = sorted({
