@@ -26,7 +26,7 @@ This document is the repository's operational source-of-truth policy. Provider s
 - Render does not currently have SPORTRADAR_API_KEY; the scan uses the explicitly labelled temporary Open-Matchday fallback. The adapter returns NOT_CONFIGURED and makes no request without the key.
 - Sportradar event IDs (sr:sport_event:<id>) are not API-Football numeric fixture IDs. A verified event-mapping and coverage layer is still required before the existing analyzer/fixture workflows can be switched.
 - The automatic `scan_best_bets` and name-resolved `predict_match_by_names` paths use the approved results-source selector: Sportradar when configured, explicitly labelled Open-Matchday only when the key is absent. These paths do not query API-Football fixtures or results.
-- Other legacy API-Football fixture/analyzer MCP tools remain to be migrated or deprecated; they are not used by the automatic scanner or name-resolved prediction workflow. Do not describe the entire source migration as complete.
+- The direct `analyze_match` tool now accepts Sportradar event IDs and rejects API-Football numeric fixture IDs. Legacy API-Football fixture, standings, and ancillary statistics MCP tools remain to be migrated or deprecated; they are not used by the automatic scanner, name-resolved prediction, or Sportradar analyzer workflows. Do not describe the entire source migration as complete.
 
 ### xG/xGA
 
