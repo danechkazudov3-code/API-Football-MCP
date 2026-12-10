@@ -80,7 +80,7 @@ def test_journal_records_immutable_snapshot_candidates_and_odds(tmp_path, monkey
 
     observation = asyncio.run(add_prediction_odds(
         candidate_id=unpriced["candidate_id"],
-        bookmaker="PARI",
+        bookmaker="TestBookmaker",
         odds=1.91,
         source="manual",
         captured_at="2026-11-09T20:00:00+00:00",
@@ -109,7 +109,7 @@ def test_journal_rejects_invalid_odds_and_outcomes(tmp_path, monkeypatch):
     rows = asyncio.run(list_prediction_journal(limit=10))
     candidate_id = rows["items"][0]["candidate_id"]
 
-    bad_odds = asyncio.run(add_prediction_odds(candidate_id, "PARI", 1.0))
+    bad_odds = asyncio.run(add_prediction_odds(candidate_id, "TestBookmaker", 1.0))
     assert bad_odds["success"] is False
     bad_outcome = asyncio.run(settle_prediction_candidate(candidate_id, "maybe"))
     assert bad_outcome["success"] is False

@@ -94,3 +94,14 @@ Open-Matchday is informational/non-commercial, refreshed daily, and does not
 supply xG, injuries, lineups, or live data. This fallback does not write
 prediction-journal records unless explicitly requested by a caller, and it
 remains experimental.
+
+
+## Quota guard
+
+Credit-consuming odds endpoints are blocked when the most recently observed
+remaining balance is below the request cost (number of requested markets times
+number of regions). The free `/sports` catalogue endpoint is still available
+and refreshes the latest quota headers without spending monthly odds credits.
+The service starts with `THE_ODDS_API_CREDITS_REMAINING=0` as an operator seed
+because the last recorded balance was exhausted. A fresh catalogue response
+with a renewed balance supersedes that seed for the running process.

@@ -4,14 +4,15 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
-from api_client import api_request
 from server import mcp
 from tools.recommendation import (
     _THE_ODDS_API_SPORTS_BY_LEAGUE_ID,
-    _predict_match_bet,
     predict_open_matchday_entry,
 )
-from tools.the_odds_api_provider import get_the_odds_api_soccer_odds
+from tools.the_odds_api_provider import (
+    get_the_odds_api_soccer_odds,
+    get_the_odds_api_soccer_sports,
+)
 from tools.open_matchday_provider import fetch_open_matchday_scan
 from tools.prediction_journal import record_scan_reports
 
@@ -32,17 +33,26 @@ def _rank_key(entry: dict[str, Any]) -> tuple[int, float, float]:
     return status, -ev, -probability
 
 
+def _journal_source(source: str | None) -> str:
+    return "sportradar" if "sportradar" in str(source or "").casefold() else "open-matchday"
 
-async def _format_fallback_result(
-    fallback: dict[str, Any], start: date, end: date, timezone_name: str,
-    api_error: str | None,
+
+async def _format_source_result(
+    source_result: dict[str, Any], start: date, end: date, timezone_name: str,
 ) -> dict[str, Any]:
-    """Build odds-aware fallback reports, reusing one provider request per league."""
-    entries = fallback.get("fixtures") or []
+    """Build odds-aware reports from the selected results provider."""
+    entries = source_result.get("fixtures") or []
     odds_by_sport_key: dict[str, dict[str, Any]] = {}
 
-    # One request returns all upcoming events for a competition. Reuse it across
-    # fixtures to protect the provider's limited free monthly credit allowance.
+    # The sports catalogue is free. It refreshes quota headers before any
+    # credit-consuming odds request and confirms active competition keys.
+    catalogue = await get_the_odds_api_soccer_sports()
+    active_sport_keys = {
+        str(row.get("key"))
+        for row in (catalogue.get("data") or [])
+        if isinstance(row, dict) and row.get("key") and row.get("active") is not False
+    } if catalogue.get("success") else set()
+
     for entry in entries:
         league = (entry.get("fixture") or {}).get("league") or {}
         try:
@@ -50,12 +60,12 @@ async def _format_fallback_result(
         except (TypeError, ValueError):
             continue
         sport_key = _THE_ODDS_API_SPORTS_BY_LEAGUE_ID.get(league_id)
-        if sport_key and sport_key not in odds_by_sport_key:
+        if sport_key and sport_key in active_sport_keys and sport_key not in odds_by_sport_key:
             odds_by_sport_key[sport_key] = await get_the_odds_api_soccer_odds(
                 sport_key, regions="eu", markets="h2h,totals"
             )
 
-    fallback_reports = []
+    reports: list[dict[str, Any]] = []
     for entry in entries:
         fixture = entry.get("fixture") or {}
         league = fixture.get("league") or {}
@@ -84,7 +94,7 @@ async def _format_fallback_result(
             (model_inputs.get("home") or {}).get("opponent_adjustment_available")
             or (model_inputs.get("away") or {}).get("opponent_adjustment_available")
         )
-        fallback_reports.append({
+        reports.append({
             **prediction,
             "fixture": fixture,
             "forecast": forecast,
@@ -96,49 +106,66 @@ async def _format_fallback_result(
         })
 
     ranked = sorted(
-        (entry for entry in fallback_reports if entry.get("primary_pick")),
+        (entry for entry in reports if entry.get("primary_pick")),
         key=_rank_key,
     )
-    journal = record_scan_reports(
-        fallback_reports, data_source=fallback.get("source") or "open-matchday"
+    source_name = str(source_result.get("source") or "Open-Matchday")
+    journal = record_scan_reports(reports, data_source=_journal_source(source_name))
+    quota_responses = [catalogue, *odds_by_sport_key.values()]
+    quota_remaining = next(
+        (response.get("quota", {}).get("remaining") for response in reversed(quota_responses)
+         if response.get("quota", {}).get("remaining") is not None),
+        None,
     )
-    provider_requests = len(odds_by_sport_key)
+    provider_requests = sum(bool(response.get("request_sent")) for response in odds_by_sport_key.values())
+    provider_attempts = len(odds_by_sport_key)
     provider_credits = sum(
         int((response.get("quota") or {}).get("last_cost") or 0)
         for response in odds_by_sport_key.values()
     )
-    priced = [entry for entry in fallback_reports if entry.get("odds_available")]
+    quota_guarded = sum(bool(response.get("quota_guarded")) for response in odds_by_sport_key.values())
+    priced = [entry for entry in reports if entry.get("odds_available")]
+    is_sportradar = "sportradar" in source_name.casefold()
+    warning = (
+        "Experimental goals-based Poisson forecast using Sportradar results. StatZ xG/xGA is unavailable; "
+        "injuries and confirmed lineups are not currently requested. VALUE_BET remains disabled."
+        if is_sportradar else
+        "Experimental goals-based Poisson forecast using the explicitly labelled temporary Open-Matchday "
+        "fallback because SPORTRADAR_API_KEY is not configured. StatZ xG/xGA is unavailable; VALUE_BET remains disabled."
+    )
     return {
         "success": True,
         "journal": journal,
-        "status": "FALLBACK_SCAN_COMPLETED" if fallback_reports else "NO_UPCOMING_FIXTURES",
-        "data_source": fallback.get("source"),
+        "status": "SCAN_COMPLETED" if reports else "NO_UPCOMING_FIXTURES",
+        "data_source": source_name,
+        "fallback_reason": source_result.get("fallback_reason"),
         "scan_window": {"from": start.isoformat(), "to": end.isoformat()},
         "timezone": timezone_name,
-        "fixtures_found": fallback.get("fixtures_found_in_window", 0),
-        "fixtures_selected": len(fallback_reports),
-        "fixtures_analyzed": len(fallback_reports),
+        "fixtures_found": source_result.get("fixtures_found_in_window", 0),
+        "fixtures_selected": len(reports),
+        "fixtures_analyzed": len(reports),
         "fixtures_with_odds": len(priced),
         "ranked_opportunities": ranked,
-        "all_matches": fallback_reports,
+        "all_matches": reports,
         "best_opportunity": next(
             (entry for entry in ranked if entry.get("odds_available")), None
         ),
         "odds_provider_usage": {
             "provider": "The Odds API",
-            "requests": provider_requests,
+            "catalogue_checked": True,
+            "catalogue_success": catalogue.get("success", False),
+            "attempts": provider_attempts,
+            "network_requests": provider_requests,
+            "quota_guarded_requests": quota_guarded,
             "credits_reported": provider_credits,
-            "strategy": "one h2h + totals request per mapped league, reused across fixtures",
+            "quota_remaining": quota_remaining,
+            "strategy": "free sports catalogue refresh; one h2h + totals request per active mapped league",
         },
         "model_validated": False,
-        "api_football_error": api_error,
-        "data_limitations": fallback.get("data_limitations", []),
-        "warning": (
-            "Experimental goals-based Poisson forecast. Open-Matchday is a daily "
-            "snapshot without xG, injuries or confirmed lineups. Odds are shown "
-            "only for deterministically matched events; VALUE_BET remains disabled."
-        ),
+        "data_limitations": source_result.get("data_limitations", []),
+        "warning": warning,
     }
+
 
 @mcp.tool()
 async def scan_best_bets(
@@ -148,11 +175,10 @@ async def scan_best_bets(
     max_fixtures: int = 5,
     timezone_name: str = "UTC",
 ) -> dict[str, Any]:
-    """Find upcoming fixtures, analyze a capped number, and rank their primary picks.
+    """Find upcoming fixtures using Sportradar first, then an explicitly labelled temporary fallback.
 
-    Each analyzed fixture consumes multiple API requests. The default cap is five
-    and the hard cap is ten to protect the free API quota. Missing prices are never
-    invented; all available candidates remain visible in each match report.
+    API-Football fixture, result, and statistics endpoints are not used by this
+    scanner. API-Football remains a labelled fallback source for bookmaker odds only.
     """
     if not 1 <= days_ahead <= 7:
         return {"success": False, "error": "days_ahead must be between 1 and 7."}
@@ -164,112 +190,16 @@ async def scan_best_bets(
     except ValueError:
         return {"success": False, "error": "scan_date must use YYYY-MM-DD format."}
 
-    params: dict[str, Any] = {
-        "from": start.isoformat(), "to": end.isoformat(), "timezone": timezone_name,
-    }
-    if league_id is not None:
-        params["league"] = league_id
-    fixtures_result = await api_request("/fixtures", params)
-    if (
-        not fixtures_result.get("success")
-        or not fixtures_result.get("data")
-        or not any(
-            (item.get("fixture") or {}).get("status", {}).get("short") in {"NS", "TBD"}
-            for item in (fixtures_result.get("data") or [])
-        )
-    ):
-        fallback = await fetch_open_matchday_scan(
-            league_id, start.isoformat(), end.isoformat(), max_fixtures
-        )
-        if not fallback.get("success"):
-            return {
-                "success": False, "stage": "fixture_discovery",
-                "error": fixtures_result.get("error", "No API-Football fixtures."),
-                "api_football_error": fixtures_result.get("error", "No API-Football fixtures."),
-                "fallback_error": fallback.get("error"),
-                "fallback_source": fallback.get("source", "open-matchday"),
-                "rate_limit_remaining": fixtures_result.get("rate_limit_remaining"),
-            }
-        return await _format_fallback_result(
-            fallback, start, end, timezone_name,
-            fixtures_result.get("error", "API-Football returned no fixtures."),
-        )
-    remaining_quota = fixtures_result.get("rate_limit_remaining")
-    if not fixtures_result.get("success"):
-        return {
-            "success": False, "stage": "fixture_discovery",
-            "error": fixtures_result.get("error", "Could not retrieve fixtures."),
-            "rate_limit_remaining": remaining_quota,
-        }
-
-    upcoming = [
-        item for item in (fixtures_result.get("data") or [])
-        if (item.get("fixture") or {}).get("status", {}).get("short") in {"NS", "TBD"}
-    ]
-    upcoming.sort(key=lambda item: (item.get("fixture") or {}).get("date") or "")
-    selected = upcoming[:max_fixtures]
-    reports: list[dict[str, Any]] = []
-
-    # Sequential calls avoid a burst against the user's limited daily API quota.
-    for item in selected:
-        fixture = item.get("fixture") or {}
-        fixture_id = fixture.get("id")
-        if not fixture_id:
-            continue
-        result = await _predict_match_bet(int(fixture_id), record_to_journal=False)
-        reports.append({
-            "fixture": {
-                "id": fixture_id, "date": fixture.get("date"),
-                "league": item.get("league"), "teams": item.get("teams"),
-            },
-            "success": result.get("success", False),
-            "status": result.get("status", "INSUFFICIENT_DATA"),
-            "primary_pick": result.get("primary_pick"),
-            "candidates": result.get("candidates", []),
-            "model": result.get("model"),
-            "model_validated": result.get("model_validated", False),
-            "odds_source": result.get("odds_source"),
-            "match_analysis": result.get("match_analysis"),
-            "reason": result.get("reason") or result.get("error"),
-            "odds_available": result.get("odds_available", False),
-        })
-        remaining = result.get("rate_limit_remaining")
-        if isinstance(remaining, int):
-            remaining_quota = remaining
-        if isinstance(remaining, int) and remaining <= 2:
-            break
-
-    if any(not entry.get("success") for entry in reports):
-        fallback = await fetch_open_matchday_scan(
-            league_id, start.isoformat(), end.isoformat(), max_fixtures
-        )
-        if fallback.get("success") and fallback.get("fixtures"):
-            return await _format_fallback_result(
-                fallback, start, end, timezone_name,
-                "API-Football fixture discovery worked, but one or more match analyses failed.",
-            )
-
-    ranked = sorted(
-        (entry for entry in reports if entry.get("primary_pick")),
-        key=_rank_key,
+    source_result = await fetch_open_matchday_scan(
+        league_id, start.isoformat(), end.isoformat(), max_fixtures
     )
-    journal = record_scan_reports(reports, data_source="api-football")
-    return {
-        "success": True,
-        "journal": journal,
-        "status": "SCAN_COMPLETED" if reports else "NO_UPCOMING_FIXTURES",
-        "scan_window": {"from": start.isoformat(), "to": end.isoformat()},
-        "timezone": timezone_name,
-        "fixtures_found": len(upcoming),
-        "fixtures_selected": len(selected),
-        "fixtures_analyzed": len(reports),
-        "ranked_opportunities": ranked,
-        "all_matches": reports,
-        "best_opportunity": ranked[0] if ranked else None,
-        "model_validated": False,
-        "warning": (
-            "Experimental model; ranking is not proof of positive long-term ROI. "
-            "VALUE_BET remains disabled until out-of-sample validation."
-        ),
-        "rate_limit_remaining": remaining_quota,
-    }
+    if not source_result.get("success"):
+        return {
+            "success": False,
+            "stage": "fixture_discovery",
+            "error": source_result.get("error", "The configured results source is unavailable."),
+            "data_source": source_result.get("source"),
+            "source_status": source_result.get("status"),
+            "fallback_reason": source_result.get("fallback_reason"),
+        }
+    return await _format_source_result(source_result, start, end, timezone_name)

@@ -28,10 +28,10 @@ async def test_predict_match_by_names_resolves_unique_fixture_and_fetches_predic
         return {
             "success": True,
             "status": "LEAN",
-            "odds_source": "API-Football; PARI preferred",
+            "odds_source": "API-Football; TestBookmaker preferred",
             "odds_retrieved_at": "2026-12-04T18:00:00+00:00",
             "odds_available": True,
-            "primary_pick": {"bookmaker": "PARI", "odds": 1.91},
+            "primary_pick": {"bookmaker": "TestBookmaker", "odds": 1.91},
         }
 
     monkeypatch.setattr(match_prediction, "api_request", fake_api_request)
@@ -41,7 +41,7 @@ async def test_predict_match_by_names_resolves_unique_fixture_and_fetches_predic
 
     assert result["success"] is True
     assert result["match_resolution"]["fixture_id"] == 991
-    assert result["prediction"]["primary_pick"]["bookmaker"] == "PARI"
+    assert result["prediction"]["primary_pick"]["bookmaker"] == "TestBookmaker"
     assert result["odds_workflow"]["automatic"] is True
     assert calls[-1][0] == "/fixtures"
 
@@ -124,7 +124,7 @@ async def test_odds_are_returned_even_when_model_has_insufficient_data(monkeypat
             "data": [{
                 "update": "2026-12-04T11:59:00+00:00",
                 "bookmakers": [{
-                    "name": "PARI",
+                    "name": "TestBookmaker",
                     "bets": [{
                         "name": "Match Winner",
                         "values": [
@@ -144,7 +144,7 @@ async def test_odds_are_returned_even_when_model_has_insufficient_data(monkeypat
     assert result["status"] == "INSUFFICIENT_DATA"
     assert result["odds_available"] is True
     assert len(result["available_odds"]) == 3
-    assert all(item["bookmaker"] == "PARI" for item in result["available_odds"])
+    assert all(item["bookmaker"] == "TestBookmaker" for item in result["available_odds"])
     assert result["available_odds"][0]["odds_observed_at"] == "2026-12-04T12:00:00+00:00"
 
 
