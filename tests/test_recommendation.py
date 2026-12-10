@@ -747,39 +747,9 @@ def test_ucl_odds_api_aliases_match_and_map_market_outcomes(
 
 
 @pytest.mark.asyncio
-async def test_ucl_forecast_uses_pitchapi_xg_when_coverage_is_sufficient(monkeypatch):
+async def test_ucl_forecast_does_not_substitute_unapproved_xg_provider():
     import tools.recommendation as recommendation
 
-    monkeypatch.setenv("PITCHAPI_API_KEY", "test-key")
-
-    async def fake_xg(league_name, home_team, away_team, **kwargs):
-        assert league_name == "Champions League"
-        assert home_team == "Barcelona"
-        assert away_team == "Manchester City"
-        return {
-            "success": True,
-            "status": "OK",
-            "provider": "PitchAPI",
-            "teams": {
-                "home": {
-                    "sample_size": 5,
-                    "recent_matches": [
-                        {"date": f"2026-11-{day:02d}", "xg_for": 2.0, "xg_against": 0.6}
-                        for day in (1, 5, 9, 13, 17)
-                    ],
-                },
-                "away": {
-                    "sample_size": 5,
-                    "recent_matches": [
-                        {"date": f"2026-11-{day:02d}", "xg_for": 0.7, "xg_against": 1.8}
-                        for day in (2, 6, 10, 14, 18)
-                    ],
-                },
-            },
-            "data_quality": {"matches_with_shots": 10},
-        }
-
-    monkeypatch.setattr(recommendation, "_fetch_team_xg_form", fake_xg)
     entry = {
         "fixture": {
             "id": "ucl-test-fixture",
@@ -815,9 +785,9 @@ async def test_ucl_forecast_uses_pitchapi_xg_when_coverage_is_sufficient(monkeyp
     )
 
     assert report["forecast"]["available"] is True
-    assert report["forecast"]["goal_rates"]["xg_form_used"] is True
-    assert report["forecast"]["goal_rates"]["method"] == "pitchapi_xg_xga_blended_with_recent_goals_fallback"
-    assert report["match_analysis"]["xg"]["available"] is True
-    assert report["match_analysis"]["xg"]["used_for_model"] is True
-    assert report["xg_provider"]["provider"] == "PitchAPI"
+    assert report["forecast"]["goal_rates"].get("xg_form_used") is False
+    assert report["match_analysis"]["xg"]["available"] is False
+    assert report["match_analysis"]["xg"]["provider"] == "StatZ"
+    assert report["xg_provider"]["provider"] == "StatZ"
+    assert report["xg_provider"]["status"] == "UNAVAILABLE"
     assert report["journal_recorded"] is False
