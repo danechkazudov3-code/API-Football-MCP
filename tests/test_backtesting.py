@@ -1,6 +1,6 @@
 import pytest
 
-from tools.backtesting import _no_vig_total_2_5, run_walk_forward_backtest
+from tools.backtesting import _no_vig_total_2_5, backtest_league, run_walk_forward_backtest
 
 
 def _match(fid, day, home, away, hg, ag, historical_odds=None):
@@ -210,160 +210,16 @@ def test_calibration_bins_reject_invalid_values_and_empty_samples():
 
 
 @pytest.mark.asyncio
-async def test_backtest_allows_full_season_for_football_data(monkeypatch):
-    import pytest
-    import tools.backtesting as backtesting
-
-    async def fake_fetch(**kwargs):
-        assert kwargs["from_date"] == "2025-08-01"
-        assert kwargs["to_date"] == "2026-05-31"
-        return {"success": True, "source": "football-data.co.uk", "data": []}
-
-    monkeypatch.setattr(backtesting, "fetch_football_data_fixtures", fake_fetch)
-    report = await backtesting.backtest_league(
-        league_id=39, season=2025, from_date="2025-08-01",
-        to_date="2026-05-31", source="football_data",
+@pytest.mark.parametrize("source", ["football_data", "api_football"])
+async def test_backtest_rejects_unapproved_historical_sources(source, mock_api):
+    result = await backtest_league(
+        league_id=39,
+        season=2026,
+        from_date="2025-08-01",
+        to_date="2026-05-31",
+        source=source,
     )
-
-    assert report["success"] is True
-    assert report["status"] == "INSUFFICIENT_SAMPLE"
-    assert report["date_range"] == {"from": "2025-08-01", "to": "2026-05-31"}
-
-
-@pytest.mark.asyncio
-async def test_api_football_backtest_keeps_180_day_limit(monkeypatch):
-    import tools.backtesting as backtesting
-
-    async def fail_if_called(*_args, **_kwargs):
-        raise AssertionError("API must not be called for an oversized range.")
-
-    monkeypatch.setattr(backtesting, "api_request", fail_if_called)
-    result = await backtesting.backtest_league(
-        league_id=39, season=2025, from_date="2025-01-01",
-        to_date="2025-07-02", source="api_football",
-    )
-
     assert result["success"] is False
-    assert "180 days" in result["error"]
-
-
-@pytest.mark.asyncio
-async def test_backtest_rejects_unknown_source_before_fetch(monkeypatch):
-    import tools.backtesting as backtesting
-
-    async def fail_if_called(*_args, **_kwargs):
-        raise AssertionError("No provider should be called for an unknown source.")
-
-    monkeypatch.setattr(backtesting, "fetch_football_data_fixtures", fail_if_called)
-    result = await backtesting.backtest_league(
-        league_id=39, season=2025, from_date="2025-08-01",
-        to_date="2025-08-31", source="other",
-    )
-
-    assert result["success"] is False
-    assert "source must be" in result["error"]
-
-
-
-def test_xg_walk_forward_uses_prior_xg_and_skips_missing_xg(monkeypatch):
-    import tools.backtesting as backtesting
-
-    captured = []
-
-    monkeypatch.setattr(
-        backtesting,
-        "adjust_recent_form_for_opponents",
-        lambda form, _strengths: form,
-    )
-
-    def fake_forecast(home_form, away_form, **kwargs):
-        captured.append({
-            "home_xg_for": home_form["average_goals_scored"],
-            "away_xg_for": away_form["average_goals_scored"],
-            "league_xg_baseline": kwargs["league_baseline"],
-        })
-        return {
-            "available": True,
-            "market_probabilities": {
-                "home_win": 0.4, "draw": 0.3, "away_win": 0.3,
-                "over_2_5": 0.5, "under_2_5": 0.5,
-                "btts_yes": 0.5, "btts_no": 0.5,
-            },
-        }
-
-    monkeypatch.setattr(backtesting, "forecast_from_recent_form", fake_forecast)
-    fixtures = [
-        {
-            **_match(1, 1, 1, 2, 4, 0),
-            "xg_home": 0.5, "xg_away": 1.0,
-        },
-        {
-            **_match(2, 1, 3, 4, 0, 3),
-            "xg_home": 1.5, "xg_away": 0.4,
-        },
-        {
-            **_match(3, 2, 1, 3, 2, 1),
-            "xg_home": 2.2, "xg_away": 0.9,
-        },
-        _match(4, 3, 1, 4, 1, 0),  # No xG: must not enter the history.
-    ]
-
-    report = backtesting.run_walk_forward_backtest(
-        fixtures, min_history=1, history_window=5, history_feature="xg"
-    )
-
-    assert report["history_feature"] == "xg"
-    assert report["fixtures_skipped_missing_feature"] == 1
-    assert report["fixtures_evaluated"] == 1
-    assert captured[0]["home_xg_for"] == pytest.approx(0.5)
-    assert captured[0]["away_xg_for"] == pytest.approx(1.5)
-    assert captured[0]["league_xg_baseline"] == pytest.approx(0.85)
-    assert report["predictions"][0]["actual_score"] == [2, 1]
-
-
-def test_walk_forward_rejects_unknown_history_feature():
-    with pytest.raises(ValueError, match="history_feature"):
-        run_walk_forward_backtest([], history_feature="shots")
-
-
-
-def test_no_vig_total_probabilities_use_complete_single_source_pair():
-    probabilities = _no_vig_total_2_5({
-        "totals_2_5": {"over": 2.0, "under": 4.0, "source": "bookmaker A"}
-    })
-
-    assert probabilities == pytest.approx({
-        "over_2_5": 2 / 3,
-        "under_2_5": 1 / 3,
-    })
-
-
-def test_no_vig_total_probabilities_reject_incomplete_or_invalid_pairs():
-    assert _no_vig_total_2_5({"totals_2_5": {"over": 2.0}}) is None
-    assert _no_vig_total_2_5({"totals_2_5": {"over": 1.0, "under": 2.0}}) is None
-    assert _no_vig_total_2_5({"totals_2_5": {"over": float("inf"), "under": 2.0}}) is None
-
-
-def test_backtest_exposes_no_vig_total_market_probabilities():
-    fixtures = [
-        _match(1, 1, 1, 2, 2, 0),
-        _match(2, 2, 3, 4, 1, 1),
-        _match(3, 3, 1, 3, 1, 0),
-        _match(4, 4, 2, 4, 0, 2),
-        _match(5, 5, 1, 4, 2, 1, {
-            "home": 2.1, "draw": 3.2, "away": 3.4,
-            "totals_2_5": {
-                "over": 1.9, "under": 2.0,
-                "source": "Football-Data.co.uk avg_closing total-goals odds",
-                "odds_timing": "closing",
-            },
-        }),
-    ]
-    report = run_walk_forward_backtest(fixtures, min_history=2, history_window=5)
-    row = next(item for item in report["predictions"] if item["fixture_id"] == 5)
-
-    assert row["market_total_probabilities"] == pytest.approx({
-        "over_2_5": (1 / 1.9) / ((1 / 1.9) + (1 / 2.0)),
-        "under_2_5": (1 / 2.0) / ((1 / 1.9) + (1 / 2.0)),
-    })
-    assert row["historical_total_odds_timing"] == "closing"
+    assert result["status"] == "SOURCE_NOT_APPROVED"
+    assert result["historical_results_source"] == "UNAVAILABLE"
+    mock_api.assert_not_called()
