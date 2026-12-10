@@ -863,7 +863,7 @@ async def predict_open_matchday_entry(
         quote = best_prices.get(selection_key) if selection_key else None
         if quote:
             candidate.update(quote)
-        candidates.append(evaluate_candidate(candidate, model_validated=False))
+        candidates.append(evaluate_candidate(candidate, model_validated=False, require_quote_freshness=True))
     forecast = dict(forecast)
     forecast["candidates"] = candidates
     primary = select_primary_candidate(candidates)
@@ -1114,7 +1114,7 @@ async def _predict_match_bet(
         price = best_prices.get(market_key) if market_key else None
         if price:
             candidate.update(price)
-        candidate = evaluate_candidate(candidate, model_validated=False)
+        candidate = evaluate_candidate(candidate, model_validated=False, require_quote_freshness=True)
         candidates.append(candidate)
 
     primary = select_primary_candidate(candidates)
