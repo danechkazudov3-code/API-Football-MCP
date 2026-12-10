@@ -19,7 +19,6 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 from tools.backtesting import _calibration_bins, run_walk_forward_backtest
-from tools.football_data_provider import DIVISIONS, fetch_football_data_fixtures
 from tools.poisson_model import build_score_matrix, derive_market_probabilities
 
 
@@ -514,180 +513,24 @@ def _assign_stable_team_ids(fixtures: list[dict[str, Any]]) -> None:
 
 
 async def main() -> None:
-    league_ids = sorted(DIVISIONS)
-    requests = [
-        (league_id, season, dates)
-        for season, dates in SEASONS.items()
-        for league_id in league_ids
-    ]
-    results = await asyncio.gather(*(
-        fetch_football_data_fixtures(
-            league_id=league_id,
-            season=season,
-            from_date=dates[0],
-            to_date=dates[1],
-        )
-        for league_id, season, dates in requests
-    ))
-
-    all_fixtures: list[dict[str, Any]] = []
-    dataset_summaries: dict[str, Any] = {}
-    failures = []
-    for (league_id, season, _dates), result in zip(requests, results):
-        key = f"{league_id}:{season}"
-        if not result.get("success") or not result.get("data"):
-            failures.append({
-                "league_id": league_id,
-                "season": season,
-                "error": result.get("error") or "No finished fixtures returned.",
-                "url": result.get("url"),
-            })
-            dataset_summaries[key] = {"success": False, "error": failures[-1]["error"]}
-            continue
-        fixtures = result["data"]
-        all_fixtures.extend(fixtures)
-        dataset_summaries[key] = {
-            "success": True,
-            "league": (fixtures[0].get("league") or {}).get("name"),
-            "fixtures": len(fixtures),
-            "historical_odds_available": result.get("odds_available", 0),
-            "historical_totals_odds_available": result.get("totals_odds_available", 0),
-            "source": result.get("source"),
-            "url": result.get("url"),
-        }
-
-    _assign_stable_team_ids(all_fixtures)
-    overall = run_walk_forward_backtest(all_fixtures) if all_fixtures else {
-        "success": False, "status": "NO_DATA", "fixtures_evaluated": 0,
-    }
-    predictions = overall.get("predictions") or []
-    training = [
-        row for row in predictions
-        if "2023-08-01" <= str(row.get("date", ""))[:10] <= "2025-06-30"
-    ]
-    holdout = [
-        row for row in predictions
-        if "2025-08-01" <= str(row.get("date", ""))[:10] <= "2026-06-30"
-    ]
-    if not training or not holdout:
-        raise SystemExit("Training or holdout sample is empty; refusing to fit calibration.")
-
-    temperature_1x2 = _fit_temperature_1x2(training)
-    temperature_over25 = _fit_temperature_over25(training)
-    market_blend_fit = _fit_market_blend_weight(training, temperature_1x2)
-    market_blend_holdout = _apply_market_blend(
-        holdout,
-        model_weight=market_blend_fit["model_weight"],
-        temperature_1x2=temperature_1x2,
-        temperature_over25=temperature_over25,
-    )
-    dixon_coles_fit = _fit_dixon_coles_rho(training)
-    dixon_coles_training = _apply_dixon_coles(training, dixon_coles_fit["rho"])
-    dixon_coles_holdout = _apply_dixon_coles(holdout, dixon_coles_fit["rho"])
-    dixon_coles_temperature_1x2 = _fit_temperature_1x2(dixon_coles_training)
-    dixon_coles_temperature_over25 = _fit_temperature_over25(dixon_coles_training)
+    """Write an explicit disabled report; do not download unapproved results."""
     output = {
-        "evaluation": "two_season_chronological_calibration_holdout",
-        "training_seasons": ["2023/24", "2024/25"],
-        "holdout_season": "2025/26",
-        "data_provider": "Football-Data.co.uk",
-        "model": {
-            "family": "Poisson",
-            "variant": "opponent_adjusted_time_weighted_poisson_v3",
-            "validation_status": "experimental_unvalidated",
-        },
-        "team_identity": "Stable IDs remapped by league and normalized team name across seasons.",
-        "calibration_training": {
-            "method": "one-parameter temperature scaling fitted by training log loss",
-            "training_sample_size": len(training),
-            "temperature_1x2": temperature_1x2,
-            "temperature_over_2_5": temperature_over25,
-            "fit_scope": "2023/24–2024/25 only; no 2025/26 outcomes used for fitting",
-        },
-        "training_metrics_raw": _evaluate_predictions(training),
-        "holdout_metrics_raw": _evaluate_predictions(holdout),
-        "holdout_market_samples": [
-            {
-                "date": row.get("date"),
-                "league_id": row.get("league_id"),
-                "home_team": row.get("home_team"),
-                "away_team": row.get("away_team"),
-                "actual_score": row.get("actual_score"),
-                "actual_result": row.get("actual_result"),
-                "market_probabilities": row.get("market_probabilities"),
-                "historical_odds": row.get("historical_odds"),
-            }
-            for row in holdout[:5]
-            if row.get("market_probabilities")
-        ],
-        "dixon_coles_fit": {
-            **dixon_coles_fit,
-            "fit_scope": "2023/24–2024/25 only; no 2025/26 outcomes used for fitting",
-            "calibration_temperature_1x2": dixon_coles_temperature_1x2,
-            "calibration_temperature_over_2_5": dixon_coles_temperature_over25,
-        },
-        "market_blend_fit": market_blend_fit,
-        "holdout_metrics_market_blend": _evaluate_predictions(market_blend_holdout),
-        "holdout_metrics_dixon_coles_raw": _evaluate_predictions(dixon_coles_holdout),
-        "holdout_metrics_dixon_coles_calibrated": _evaluate_predictions(
-            dixon_coles_holdout,
-            temperature_1x2=dixon_coles_temperature_1x2,
-            temperature_over25=dixon_coles_temperature_over25,
-        ),
-        "holdout_metrics_calibrated": _evaluate_predictions(
-            holdout,
-            temperature_1x2=temperature_1x2,
-            temperature_over25=temperature_over25,
-        ),
-        "holdout_by_league": {
-            str(league_id): {
-                "raw": _evaluate_predictions([
-                    row for row in holdout if str(row.get("league_id")) == str(league_id)
-                ]),
-                "calibrated": _evaluate_predictions(
-                    [row for row in holdout if str(row.get("league_id")) == str(league_id)],
-                    temperature_1x2=temperature_1x2,
-                    temperature_over25=temperature_over25,
-                ),
-                "market_blend": _evaluate_predictions([
-                    row for row in market_blend_holdout if str(row.get("league_id")) == str(league_id)
-                ]),
-                "dixon_coles_raw": _evaluate_predictions([
-                    row for row in dixon_coles_holdout if str(row.get("league_id")) == str(league_id)
-                ]),
-                "dixon_coles_calibrated": _evaluate_predictions(
-                    [row for row in dixon_coles_holdout if str(row.get("league_id")) == str(league_id)],
-                    temperature_1x2=dixon_coles_temperature_1x2,
-                    temperature_over25=dixon_coles_temperature_over25,
-                ),
-            }
-            for league_id in league_ids
-        },
-        "fixtures_received": len(all_fixtures),
-        "predictions_generated": len(predictions),
-        "training_sample_size": len(training),
-        "holdout_sample_size": len(holdout),
-        "data_sets": dataset_summaries,
-        "download_failures": failures,
-        "odds_policy": (
-            "Historical same-source Football-Data.co.uk closing prices are used only "
-            "as no-vig market references."
+        "status": "SOURCE_NOT_APPROVED",
+        "validation_status": "UNAVAILABLE",
+        "data_provider": "DISABLED",
+        "required_results_source": "Sportradar",
+        "required_xg_source": "StatZ",
+        "reason": (
+            "The former evaluation downloaded Football-Data.co.uk results and historical odds. "
+            "Those results are outside the approved source architecture. No data was downloaded "
+            "and no model validation was performed."
         ),
         "profitability_evaluated": False,
-        "interpretation": (
-            "Calibration is fitted on 2024/25 and assessed on the later 2025/26 holdout. "
-            "No ROI, CLV, staking result, or VALUE_BET validation is claimed."
-        ),
     }
     Path("historical_backtest_report.json").write_text(
-        json.dumps(output, ensure_ascii=False, indent=2, default=str),
-        encoding="utf-8",
+        json.dumps(output, ensure_ascii=False, indent=2), encoding="utf-8"
     )
-    print(json.dumps(output, ensure_ascii=False, indent=2, default=str))
-    if failures:
-        raise SystemExit(f"Historical evaluation incomplete: {len(failures)} data sets failed.")
-    if not overall.get("fixtures_evaluated"):
-        raise SystemExit("No usable historical sample was produced.")
+    print(json.dumps(output, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":
