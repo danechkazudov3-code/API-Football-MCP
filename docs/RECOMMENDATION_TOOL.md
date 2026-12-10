@@ -140,8 +140,11 @@ are mixed into this Open-Matchday recommendation.
 
 If no provider event or usable market is available, model probabilities and
 fair odds may still be shown, but the result is `INSUFFICIENT_DATA` for betting.
-No forecast is automatically written to the prediction journal by this
-fallback path.
+The user-facing `predict_match_by_names` fallback invokes this function with
+`record_to_journal=True`, so its report (including quote-only candidates when
+model data is insufficient) is appended to the prediction journal when the
+journal backend is enabled. Direct/internal calls do not write unless they
+explicitly pass `record_to_journal=True`.
 
 
 ## Automatic prediction journal
