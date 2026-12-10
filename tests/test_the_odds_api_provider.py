@@ -6,6 +6,9 @@ from tools import the_odds_api_provider as odds_api
 @pytest.fixture(autouse=True)
 def reset_quota_cache(monkeypatch):
     monkeypatch.setattr(odds_api, "_LAST_KNOWN_QUOTA_REMAINING", None)
+    monkeypatch.setattr(odds_api, "_LAST_QUOTA_REFRESHED_AT", None)
+    monkeypatch.setattr(odds_api, "_LAST_KNOWN_QUOTA_USED", None)
+    monkeypatch.setattr(odds_api, "_LAST_KNOWN_QUOTA_LAST_COST", None)
 
 
 @pytest.mark.asyncio
@@ -334,3 +337,75 @@ async def test_free_catalogue_refreshes_quota_after_monthly_renewal(monkeypatch)
     assert odds["request_sent"] is True
     assert calls == ["/sports", "/sports/soccer_epl/odds"]
 
+
+
+@pytest.mark.asyncio
+async def test_stale_zero_balance_is_refreshed_from_free_catalogue(monkeypatch):
+    import tools.the_odds_api_provider as provider
+    from datetime import datetime, timedelta, timezone
+
+    monkeypatch.setenv("THE_ODDS_API_KEY", "test-key")
+    monkeypatch.setattr(provider, "_LAST_KNOWN_QUOTA_REMAINING", 0)
+    monkeypatch.setattr(
+        provider, "_LAST_QUOTA_REFRESHED_AT",
+        datetime.now(timezone.utc) - timedelta(seconds=61),
+    )
+    calls = []
+
+    class Response:
+        def __init__(self, path):
+            self.status_code = 200
+            self.headers = (
+                {"x-requests-remaining": "500", "x-requests-used": "0", "x-requests-last": "0"}
+                if path == "/sports"
+                else {"x-requests-remaining": "498", "x-requests-used": "2", "x-requests-last": "2"}
+            )
+        def json(self):
+            if calls[-1] == "/sports":
+                return [{"key": "soccer_epl", "group": "Soccer", "active": True}]
+            return []
+
+    class Client:
+        def __init__(self, *args, **kwargs): pass
+        async def __aenter__(self): return self
+        async def __aexit__(self, *args): return None
+        async def get(self, path, **kwargs):
+            calls.append(path)
+            return Response(path)
+
+    monkeypatch.setattr(provider.httpx, "AsyncClient", Client)
+    result = await provider.get_the_odds_api_soccer_odds("soccer_epl")
+    assert result["success"] is True
+    assert calls == ["/sports", "/sports/soccer_epl/odds"]
+    assert provider._LAST_KNOWN_QUOTA_REMAINING == 498
+
+
+@pytest.mark.asyncio
+async def test_odds_request_is_blocked_when_free_catalogue_cannot_verify_balance(monkeypatch):
+    import tools.the_odds_api_provider as provider
+
+    monkeypatch.setenv("THE_ODDS_API_KEY", "test-key")
+    calls = []
+
+    class Response:
+        status_code = 200
+        headers = {}
+        def json(self):
+            return []
+
+    class Client:
+        def __init__(self, *args, **kwargs): pass
+        async def __aenter__(self): return self
+        async def __aexit__(self, *args): return None
+        async def get(self, path, **kwargs):
+            calls.append(path)
+            if path != "/sports":
+                raise AssertionError("Odds endpoint must not be called with unverified quota.")
+            return Response()
+
+    monkeypatch.setattr(provider.httpx, "AsyncClient", Client)
+    result = await provider.get_the_odds_api_soccer_odds("soccer_epl")
+    assert result["success"] is False
+    assert result["request_sent"] is False
+    assert result["quota_guarded"] is True
+    assert calls == ["/sports"]
