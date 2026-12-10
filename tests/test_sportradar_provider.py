@@ -167,3 +167,24 @@ async def test_scan_does_not_fallback_when_sportradar_key_is_configured_but_feed
     assert result["success"] is False
     assert result["status"] == "RATE_LIMITED"
 
+def test_sportradar_history_uses_normal_time_score_when_available():
+    row = {
+        "sport_event": {
+            "id": "sr:sport_event:999",
+            "start_time": "2026-11-01T15:00:00+00:00",
+            "competitors": [
+                {"id": "sr:competitor:1", "name": "Home FC", "qualifier": "home"},
+                {"id": "sr:competitor:2", "name": "Away FC", "qualifier": "away"},
+            ],
+        },
+        "sport_event_status": {
+            "status": "ended", "home_score": 3, "away_score": 2,
+            "home_normaltime_score": 1, "away_normaltime_score": 1,
+        },
+    }
+    result = provider._result_row_from_summary(row)
+    assert result is not None
+    assert result["ft_home"] == "1"
+    assert result["ft_away"] == "1"
+    assert result["score_basis"] == "normal_time"
+
