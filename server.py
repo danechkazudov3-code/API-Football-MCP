@@ -26,7 +26,11 @@ mcp = FastMCP(
         "For historical probability-quality evaluation, use backtest_league. "
         "All betting probabilities are experimental and unvalidated: never describe a pick as a proven "
         "profitable bet or imply VALUE_BET is enabled. Explain missing odds/data and uncertainty. "
-        "Optional PitchAPI shot-level xG tools require PITCHAPI_API_KEY; missing xG is never replaced with goals or zeros."
+        "The Odds API is the primary bookmaker-odds source; API-Football odds may be used only as an explicitly "
+        "labelled fallback when actually available. Sportradar is the approved results/basic-statistics source. "
+        "StatZ is the only approved xG/xGA source, and raw observations must be verified before use. "
+        "Until a verified StatZ raw xG/xGA feed is available, report xG/xGA as UNAVAILABLE; do not substitute "
+        "PitchAPI, model projections, goals, or zero values."
     ),
     host="0.0.0.0",
     port=8111,
