@@ -499,3 +499,34 @@ def test_double_chance_without_same_bookmaker_1x2_complement_has_no_vig():
     )
     assert prices["double_chance_1x"]["market_complete"] is False
     assert prices["double_chance_1x"]["no_vig_probability"] is None
+
+@pytest.mark.asyncio
+async def test_sportradar_event_id_never_reaches_api_football_odds_endpoint(monkeypatch):
+    import tools.recommendation as recommendation
+
+    async def fake_catalogue():
+        return {"success": True, "data": [{"key": "soccer_epl", "active": True}],
+                "quota": {"remaining": 490, "used": 10, "last_cost": 0}}
+
+    async def fake_odds(*_args, **_kwargs):
+        return {"success": True, "data": [], "quota": {"remaining": 488, "used": 12, "last_cost": 2}}
+
+    async def unexpected_api_football(*_args, **_kwargs):
+        raise AssertionError("Sportradar event IDs must never be sent to API-Football.")
+
+    monkeypatch.setattr(recommendation, "get_the_odds_api_soccer_sports", fake_catalogue)
+    monkeypatch.setattr(recommendation, "get_the_odds_api_soccer_odds", fake_odds)
+    monkeypatch.setattr(recommendation, "api_request", unexpected_api_football)
+
+    result = await recommendation._load_fixture_odds({
+        "fixture": {
+            "id": "sr:sport_event:123",
+            "date": "2026-12-12T20:00:00+00:00",
+            "league": {"id": 39, "name": "Premier League"},
+            "teams": {"home": {"name": "Arsenal"}, "away": {"name": "Chelsea"}},
+        }
+    })
+    assert result["best_prices"] == {}
+    assert result["source"] == "No odds available for this Sportradar event"
+    assert "numeric API-Football fixture ID" in result["fallback_reason"]
+
