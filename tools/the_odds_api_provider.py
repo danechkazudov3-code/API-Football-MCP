@@ -18,6 +18,7 @@ from server import mcp
 BASE_URL = "https://api.the-odds-api.com/v4"
 TIMEOUT = 20.0
 SOURCE = "The Odds API"
+_LAST_KNOWN_QUOTA_REMAINING: int | None = None
 _ALLOWED_REGIONS = {"au", "eu", "uk", "us", "us2"}
 _ALLOWED_MARKETS = {"h2h", "spreads", "totals"}
 _ALLOWED_EVENT_MARKETS = {
@@ -51,6 +52,8 @@ def _result(
     error: str | None = None,
     retrieved_at: str | None = None,
     quota: dict[str, int | None] | None = None,
+    request_sent: bool | None = None,
+    quota_guarded: bool = False,
 ) -> dict[str, Any]:
     response: dict[str, Any] = {
         "success": success,
@@ -58,6 +61,10 @@ def _result(
         "retrieved_at": retrieved_at or datetime.now(timezone.utc).isoformat(),
         "data": data,
     }
+    if request_sent is not None:
+        response["request_sent"] = request_sent
+    if quota_guarded:
+        response["quota_guarded"] = True
     if error:
         response["error"] = error
     if quota is not None:
@@ -77,6 +84,27 @@ async def _get(path: str, params: dict[str, Any] | None = None) -> dict[str, Any
     clean_params = {
         key: value for key, value in (params or {}).items() if value is not None
     }
+    global _LAST_KNOWN_QUOTA_REMAINING
+    is_odds_request = path.rstrip("/").endswith("/odds")
+    if is_odds_request:
+        remaining = _LAST_KNOWN_QUOTA_REMAINING
+        if remaining is None:
+            raw_remaining = os.getenv("THE_ODDS_API_CREDITS_REMAINING")
+            try:
+                remaining = int(raw_remaining) if raw_remaining is not None else None
+            except (TypeError, ValueError):
+                remaining = None
+        markets = [x for x in str(clean_params.get("markets") or "").split(",") if x]
+        regions = [x for x in str(clean_params.get("regions") or "").split(",") if x]
+        required_credits = max(1, len(markets)) * max(1, len(regions))
+        if remaining is not None and remaining < required_credits:
+            return _result(
+                success=False,
+                error=f"Odds request skipped: only {remaining} credits remain; {required_credits} required.",
+                quota={"remaining": remaining, "used": None, "last_cost": 0},
+                request_sent=False,
+                quota_guarded=True,
+            )
     try:
         async with httpx.AsyncClient(
             base_url=BASE_URL,
@@ -91,10 +119,12 @@ async def _get(path: str, params: dict[str, Any] | None = None) -> dict[str, Any
 
     retrieved_at = datetime.now(timezone.utc).isoformat()
     quota = _quota_headers(response.headers)
+    if quota.get("remaining") is not None:
+        _LAST_KNOWN_QUOTA_REMAINING = quota["remaining"]
     if response.status_code == 401:
         return _result(
             success=False, error="The Odds API rejected the configured key (HTTP 401).",
-            retrieved_at=retrieved_at, quota=quota,
+            retrieved_at=retrieved_at, quota=quota, request_sent=True,
         )
     if response.status_code == 403:
         return _result(
@@ -124,7 +154,7 @@ async def _get(path: str, params: dict[str, Any] | None = None) -> dict[str, Any
             retrieved_at=retrieved_at, quota=quota,
         )
     return _result(
-        success=True, data=payload, retrieved_at=retrieved_at, quota=quota,
+        success=True, data=payload, retrieved_at=retrieved_at, quota=quota, request_sent=True,
     )
 
 
