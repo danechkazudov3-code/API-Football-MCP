@@ -85,3 +85,85 @@ async def test_match_summary_keeps_provider_and_team_statistics(monkeypatch):
     assert result["success"] is True
     assert result["data"]["event"]["home_score"] == 2
     assert result["data"]["team_statistics"][0]["statistics"]["shots_on_target"] == 5
+
+
+@pytest.mark.asyncio
+async def test_scan_builds_recent_form_from_sportradar_competitor_summaries(monkeypatch):
+    from tools import sportradar_provider as provider
+
+    daily_payload = {
+        "schedules": [{
+            "sport_event": {
+                "id": "sr:sport_event:100",
+                "start_time": "2026-12-12T20:00:00+00:00",
+                "competitors": [
+                    {"id": "sr:competitor:1", "name": "Home FC", "qualifier": "home"},
+                    {"id": "sr:competitor:2", "name": "Away FC", "qualifier": "away"},
+                ],
+            },
+            "sport_event_context": {
+                "competition": {"id": "sr:competition:17", "name": "Premier League"},
+                "season": {"year": "26/27"},
+            },
+            "sport_event_status": {"status": "not_started"},
+        }]
+    }
+
+    def old_match(home_id, home_name, away_id, away_name, score_home, score_away):
+        return {
+            "sport_event": {
+                "id": f"sr:sport_event:{home_id}{away_id}",
+                "start_time": "2026-11-01T15:00:00+00:00",
+                "competitors": [
+                    {"id": home_id, "name": home_name, "qualifier": "home"},
+                    {"id": away_id, "name": away_name, "qualifier": "away"},
+                ],
+            },
+            "sport_event_status": {
+                "status": "ended", "home_score": score_home, "away_score": score_away,
+            },
+            "statistics": {"competitors": [
+                {"qualifier": "home", "statistics": {"shots_total": 10, "shots_on_target": 4}},
+                {"qualifier": "away", "statistics": {"shots_total": 7, "shots_on_target": 2}},
+            ]},
+        }
+
+    async def fake_get_json(path, params=None):
+        if path.startswith("schedules/"):
+            return {"success": True, "status": "OK", "data": daily_payload}
+        if path == "competitors/sr:competitor:1/summaries.json":
+            return {"success": True, "status": "OK", "data": {
+                "summaries": [old_match("sr:competitor:1", "Home FC", "sr:competitor:3", "Other FC", 2, 0)]
+            }}
+        if path == "competitors/sr:competitor:2/summaries.json":
+            return {"success": True, "status": "OK", "data": {
+                "summaries": [old_match("sr:competitor:4", "Other FC 2", "sr:competitor:2", "Away FC", 1, 1)]
+            }}
+        raise AssertionError(path)
+
+    monkeypatch.setenv("SPORTRADAR_API_KEY", "test-key")
+    monkeypatch.setattr(provider, "_get_json", fake_get_json)
+    result = await provider.fetch_sportradar_scan(39, "2026-12-12", "2026-12-12", 10)
+    data = result["data"]
+    assert result["success"] is True
+    assert data["fixtures_found_in_window"] == 1
+    fixture = data["fixtures"][0]
+    assert fixture["source"] == "Sportradar Soccer API v4"
+    assert fixture["home_form"]["goals_scored"] == 2
+    assert fixture["away_form"]["goals_scored"] == 1
+    assert fixture["home_form"]["statistics"]["shots"]["average_for"] == 10.0
+
+
+@pytest.mark.asyncio
+async def test_scan_does_not_fallback_when_sportradar_key_is_configured_but_feed_fails(monkeypatch):
+    from tools import sportradar_provider as provider
+
+    monkeypatch.setenv("SPORTRADAR_API_KEY", "test-key")
+
+    async def failed(path, params=None):
+        return {"success": False, "status": "RATE_LIMITED", "error": "quota"}
+
+    monkeypatch.setattr(provider, "_get_json", failed)
+    result = await provider.fetch_sportradar_scan(39, "2026-12-12", "2026-12-12", 10)
+    assert result["success"] is False
+    assert result["status"] == "RATE_LIMITED"
