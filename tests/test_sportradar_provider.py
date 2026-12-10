@@ -99,10 +99,10 @@ async def test_scan_builds_recent_form_from_sportradar_competitor_summaries(monk
                     {"id": "sr:competitor:1", "name": "Home FC", "qualifier": "home"},
                     {"id": "sr:competitor:2", "name": "Away FC", "qualifier": "away"},
                 ],
-            },
-            "sport_event_context": {
-                "competition": {"id": "sr:competition:17", "name": "Premier League"},
-                "season": {"year": "26/27"},
+                "sport_event_context": {
+                    "competition": {"id": "sr:competition:17", "name": "Premier League"},
+                    "season": {"year": "26/27"},
+                },
             },
             "sport_event_status": {"status": "not_started"},
         }]
@@ -117,6 +117,7 @@ async def test_scan_builds_recent_form_from_sportradar_competitor_summaries(monk
                     {"id": home_id, "name": home_name, "qualifier": "home"},
                     {"id": away_id, "name": away_name, "qualifier": "away"},
                 ],
+                "sport_event_context": {"competition": {"name": "Premier League"}},
             },
             "sport_event_status": {
                 "status": "ended", "home_score": score_home, "away_score": score_away,
@@ -182,6 +183,7 @@ def test_sportradar_history_uses_normal_time_score_when_available():
             "home_normaltime_score": 1, "away_normaltime_score": 1,
         },
     }
+    from tools import sportradar_provider as provider
     result = provider._result_row_from_summary(row)
     assert result is not None
     assert result["ft_home"] == "1"
