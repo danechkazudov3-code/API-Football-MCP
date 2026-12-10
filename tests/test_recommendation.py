@@ -751,6 +751,7 @@ async def test_ucl_forecast_does_not_substitute_unapproved_xg_provider():
     import tools.recommendation as recommendation
 
     entry = {
+        "source": "Sportradar Soccer API v4",
         "fixture": {
             "id": "ucl-test-fixture",
             "date": "2026-12-08T20:00:00+00:00",
@@ -786,6 +787,8 @@ async def test_ucl_forecast_does_not_substitute_unapproved_xg_provider():
 
     assert report["forecast"]["available"] is True
     assert report["forecast"]["goal_rates"].get("xg_form_used") is False
+    assert report["match_resolution"]["source"] == "Sportradar Soccer API v4"
+    assert report["data_source"] == "sportradar"
     assert report["match_analysis"]["xg"]["available"] is False
     assert report["match_analysis"]["xg"]["provider"] == "StatZ"
     assert report["xg_provider"]["provider"] == "StatZ"
