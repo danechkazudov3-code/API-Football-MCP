@@ -78,62 +78,9 @@ def test_head_to_head_counts_results_for_current_home_and_away_teams():
 
 
 @pytest.mark.asyncio
-async def test_analyze_match_rejects_invalid_fixture_id(mock_api):
-    result = await analyze_match(0)
+async def test_analyze_match_is_disabled_for_unapproved_api_football_fixture_source(mock_api):
+    result = await analyze_match(9001)
     assert result["success"] is False
-    assert "fixture_id" in result["error"]
+    assert result["status"] == "SOURCE_NOT_APPROVED"
+    assert "predict_match_by_names" in result["replacement_tools"]
     mock_api.assert_not_called()
-
-
-@pytest.mark.asyncio
-async def test_analyze_match_fixture_not_found(mock_api):
-    mock_api.return_value = mock_httpx_response(data=[])
-    result = await analyze_match(9001)
-    assert result["success"] is False
-    assert "Fixture not found" in result["error"]
-
-
-@pytest.mark.asyncio
-async def test_analyze_match_uses_league_and_venue_adjustments(mock_api):
-    home_matches = [_played_fixture(10, 11, "2026-11-01", 2, 0),
-                    _played_fixture(10, 12, "2026-11-05", 1, 1)]
-    away_matches = [_played_fixture(20, 21, "2026-11-02", 0, 1, home=False),
-                    _played_fixture(20, 22, "2026-11-06", 2, 1, home=False)]
-    mock_api.side_effect = [
-        mock_httpx_response(data=[_fixture()]),
-        mock_httpx_response(data=home_matches),
-        mock_httpx_response(data=away_matches),
-        mock_httpx_response(data=[]),  # H2H
-        mock_httpx_response(data=[]),  # injuries
-        mock_httpx_response(data=[_team_stats()]),
-        mock_httpx_response(data=[_team_stats()]),
-        mock_httpx_response(data=[_standings()]),
-    ]
-    result = await analyze_match(9001)
-    assert result["success"] is True
-    assert result["analysis_status"] == "LEAGUE_ADJUSTED"
-    assert result["fixture"]["id"] == 9001
-    assert result["recent_form"]["home"]["form"] == "WD"
-    assert result["recent_form"]["away"]["form"] == "LW"
-    assert result["forecast"]["goal_rates"]["method"] == "venue_season_rates_blended_with_opponent_adjusted_recent_form"
-    assert result["head_to_head"]["available"] is False
-    assert result["injuries"]["available"] is True
-    assert mock_api.await_count == 8
-
-
-@pytest.mark.asyncio
-async def test_analyze_match_falls_back_when_season_stats_are_unavailable(mock_api):
-    mock_api.side_effect = [
-        mock_httpx_response(data=[_fixture()]),
-        mock_httpx_response(data=[_played_fixture(10, 11, "2026-11-01", 2, 0)]),
-        mock_httpx_response(data=[_played_fixture(20, 21, "2026-11-02", 0, 1, home=False)]),
-        mock_httpx_response(data=[]),  # H2H
-        mock_httpx_response(data=[]),  # injuries
-        mock_httpx_response(errors={"team": "stats unavailable"}),
-        mock_httpx_response(errors={"team": "stats unavailable"}),
-        mock_httpx_response(errors={"league": "standings unavailable"}),
-    ]
-    result = await analyze_match(9001)
-    assert result["success"] is True
-    assert result["analysis_status"] == "DATA_COLLECTION_WITH_FORM"
-    assert result["forecast"]["goal_rates"]["method"] == "opponent_adjusted_time_weighted_recent_form_fallback"
