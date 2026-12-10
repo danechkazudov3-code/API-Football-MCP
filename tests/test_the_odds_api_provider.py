@@ -241,3 +241,52 @@ async def test_event_odds_rejects_unsafe_event_id_before_request(monkeypatch):
     )
     assert result["success"] is False
     assert "provider event ID" in result["error"]
+
+@pytest.mark.asyncio
+async def test_odds_request_is_skipped_when_seeded_quota_is_exhausted(monkeypatch):
+    import tools.the_odds_api_provider as provider
+
+    monkeypatch.setenv("THE_ODDS_API_KEY", "test-key")
+    monkeypatch.setenv("THE_ODDS_API_CREDITS_REMAINING", "0")
+    monkeypatch.setattr(provider, "_LAST_KNOWN_QUOTA_REMAINING", None)
+
+    class NoNetwork:
+        def __init__(self, *args, **kwargs):
+            raise AssertionError("Exhausted quota must prevent network calls.")
+
+    monkeypatch.setattr(provider.httpx, "AsyncClient", NoNetwork)
+    result = await provider.get_the_odds_api_soccer_odds(
+        "soccer_epl", regions="eu", markets="h2h,totals"
+    )
+    assert result["success"] is False
+    assert result["request_sent"] is False
+    assert result["quota_guarded"] is True
+    assert result["quota"]["remaining"] == 0
+
+
+@pytest.mark.asyncio
+async def test_free_catalogue_refreshes_quota_after_monthly_renewal(monkeypatch):
+    import tools.the_odds_api_provider as provider
+
+    monkeypatch.setenv("THE_ODDS_API_KEY", "test-key")
+    monkeypatch.setenv("THE_ODDS_API_CREDITS_REMAINING", "0")
+    monkeypatch.setattr(provider, "_LAST_KNOWN_QUOTA_REMAINING", None)
+
+    class Response:
+        status_code = 200
+        headers = {"x-requests-remaining": "500", "x-requests-used": "0", "x-requests-last": "0"}
+        def json(self):
+            return [{"key": "soccer_epl", "group": "Soccer", "active": True}]
+
+    class Client:
+        def __init__(self, *args, **kwargs): pass
+        async def __aenter__(self): return self
+        async def __aexit__(self, *args): return None
+        async def get(self, *args, **kwargs): return Response()
+
+    monkeypatch.setattr(provider.httpx, "AsyncClient", Client)
+    catalogue = await provider.get_the_odds_api_soccer_sports()
+    assert catalogue["success"] is True
+    assert catalogue["quota"]["remaining"] == 500
+    assert provider._LAST_KNOWN_QUOTA_REMAINING == 500
+
