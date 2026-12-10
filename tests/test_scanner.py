@@ -233,3 +233,58 @@ def test_scanner_ranking_does_not_use_odds_profile_as_tiebreaker():
     lower_ev = {"primary_pick": {"status": "LEAN", "odds_profile": "PREFERRED",
                                  "expected_value": 0.05, "model_probability": 0.60}}
     assert sorted([lower_ev, higher_ev], key=_rank_key)[0] is higher_ev
+
+@pytest.mark.asyncio
+async def test_scan_persists_sportradar_snapshot_and_odds_to_isolated_sqlite_journal(
+    monkeypatch, tmp_path
+):
+    import tools.scanner as scanner
+    from tools.prediction_journal import get_prediction_journal_status, list_prediction_journal
+
+    monkeypatch.setenv("PREDICTION_JOURNAL_DB_PATH", str(tmp_path / "source-scan.sqlite3"))
+    monkeypatch.delenv("PREDICTION_JOURNAL_DATABASE_URL", raising=False)
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+
+    entry = _entry("sr:sport_event:901", "Arsenal", "Chelsea")
+
+    async def fake_source(*_args, **_kwargs):
+        return {"success": True, "source": "Sportradar Soccer API v4",
+                "fixtures_found_in_window": 1, "fixtures": [entry]}
+
+    async def fake_catalogue():
+        return {"success": True, "data": [{"key": "soccer_epl", "active": True}],
+                "quota": {"remaining": 498, "used": 2, "last_cost": 0},
+                "request_sent": True}
+
+    async def fake_odds(*_args, **_kwargs):
+        return {"success": True, "request_sent": True,
+                "quota": {"remaining": 496, "used": 4, "last_cost": 2},
+                "data": []}
+
+    async def fake_prediction(entry, *, odds_response=None, record_to_journal=True):
+        report = _prediction(entry, "NO_BET", True)
+        report["candidates"][0]["bookmaker"] = "TestBookmaker"
+        report["candidates"][0]["bookmaker_key"] = "test_bookmaker"
+        report["candidates"][0]["odds_source"] = "The Odds API"
+        return report
+
+    monkeypatch.setattr(scanner, "fetch_open_matchday_scan", fake_source)
+    monkeypatch.setattr(scanner, "get_the_odds_api_soccer_sports", fake_catalogue)
+    monkeypatch.setattr(scanner, "get_the_odds_api_soccer_odds", fake_odds)
+    monkeypatch.setattr(scanner, "predict_open_matchday_entry", fake_prediction)
+
+    result = await scan_best_bets(scan_date="2026-12-12", league_id=39, max_fixtures=1)
+    status = await get_prediction_journal_status()
+    rows = await list_prediction_journal(limit=10)
+
+    assert result["success"] is True
+    assert result["journal"]["recorded"] == 1
+    assert result["journal"]["data_source"] == "sportradar"
+    assert status["snapshots"] == 1
+    assert status["candidates"] == 1
+    assert status["odds_observations"] == 1
+    assert rows["count"] == 1
+    assert rows["items"][0]["fixture_id"] == "sr:sport_event:901"
+    assert rows["items"][0]["bookmaker"] == "TestBookmaker"
+    assert rows["items"][0]["initial_odds"] == 2.10
+
