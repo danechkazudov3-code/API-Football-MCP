@@ -16,7 +16,7 @@ from server import mcp
 
 BASE_URL = "https://api.sportradar.com/soccer"
 TIMEOUT = 20.0
-_EVENT_ID_RE = re.compile(r"^sr:sport_event:\\d+$")
+_EVENT_ID_RE = re.compile(r"^sr:sport_event:\d+$")
 
 
 def _result(*, success: bool, data: Any = None, status: str, error: str | None = None) -> dict[str, Any]:
