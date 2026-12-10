@@ -22,10 +22,10 @@ This document is the repository's operational source-of-truth policy. Provider s
 
 ### Results and basic statistics
 
-- A read-only Sportradar Soccer v4 adapter is implemented and deployed for daily schedules and match summaries.
-- Render does not currently have SPORTRADAR_API_KEY; the adapter returns NOT_CONFIGURED and makes no request without it.
-- Sportradar event IDs (sr:sport_event:<id>) are not API-Football numeric fixture IDs. A verified event-mapping and coverage layer is still required before the existing analyzer/fixture workflows can be switched.
-- Until that integration is complete, the existing API-Football-backed fixture and statistics paths remain legacy/incomplete relative to this policy. Do not describe the full source migration as complete.
+- A read-only Sportradar Soccer v4 adapter is implemented for daily schedules and match summaries.
+- The current-season forecast scan now prefers Sportradar when SPORTRADAR_API_KEY is configured and builds recent form from competitor summaries; Open-Matchday is an explicitly labelled temporary fallback only while the key is absent.
+- Render does not currently have SPORTRADAR_API_KEY; therefore the primary scan integration is implemented but not live-verified in production.
+- Sportradar event IDs (sr:sport_event:<id>) remain distinct from API-Football numeric fixture IDs. Other API-Football analyzer/fixture tools remain legacy and are not yet fully migrated.
 
 ### xG/xGA
 
