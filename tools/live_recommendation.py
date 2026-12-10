@@ -65,83 +65,18 @@ def _red_cards(response: dict[str, Any], home_id: int, away_id: int) -> tuple[in
 
 @mcp.tool()
 async def predict_live_match_bet(fixture_id: int) -> dict[str, Any]:
-    """Automatically evaluate a live match using remaining-time probabilities."""
-    analysis = await analyze_match(fixture_id)
-    if not analysis.get("success"):
-        return {"success": False, "mode": "LIVE", "error": analysis.get("error", "Match analysis failed.")}
-    fixture = analysis.get("fixture") or {}
-    status = fixture.get("status") or {}
-    status_short = status.get("short")
-    if status_short not in LIVE_STATUSES:
-        return {
-            "success": True, "mode": "LIVE", "status": "INSUFFICIENT_DATA",
-            "fixture": fixture, "primary_pick": None, "candidates": [],
-            "reason": "Fixture is not currently in a supported live state.",
-        }
-    elapsed = status.get("elapsed")
-    score = fixture.get("goals") or {}
-    home_goals, away_goals = score.get("home"), score.get("away")
-    teams = fixture.get("teams") or {}
-    home_id = (teams.get("home") or {}).get("id")
-    away_id = (teams.get("away") or {}).get("id")
-    rates = ((analysis.get("forecast") or {}).get("goal_rates") or {})
-    if elapsed is None or home_goals is None or away_goals is None or not rates.get("available"):
-        return {
-            "success": True, "mode": "LIVE", "status": "INSUFFICIENT_DATA",
-            "fixture": fixture, "primary_pick": None, "candidates": [],
-            "reason": "Live minute, score or pre-match goal-rate baseline is unavailable.",
-        }
-
-    stats_response, events_response, odds_response = await asyncio.gather(
-        api_request("/fixtures/statistics", {"fixture": fixture_id}),
-        api_request("/fixtures/events", {"fixture": fixture_id}),
-        api_request("/odds/live", {"fixture": fixture_id}),
-    )
-    live_stats = _live_stats(stats_response, home_id, away_id)
-    red_home, red_away = _red_cards(events_response, home_id, away_id)
-    remaining = estimate_remaining_goal_rates(
-        rates["lambda_home"], rates["lambda_away"], int(elapsed),
-        shots_home=live_stats["shots_home"], shots_away=live_stats["shots_away"],
-        shots_on_target_home=live_stats["sot_home"], shots_on_target_away=live_stats["sot_away"],
-        red_cards_home=red_home, red_cards_away=red_away,
-        regulation_end_minute=125 if status_short in {"ET", "BT"} else 95,
-    )
-    probabilities = derive_live_probabilities(
-        remaining["lambda_home_remaining"], remaining["lambda_away_remaining"],
-        int(home_goals), int(away_goals),
-    )
-    best_prices = extract_best_prices(odds_response)
-    labels = {
-        "home_win": ("1X2", "Home win"), "draw": ("1X2", "Draw"),
-        "away_win": ("1X2", "Away win"),
-        "over_2_5": ("Total goals 2.5", "Over 2.5"),
-        "under_2_5": ("Total goals 2.5", "Under 2.5"),
-        "btts_yes": ("Both teams to score", "Yes"),
-        "btts_no": ("Both teams to score", "No"),
-    }
-    candidates = []
-    for key, probability in probabilities.items():
-        market, selection = labels[key]
-        candidate = {
-            "market": market, "selection": selection,
-            "model_probability": round(probability, 6),
-            "odds": None, "mode": "LIVE",
-        }
-        price = best_prices.get(key)
-        if price:
-            candidate.update(price)
-        candidates.append(evaluate_candidate(candidate, model_validated=False))
-    primary = select_primary_candidate(candidates)
+    """Deprecated: live predictions require approved Sportradar live data and verified in-play odds."""
     return {
-        "success": True, "mode": "LIVE",
-        "status": primary.get("status") if primary else "INSUFFICIENT_DATA",
-        "fixture": fixture, "primary_pick": primary, "candidates": candidates,
-        "live_state": {
-            "elapsed": elapsed, "score": {"home": home_goals, "away": away_goals},
-            "statistics": live_stats, "red_cards": {"home": red_home, "away": red_away},
-        },
-        "remaining_goal_model": remaining,
-        "model_validated": False,
-        "odds_available": bool(best_prices),
-        "warning": "Experimental in-play baseline. Live statistics and odds may be incomplete or delayed; not calibrated or backtested.",
+        "success": False,
+        "mode": "LIVE",
+        "status": "SOURCE_NOT_APPROVED",
+        "stage": "source_policy",
+        "live_data_source": "UNAVAILABLE",
+        "error": (
+            "The legacy live workflow used API-Football match statistics, events and live odds. "
+            "That provider is not approved for live match data. Sportradar live coverage and "
+            "The Odds API in-play market availability have not yet been verified. No provider request was sent."
+        ),
+        "received_fixture_id": fixture_id,
+        "replacement_tools": ["get_sportradar_match_summary"],
     }
