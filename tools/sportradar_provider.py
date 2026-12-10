@@ -259,7 +259,8 @@ async def fetch_sportradar_scan(
         return _result(success=False, status=(first or {}).get("status", "NO_DATA"),
                        error=(first or {}).get("error", "No Sportradar daily schedules were available."))
     accepted_names = ({name.casefold() for name in LEAGUE_NAME_MAP[league_id]}
-                      if league_id is not None else None)
+                      if league_id is not None else
+                      {name.casefold() for names in LEAGUE_NAME_MAP.values() for name in names})
     upcoming: list[dict[str, Any]] = []
     for result in successful_days:
         for item in _schedule_rows(result.get("data") or {}):
@@ -271,6 +272,14 @@ async def fetch_sportradar_scan(
                 continue
             kickoff = str(event.get("start_time") or "")
             if not kickoff or not (start.isoformat() <= kickoff[:10] <= end.isoformat()):
+                continue
+            try:
+                kickoff_dt = datetime.fromisoformat(kickoff.replace("Z", "+00:00"))
+                if kickoff_dt.tzinfo is None:
+                    kickoff_dt = kickoff_dt.replace(tzinfo=timezone.utc)
+                if kickoff_dt <= datetime.now(timezone.utc):
+                    continue
+            except ValueError:
                 continue
             if str(status.get("status") or "").casefold() in {
                 "ended", "closed", "cancelled", "canceled", "abandoned", "postponed"
