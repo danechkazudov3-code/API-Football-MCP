@@ -781,6 +781,7 @@ async def test_ucl_forecast_uses_pitchapi_xg_when_coverage_is_sufficient(monkeyp
 
     monkeypatch.setattr(recommendation, "_fetch_team_xg_form", fake_xg)
     entry = {
+        "source": "Sportradar Soccer API v4",
         "fixture": {
             "id": "ucl-test-fixture",
             "date": "2026-12-08T20:00:00+00:00",
@@ -816,6 +817,8 @@ async def test_ucl_forecast_uses_pitchapi_xg_when_coverage_is_sufficient(monkeyp
 
     assert report["forecast"]["available"] is True
     assert report["forecast"]["goal_rates"]["xg_form_used"] is True
+    assert report["match_resolution"]["source"] == "Sportradar Soccer API v4"
+    assert report["data_source"] == "sportradar"
     assert report["forecast"]["goal_rates"]["method"] == "pitchapi_xg_xga_blended_with_recent_goals_fallback"
     assert report["match_analysis"]["xg"]["available"] is True
     assert report["match_analysis"]["xg"]["used_for_model"] is True
