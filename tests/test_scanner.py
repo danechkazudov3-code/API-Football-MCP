@@ -1,5 +1,6 @@
 """Tests for source-prioritized automatic fixture scanning."""
 import pytest
+from datetime import datetime, timedelta, timezone
 
 from tools.scanner import scan_best_bets
 
