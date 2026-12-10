@@ -309,19 +309,22 @@ The prediction engine requirements and implementation roadmap are documented in 
 A small password-protected browser interface is available at `/tester` on the deployed service. Set the Render environment variable `ANALYTICS_DASHBOARD_TOKEN` to a private access code. The page sends it only as a Bearer token to the same service; the API-Football key remains server-side. The `/api/backtest` endpoint runs the same chronological walk-forward evaluator as `backtest_league`. Keep the access code private. Each run consumes API-Football request quota and reports probability metrics only, not ROI.
 
 
-## Optional odds source: The Odds API
+## Odds and results providers
 
-A separate read-only adapter is available through `get_the_odds_api_soccer_sports`
-and `get_the_odds_api_soccer_odds`. Configure `THE_ODDS_API_KEY` to use it.
-The provider publishes a free tier with 500 credits/month; a default h2h + totals
-request in one region costs two credits. Historical odds are not included in the
-free tier. For mapped pre-match leagues, the recommendation tool tries The Odds API first.
-If API-Football cannot resolve current fixtures, it can use Open-Matchday's
-daily current-season fixture/results snapshot for the five major European
-leagues, paired with The Odds API prices. Event matching is exact and
-fail-closed. Open-Matchday is informational/non-commercial and supplies no xG,
-injuries or lineups. The model remains experimental.
-See [`docs/THE_ODDS_API_PROVIDER.md`](docs/THE_ODDS_API_PROVIDER.md).
+The Odds API is the primary bookmaker-odds source. Configure THE_ODDS_API_KEY
+to use its read-only MCP tools. API-Football odds are a labelled fallback only
+when their data is actually available; bookmaker quotes are never silently
+substituted or combined.
+
+For fixtures, completed results and basic statistics, the forecast scan now
+prefers Sportradar Soccer v4 when SPORTRADAR_API_KEY is configured. Until a
+Sportradar key is available in Render, Open-Matchday remains a temporary,
+explicitly labelled fallback for five major European leagues. Sportradar event
+IDs are preserved and matched to odds by exact normalized team names and
+kickoff date, not treated as API-Football numeric fixture IDs.
+
+See docs/THE_ODDS_API_PROVIDER.md, docs/SPORTRADAR_PROVIDER.md, and
+docs/DATA_SOURCE_POLICY.md.
 
 ## xG/xGA provider status: StatZ
 
