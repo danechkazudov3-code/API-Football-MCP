@@ -215,7 +215,7 @@ async def test_predict_match_bet_keeps_candidates_when_odds_unavailable(monkeypa
     async def fake_analysis(_fixture_id):
         return {
             "success": True,
-            "fixture": {"id": 123},
+            "fixture": {"id": "sr:sport_event:123"},
             "analysis_status": "DATA_COLLECTION_WITH_FORM",
             "recent_form": {"home": {"form": "WWDLW"}, "away": {"form": "LDWLW"}},
             "head_to_head": {"available": True, "matches_played": 3},
@@ -232,13 +232,20 @@ async def test_predict_match_bet_keeps_candidates_when_odds_unavailable(monkeypa
             },
         }
 
-    async def fake_odds(_endpoint, _params):
-        return {"success": False, "error": "Odds unavailable", "data": []}
+    async def fake_load_odds(_analysis):
+        return {
+            "best_prices": {},
+            "response": {"success": False, "error": "Odds unavailable"},
+            "source": "No odds available for this Sportradar event",
+            "fallback_reason": "Odds unavailable",
+            "provider_match": {"status": "PROVIDER_ERROR"},
+            "provider_quota": {"remaining": 0},
+        }
 
     monkeypatch.setattr(recommendation, "analyze_match", fake_analysis)
-    monkeypatch.setattr(recommendation, "api_request", fake_odds)
+    monkeypatch.setattr(recommendation, "_load_fixture_odds", fake_load_odds)
 
-    result = await predict_match_bet(123)
+    result = await predict_match_bet("sr:sport_event:123")
     assert result["success"] is True
     assert len(result["candidates"]) == 2
     assert result["primary_pick"]["selection"] == "Over 2.5"
@@ -257,7 +264,7 @@ async def test_predict_match_bet_keeps_unvalidated_ev_as_lean_and_edge_is_explic
     async def fake_analysis(_fixture_id):
         return {
             "success": True,
-            "fixture": {"id": 123},
+            "fixture": {"id": "sr:sport_event:123"},
             "forecast": {
                 "available": True,
                 "model": "experimental_poisson_baseline",
@@ -267,30 +274,31 @@ async def test_predict_match_bet_keeps_unvalidated_ev_as_lean_and_edge_is_explic
             },
         }
 
-    async def fake_odds(_endpoint, _params):
+    from tools.recommendation import _candidate_selection_key
+    key = _candidate_selection_key({"market": "1X2", "selection": "Home win"})
+
+    async def fake_load_odds(_analysis):
         return {
-            "success": True,
-            "retrieved_at": "2026-11-10T12:00:00+00:00",
-            "data": [{
-                "update": "2026-11-10T11:59:00+00:00",
-                "bookmakers": [{
-                    "name": "Book A",
-                    "bets": [{
-                        "name": "Match Winner",
-                        "values": [
-                            {"value": "Home", "odd": "2.00"},
-                            {"value": "Draw", "odd": "3.20"},
-                            {"value": "Away", "odd": "3.80"},
-                        ],
-                    }],
-                }],
-            }],
+            "best_prices": {key: {
+                "odds": 2.0, "bookmaker": "Book A",
+                "odds_source": "The Odds API",
+                "odds_observed_at": "2026-11-10T12:00:00+00:00",
+                "provider_updated_at": "2026-11-10T11:59:00+00:00",
+                "implied_probability": 0.5,
+                "no_vig_probability": 0.6,
+                "market_complete": True,
+            }},
+            "response": {"success": True, "retrieved_at": "2026-11-10T12:00:00+00:00"},
+            "source": "The Odds API",
+            "fallback_reason": None,
+            "provider_match": {"status": "MATCHED"},
+            "provider_quota": {"remaining": 498},
         }
 
     monkeypatch.setattr(recommendation, "analyze_match", fake_analysis)
-    monkeypatch.setattr(recommendation, "api_request", fake_odds)
+    monkeypatch.setattr(recommendation, "_load_fixture_odds", fake_load_odds)
 
-    result = await predict_match_bet(123)
+    result = await predict_match_bet("sr:sport_event:123")
     pick = result["primary_pick"]
     assert pick["odds"] == 2.0
     assert pick["bookmaker"] == "Book A"
@@ -569,7 +577,7 @@ async def test_insufficient_model_data_persists_quote_only_observations(monkeypa
     monkeypatch.setattr(recommendation, "_load_fixture_odds", fake_load_odds)
     monkeypatch.setattr(recommendation, "record_scan_reports", fake_record)
 
-    result = await recommendation.predict_match_bet(456)
+    result = await recommendation.predict_match_bet("sr:sport_event:456")
 
     assert result["status"] == "INSUFFICIENT_DATA"
     assert result["primary_pick"] is None
