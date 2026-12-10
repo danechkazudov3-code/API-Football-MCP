@@ -1,20 +1,10 @@
 """Aggregated matchup-first analysis for a single football fixture."""
 from __future__ import annotations
 
-import asyncio
 from datetime import datetime
 from typing import Any
 
-from api_client import api_request, _error_response
 from server import mcp
-from tools.poisson_model import (
-    extract_team_rates,
-    extract_league_goal_baseline,
-    extract_standings_team_strengths,
-    adjust_recent_form_for_opponents,
-    forecast_from_recent_form,
-)
-
 
 FINISHED = {"FT", "AET", "PEN"}
 
@@ -176,130 +166,19 @@ def _season_for_fixture(date_value: str | None) -> int | None:
 
 @mcp.tool()
 async def analyze_match(fixture_id: int) -> dict[str, Any]:
-    """Analyze each team's recent form, venue splits, season rates, H2H and injuries."""
-    if not fixture_id or fixture_id <= 0:
-        return _error_response("A valid fixture_id is required.")
+    """Deprecated: API-Football fixture analysis is disabled by source policy.
 
-    match_result = await api_request("/fixtures", {"ids": str(fixture_id)})
-    if not match_result.get("success"):
-        return {"success": False, "stage": "data_collection", "error": match_result.get("error", "Could not load match data.")}
-    matches = match_result.get("data") or []
-    if not matches:
-        return _error_response("Fixture not found.")
-
-    match = matches[0]
-    teams = match.get("teams") or {}
-    home, away = teams.get("home") or {}, teams.get("away") or {}
-    home_id, away_id = home.get("id"), away.get("id")
-    if not home_id or not away_id:
-        return _error_response("Could not identify both teams in the fixture.")
-
-    league = match.get("league") or {}
-    league_id = league.get("id")
-    season = league.get("season") or _season_for_fixture(match.get("fixture", {}).get("date"))
-
-    requests = [
-        api_request("/fixtures", {"team": home_id, "last": 10, "status": "FT-AET-PEN"}),
-        api_request("/fixtures", {"team": away_id, "last": 10, "status": "FT-AET-PEN"}),
-        api_request("/fixtures/headtohead", {"h2h": f"{home_id}-{away_id}", "last": 5, "status": "FT-AET-PEN"}),
-        api_request("/injuries", {"fixture": fixture_id}),
-    ]
-    if league_id and season:
-        requests.extend([
-            api_request("/teams/statistics", {"team": home_id, "league": league_id, "season": season}),
-            api_request("/teams/statistics", {"team": away_id, "league": league_id, "season": season}),
-            api_request("/standings", {"league": league_id, "season": season}),
-        ])
-
-    collected = await asyncio.gather(*requests)
-    home_form = _summarize_team_form(home_id, home.get("name", "Home team"), collected[0])
-    away_form = _summarize_team_form(away_id, away.get("name", "Away team"), collected[1])
-    h2h = _summarize_head_to_head(collected[2], home_id, away_id)
-    injuries = _summarize_injuries(collected[3])
-
-    offset = 4
-    if len(collected) >= 7:
-        home_team_rates = extract_team_rates(collected[offset])
-        away_team_rates = extract_team_rates(collected[offset + 1])
-        league_rates = extract_league_goal_baseline(collected[offset + 2])
-        standings_strengths = extract_standings_team_strengths(collected[offset + 2])
-    else:
-        home_team_rates = away_team_rates = {"available": False}
-        league_rates = {"available": False}
-        standings_strengths = {"available": False, "teams": {}}
-
-    league_baseline = league_rates.get("goals_per_team_match") if league_rates.get("available") else None
-
-    # Use venue-specific recent form when there is a minimally useful sample;
-    # otherwise retain the larger all-venue sample rather than overfitting 1-2 games.
-    home_venue = (home_form.get("venue_splits") or {}).get("home") or {}
-    away_venue = (away_form.get("venue_splits") or {}).get("away") or {}
-    home_uses_venue = home_venue.get("matches_played", 0) >= 3
-    away_uses_venue = away_venue.get("matches_played", 0) >= 3
-    model_home_form = home_venue if home_uses_venue else home_form
-    model_away_form = away_venue if away_uses_venue else away_form
-    opponent_strength_map = standings_strengths.get("teams") or {}
-    model_home_form = adjust_recent_form_for_opponents(model_home_form, opponent_strength_map)
-    model_away_form = adjust_recent_form_for_opponents(model_away_form, opponent_strength_map)
-
-    forecast = forecast_from_recent_form(
-        model_home_form,
-        model_away_form,
-        home_team_rates=home_team_rates,
-        away_team_rates=away_team_rates,
-        league_baseline=league_baseline,
-    )
-    full_data = bool(
-        home_team_rates.get("available")
-        and away_team_rates.get("available")
-        and league_baseline
-    )
-
+    Use predict_match_by_names for a name-resolved forecast or
+    get_sportradar_match_summary with an exact Sportradar event ID.
+    """
     return {
-        "success": True,
-        "analysis_status": "LEAGUE_ADJUSTED" if full_data else (
-            "DATA_COLLECTION_WITH_FORM" if home_form.get("available") and away_form.get("available")
-            else "PARTIAL_DATA_COLLECTION"
+        "success": False,
+        "status": "SOURCE_NOT_APPROVED",
+        "stage": "source_policy",
+        "error": (
+            "API-Football is not an approved source for fixtures, results, or match statistics. "
+            "No request was sent."
         ),
-        "message": (
-            "Matchup analysis combines each team's last ten matches, home/away recent-form splits, "
-            "season venue rates, H2H context and fixture injury information where available."
-        ),
-        "fixture": {
-            "id": fixture_id,
-            "date": match.get("fixture", {}).get("date"),
-            "status": match.get("fixture", {}).get("status"),
-            "venue": match.get("fixture", {}).get("venue"),
-            "league": league,
-            "teams": teams,
-            "goals": match.get("goals"),
-            "score": match.get("score"),
-        },
-        "recent_form": {
-            "home": home_form,
-            "away": away_form,
-            "model_inputs": {
-                "home": "recent_home_matches" if home_uses_venue else "all_recent_matches",
-                "away": "recent_away_matches" if away_uses_venue else "all_recent_matches",
-                "opponent_adjustment": standings_strengths.get("available", False),
-                "home_opponent_adjusted_matches": model_home_form.get("opponent_adjusted_matches", 0),
-                "away_opponent_adjusted_matches": model_away_form.get("opponent_adjusted_matches", 0),
-            },
-        },
-        "head_to_head": h2h,
-        "injuries": injuries,
-        "season_statistics": {
-            "home": home_team_rates,
-            "away": away_team_rates,
-            "league_baseline": league_rates,
-        },
-        "forecast": forecast,
-        "data_limitations": [
-            "H2H and injury information remain contextual; they are not numerical goal-rate adjustments.",
-            "Opponent adjustment uses current league standings as a proxy, not a full historical strength model; unknown opponents receive neutral adjustment.",
-            "The current standings snapshot is not suitable for historical walk-forward validation because it may contain future information relative to past fixtures.",
-            "Lineups are not confirmed until the provider publishes them.",
-            "Season statistics may be unavailable on the current API plan; recent-form fallback is used instead.",
-        ],
-        "rate_limit_remaining": collected[-1].get("rate_limit_remaining") if collected else None,
+        "replacement_tools": ["predict_match_by_names", "scan_best_bets", "get_sportradar_match_summary"],
+        "received_fixture_id": fixture_id,
     }
