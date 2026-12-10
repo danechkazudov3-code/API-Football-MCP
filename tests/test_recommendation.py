@@ -64,55 +64,13 @@ def test_extract_best_prices_and_no_vig_are_bookmaker_consistent():
 
 
 @pytest.mark.asyncio
-async def test_match_report_exposes_probabilities_and_separates_most_likely_1x2(monkeypatch):
+async def test_legacy_internal_prediction_path_is_disabled():
     import tools.recommendation as recommendation
 
-    async def fake_analysis(_fixture_id):
-        return {
-            "success": True,
-            "fixture": {"id": 123},
-            "forecast": {
-                "available": True,
-                "model": "experimental_poisson_baseline",
-                "market_probabilities": {
-                    "home_win": 0.34, "draw": 0.27, "away_win": 0.39,
-                    "over_2_5": 0.60, "under_2_5": 0.40,
-                },
-                "goal_rates": {"lambda_home": 1.2, "lambda_away": 1.3},
-                "candidates": [
-                    {"market": "1X2", "selection": "Home win", "model_probability": 0.34},
-                    {"market": "1X2", "selection": "Draw", "model_probability": 0.27},
-                    {"market": "1X2", "selection": "Away win", "model_probability": 0.39},
-                    {"market": "Total goals 2.5", "selection": "Over 2.5", "model_probability": 0.60},
-                    {"market": "Total goals 2.5", "selection": "Under 2.5", "model_probability": 0.40},
-                ],
-            },
-        }
-
-    async def fake_load_odds(_analysis):
-        return {
-            "best_prices": {},
-            "response": {"success": False, "error": "No odds"},
-            "source": "The Odds API",
-            "fallback_reason": None,
-            "provider_match": {"status": "NOT_FOUND"},
-            "provider_quota": None,
-            "rate_limit_remaining": None,
-        }
-
-    monkeypatch.setattr(recommendation, "analyze_match", fake_analysis)
-    monkeypatch.setattr(recommendation, "_load_fixture_odds", fake_load_odds)
-
     result = await recommendation._predict_match_bet(123, record_to_journal=False)
-
-    assert result["forecast_diagnostics"]["market_probabilities"]["away_win"] == 0.39
-    assert result["forecast_diagnostics"]["goal_rates"]["lambda_home"] == 1.2
-    assert result["forecast_diagnostics"]["probability_uncertainty"]["available"] is False
-    assert result["most_likely_outcome"]["selection"] == "Away win"
-    assert result["most_likely_market"]["selection"] == "Over 2.5"
-    assert result["most_likely_market"]["market"] == "Total goals 2.5"
-
-
+    assert result["success"] is False
+    assert result["status"] == "SOURCE_NOT_APPROVED"
+    assert "predict_match_by_names" in result["replacement_tools"]
 
 
 @pytest.mark.asyncio
@@ -209,99 +167,11 @@ def test_incomplete_or_failed_odds_response_returns_empty_or_unpriced_data():
 
 
 @pytest.mark.asyncio
-async def test_predict_match_bet_keeps_candidates_when_odds_unavailable(monkeypatch):
-    import tools.recommendation as recommendation
-
-    async def fake_analysis(_fixture_id):
-        return {
-            "success": True,
-            "fixture": {"id": 123},
-            "analysis_status": "DATA_COLLECTION_WITH_FORM",
-            "recent_form": {"home": {"form": "WWDLW"}, "away": {"form": "LDWLW"}},
-            "head_to_head": {"available": True, "matches_played": 3},
-            "injuries": {"available": True, "count": 1},
-            "season_statistics": {"home": {"available": False}},
-            "data_limitations": ["Test limitation"],
-            "forecast": {
-                "available": True,
-                "model": "experimental_poisson_baseline",
-                "candidates": [
-                    {"market": "1X2", "selection": "Home win", "model_probability": 0.55},
-                    {"market": "Total goals 2.5", "selection": "Over 2.5", "model_probability": 0.60},
-                ],
-            },
-        }
-
-    async def fake_odds(_endpoint, _params):
-        return {"success": False, "error": "Odds unavailable", "data": []}
-
-    monkeypatch.setattr(recommendation, "analyze_match", fake_analysis)
-    monkeypatch.setattr(recommendation, "api_request", fake_odds)
-
+async def test_predict_match_bet_is_disabled_for_unapproved_fixture_source():
     result = await predict_match_bet(123)
-    assert result["success"] is True
-    assert len(result["candidates"]) == 2
-    assert result["primary_pick"]["selection"] == "Over 2.5"
-    assert result["primary_pick"]["status"] == "INSUFFICIENT_DATA"
-    assert result["odds_available"] is False
-    assert result["model_validated"] is False
-    assert result["match_analysis"]["recent_form"]["home"]["form"] == "WWDLW"
-    assert result["match_analysis"]["head_to_head"]["matches_played"] == 3
-    assert result["match_analysis"]["injuries"]["count"] == 1
-
-
-@pytest.mark.asyncio
-async def test_predict_match_bet_keeps_unvalidated_ev_as_lean_and_edge_is_explicit(monkeypatch):
-    import tools.recommendation as recommendation
-
-    async def fake_analysis(_fixture_id):
-        return {
-            "success": True,
-            "fixture": {"id": 123},
-            "forecast": {
-                "available": True,
-                "model": "experimental_poisson_baseline",
-                "candidates": [
-                    {"market": "1X2", "selection": "Home win", "model_probability": 0.60},
-                ],
-            },
-        }
-
-    async def fake_odds(_endpoint, _params):
-        return {
-            "success": True,
-            "retrieved_at": "2026-11-10T12:00:00+00:00",
-            "data": [{
-                "update": "2026-11-10T11:59:00+00:00",
-                "bookmakers": [{
-                    "name": "Book A",
-                    "bets": [{
-                        "name": "Match Winner",
-                        "values": [
-                            {"value": "Home", "odd": "2.00"},
-                            {"value": "Draw", "odd": "3.20"},
-                            {"value": "Away", "odd": "3.80"},
-                        ],
-                    }],
-                }],
-            }],
-        }
-
-    monkeypatch.setattr(recommendation, "analyze_match", fake_analysis)
-    monkeypatch.setattr(recommendation, "api_request", fake_odds)
-
-    result = await predict_match_bet(123)
-    pick = result["primary_pick"]
-    assert pick["odds"] == 2.0
-    assert pick["bookmaker"] == "Book A"
-    assert pick["expected_value"] == 0.2
-    assert pick["no_vig_probability"] is not None
-    assert pick["edge"] > 0
-    assert pick["provider_updated_at"] == "2026-11-10T11:59:00+00:00"
-    assert pick["odds_observed_at"] == "2026-11-10T12:00:00+00:00"
-    assert pick["status"] == "LEAN"
-    assert pick["status"] != "VALUE_BET"
-    assert result["most_likely_outcome"]["selection"] == "Home win"
+    assert result["success"] is False
+    assert result["status"] == "SOURCE_NOT_APPROVED"
+    assert "predict_match_by_names" in result["replacement_tools"]
 
 
 def test_api_football_fallback_allowlist_is_exact_and_provider_neutral():
@@ -519,74 +389,10 @@ def test_open_matchday_matches_observed_auxerre_toulouse_provider_spellings():
 
 
 @pytest.mark.asyncio
-async def test_insufficient_model_data_persists_quote_only_observations(monkeypatch):
-    import tools.recommendation as recommendation
-
-    async def fake_analysis(_fixture_id):
-        return {
-            "success": True,
-            "fixture": {
-                "id": 456,
-                "date": "2026-12-12T18:00:00+00:00",
-                "league": {"id": 39, "name": "Premier League"},
-                "teams": {
-                    "home": {"id": 1, "name": "Home FC"},
-                    "away": {"id": 2, "name": "Away FC"},
-                },
-            },
-            "analysis_status": "PARTIAL_DATA_COLLECTION",
-            "forecast": {"available": False, "reason": "Not enough completed matches."},
-            "data_source": "api-football",
-        }
-
-    async def fake_load_odds(_analysis):
-        return {
-            "best_prices": {
-                "home_win": {
-                    "market": "1X2", "selection": "Home win", "odds": 2.15,
-                    "bookmaker": "ExampleBook", "odds_source": "The Odds API",
-                    "odds_observed_at": "2026-12-08T07:00:00+00:00",
-                    "provider_updated_at": "2026-12-08T06:59:00+00:00",
-                    "implied_probability": 1 / 2.15, "no_vig_probability": 0.44,
-                    "market_complete": True,
-                }
-            },
-            "response": {"success": True, "retrieved_at": "2026-12-08T07:00:00+00:00"},
-            "source": "The Odds API",
-            "fallback_reason": None,
-            "provider_match": {"status": "MATCHED"},
-            "provider_quota": {"requests_used": 1},
-            "rate_limit_remaining": 100,
-        }
-
-    journal_calls = []
-
-    def fake_record(reports, **kwargs):
-        journal_calls.append((reports, kwargs))
-        return {"enabled": True, "recorded": 1}
-
-    monkeypatch.setattr(recommendation, "analyze_match", fake_analysis)
-    monkeypatch.setattr(recommendation, "_load_fixture_odds", fake_load_odds)
-    monkeypatch.setattr(recommendation, "record_scan_reports", fake_record)
-
-    result = await recommendation.predict_match_bet(456)
-
-    assert result["status"] == "INSUFFICIENT_DATA"
-    assert result["primary_pick"] is None
-    assert result["journal_recorded"] is True
-    assert result["journal_write_status"]["recorded"] == 1
-    assert len(journal_calls) == 1
-    saved_report = journal_calls[0][0][0]
-    assert saved_report["status"] == "INSUFFICIENT_DATA"
-    assert len(saved_report["candidates"]) == 1
-    quote = saved_report["candidates"][0]
-    assert quote["quote_only"] is True
-    assert quote["selection"] == "Home win"
-    assert quote["odds"] == 2.15
-    assert quote["bookmaker"] == "ExampleBook"
-    assert quote["model_probability"] is None
-    assert quote["fair_odds"] is None
-    assert quote["status"] == "INSUFFICIENT_DATA"
+async def test_public_predict_match_bet_is_disabled():
+    result = await predict_match_bet(456)
+    assert result["success"] is False
+    assert result["status"] == "SOURCE_NOT_APPROVED"
 
 
 @pytest.mark.asyncio
