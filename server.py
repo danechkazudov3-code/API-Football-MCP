@@ -18,7 +18,7 @@ mcp = FastMCP(
         "when a verified quote is actually available. Never invent prices or silently substitute another bookmaker; "
         "preserve bookmaker, source, retrieval time and original decimal odds. "
         "StatZ is the only approved xG/xGA source, and verified raw team-match xG/xGA is currently unavailable. "
-        "Never infer xG from goals or shots and never substitute another provider. PARI and SStats.net are excluded. "
+        "Never infer xG from goals or shots and never substitute an unverified provider for StatZ. "
         "For a match specified by team names, call predict_match_by_names(home_team, away_team, match_date); "
         "ambiguous teams or fixtures return candidates instead of guessing. For batch upcoming opportunities, "
         "call scan_best_bets; it follows the same Sportradar/Open-Matchday fixture hierarchy and keeps "
