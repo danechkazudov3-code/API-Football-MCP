@@ -10,7 +10,6 @@ from typing import Any
 
 from api_client import api_request
 from server import mcp
-from tools.analyzer import analyze_match
 from tools.prediction import evaluate_candidate, select_primary_candidate
 from tools.the_odds_api_provider import (
     get_the_odds_api_soccer_odds,
@@ -996,190 +995,25 @@ async def predict_open_matchday_entry(
 async def _predict_match_bet(
     fixture_id: int, *, record_to_journal: bool = True
 ) -> dict[str, Any]:
-    """Generate a primary pre-match pick and keep all supported candidates visible."""
-    analysis = await analyze_match(fixture_id)
-    if not analysis.get("success"):
-        return {
-            "success": False,
-            "stage": "match_analysis",
-            "error": analysis.get("error", "Match analysis failed."),
-        }
-
-    forecast = analysis.get("forecast") or {}
-
-    # Fetch prices independently of model-data sufficiency so quotes remain visible.
-    odds_result = await _load_fixture_odds(analysis)
-    prices_response = odds_result["response"]
-    best_prices = odds_result["best_prices"]
-    available_odds = [
-        {"selection_key": key, **quote}
-        for key, quote in sorted(best_prices.items())
-    ]
-    odds_source = odds_result["source"]
-    odds_fallback_reason = odds_result.get("fallback_reason")
-
-    if not forecast.get("available"):
-        # Keep bookmaker observations auditable even when the model cannot
-        # estimate probabilities. These are quote-only rows, not picks.
-        odds_only_candidates = [
-            {
-                "market": quote.get("market"),
-                "selection": quote.get("selection"),
-                "status": "INSUFFICIENT_DATA",
-                "model_probability": None,
-                "fair_odds": None,
-                "odds": quote.get("odds"),
-                "bookmaker": quote.get("bookmaker"),
-                "odds_source": quote.get("odds_source") or odds_source,
-                "odds_observed_at": quote.get("odds_observed_at"),
-                "provider_updated_at": quote.get("provider_updated_at"),
-                "implied_probability": quote.get("implied_probability"),
-                "no_vig_probability": quote.get("no_vig_probability"),
-                "market_complete": quote.get("market_complete"),
-                "quote_only": True,
-            }
-            for quote in available_odds
-        ]
-        report = {
-            "success": True,
-            "status": "INSUFFICIENT_DATA",
-            "fixture": analysis.get("fixture"),
-            "analysis_status": analysis.get("analysis_status"),
-            "match_analysis": {
-                "recent_form": analysis.get("recent_form"),
-                "head_to_head": analysis.get("head_to_head"),
-                "injuries": analysis.get("injuries"),
-                "season_statistics": analysis.get("season_statistics"),
-                "data_limitations": analysis.get("data_limitations"),
-            },
-            "model": forecast.get("model"),
-            "model_validated": False,
-            "forecast_diagnostics": _forecast_diagnostics(forecast),
-            "primary_pick": None,
-            "candidates": odds_only_candidates,
-            "odds_source": odds_source,
-            "odds_available": bool(best_prices),
-            "odds_retrieved_at": prices_response.get("retrieved_at"),
-            "available_odds": available_odds,
-            "odds_error": prices_response.get("error") if not prices_response.get("success") else None,
-            "odds_fallback_reason": odds_fallback_reason,
-            "odds_provider_match": odds_result.get("provider_match"),
-            "odds_provider_quota": odds_result.get("provider_quota"),
-            "reason": forecast.get("reason", "Not enough recent-form data."),
-            "warning": "No model pick was generated. Any saved rows below are bookmaker quote observations only.",
-        }
-        if record_to_journal:
-            try:
-                journal_result = record_scan_reports(
-                    [report],
-                    data_source=analysis.get("data_source") or "api-football",
-                    mode="PREMATCH",
-                )
-            except Exception as exc:
-                journal_result = {
-                    "enabled": False,
-                    "recorded": 0,
-                    "reason": f"Journal write raised {type(exc).__name__}: {exc}",
-                }
-            report["journal_recorded"] = bool(
-                journal_result.get("enabled") and journal_result.get("recorded") == 1
-            )
-            report["journal_write_status"] = journal_result
-        else:
-            report["journal_recorded"] = False
-            report["journal_write_status"] = {
-                "skipped": True,
-                "reason": "Journal write deferred to the enclosing scan to avoid duplicate snapshots.",
-            }
-        return report
-
-    candidates = []
-
-    for item in forecast.get("candidates") or []:
-        candidate = dict(item)
-        market_key = _candidate_selection_key(candidate)
-        price = best_prices.get(market_key) if market_key else None
-        if price:
-            candidate.update(price)
-        candidate = evaluate_candidate(candidate, model_validated=False, require_quote_freshness=True)
-        candidates.append(candidate)
-
-    primary = select_primary_candidate(candidates)
-    valid_probability = lambda item: 0.0 < float(item.get("model_probability") or 0.0) < 1.0
-    most_likely = max(
-        (
-            item for item in candidates
-            if item.get("market") == "1X2" and valid_probability(item)
-        ),
-        key=lambda item: float(item["model_probability"]),
-        default=None,
-    )
-    most_likely_market = max(
-        (item for item in candidates if valid_probability(item)),
-        key=lambda item: float(item["model_probability"]),
-        default=None,
-    )
-    report = {
-        "success": True,
-        "status": primary.get("status") if primary else "INSUFFICIENT_DATA",
-        "fixture": analysis.get("fixture"),
-        "analysis_status": analysis.get("analysis_status"),
-        "match_analysis": {
-            "recent_form": analysis.get("recent_form"),
-            "head_to_head": analysis.get("head_to_head"),
-            "injuries": analysis.get("injuries"),
-            "season_statistics": analysis.get("season_statistics"),
-            "data_limitations": analysis.get("data_limitations"),
-        },
-        "model": forecast.get("model"),
-        "model_validated": False,
-        "forecast_diagnostics": _forecast_diagnostics(forecast),
-        "primary_pick": primary,
-        "most_likely_outcome": most_likely,
-        "most_likely_market": most_likely_market,
-        "candidates": candidates,
-        "available_odds": available_odds,
-        "odds_source": odds_source,
-        "odds_available": bool(best_prices),
-        "odds_retrieved_at": prices_response.get("retrieved_at"),
-        "odds_error": prices_response.get("error") if not prices_response.get("success") else None,
-        "warning": (
-            "Experimental Poisson baseline only; it has not been calibrated or backtested. "
-            "Positive EV plus positive same-bookmaker no-vig edge may be labelled LEAN; "
-            "VALUE_BET remains disabled until validation."
-        ),
-        "rate_limit_remaining": odds_result.get("rate_limit_remaining"),
-        "odds_fallback_reason": odds_fallback_reason,
-        "odds_provider_match": odds_result.get("provider_match"),
-        "odds_provider_quota": odds_result.get("provider_quota"),
+    """Deprecated internal path: numeric API-Football fixture analysis is disabled."""
+    return {
+        "success": False,
+        "status": "SOURCE_NOT_APPROVED",
+        "stage": "source_policy",
+        "error": "API-Football fixture analysis is disabled. Use predict_match_by_names or scan_best_bets; no provider request was sent.",
+        "replacement_tools": ["predict_match_by_names", "scan_best_bets"],
+        "received_fixture_id": fixture_id,
     }
-    if record_to_journal:
-        try:
-            journal_result = record_scan_reports(
-                [report],
-                data_source=analysis.get("data_source") or "api-football",
-                mode="PREMATCH",
-            )
-        except Exception as exc:
-            journal_result = {
-                "enabled": False,
-                "recorded": 0,
-                "reason": f"Journal write raised {type(exc).__name__}: {exc}",
-            }
-        report["journal_recorded"] = bool(
-            journal_result.get("enabled") and journal_result.get("recorded") == 1
-        )
-        report["journal_write_status"] = journal_result
-    else:
-        report["journal_recorded"] = False
-        report["journal_write_status"] = {
-            "skipped": True,
-            "reason": "Journal write deferred to the enclosing scan to avoid duplicate snapshots.",
-        }
-    return report
 
 
 @mcp.tool()
 async def predict_match_bet(fixture_id: int) -> dict[str, Any]:
-    """Generate a primary pre-match pick and append one immutable journal snapshot."""
-    return await _predict_match_bet(fixture_id, record_to_journal=True)
+    """Deprecated: numeric API-Football fixture IDs are not approved for project predictions."""
+    return {
+        "success": False,
+        "status": "SOURCE_NOT_APPROVED",
+        "stage": "source_policy",
+        "error": "API-Football fixture analysis is disabled. Use predict_match_by_names or scan_best_bets; no provider request was sent.",
+        "replacement_tools": ["predict_match_by_names", "scan_best_bets"],
+        "received_fixture_id": fixture_id,
+    }
