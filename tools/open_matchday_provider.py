@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import csv
 import io
+import os
 from datetime import date
 from typing import Any
 
@@ -153,6 +154,14 @@ def _opponent_strengths(matches: list[dict[str, str]]) -> dict[str, dict[str, fl
 async def fetch_open_matchday_scan(
     league_id: int | None, start_date: str, end_date: str, max_fixtures: int,
 ) -> dict[str, Any]:
+    # Sportradar is primary whenever its credential is configured. If it is
+    # configured but unavailable, propagate that failure rather than mixing sources.
+    if os.getenv("SPORTRADAR_API_KEY", "").strip():
+        from tools.sportradar_provider import fetch_sportradar_scan
+        result = await fetch_sportradar_scan(league_id, start_date, end_date, max_fixtures)
+        if not result.get("success"):
+            return result
+        return {**result, **(result.get("data") or {}), "source": "Sportradar Soccer API v4"}
     if league_id is None:
         parts = await asyncio.gather(*(
             fetch_open_matchday_scan(item_id, start_date, end_date, max_fixtures)
@@ -166,6 +175,7 @@ async def fetch_open_matchday_scan(
         return {
             "success": bool(successful),
             "source": SOURCE,
+            "fallback_reason": "SPORTRADAR_API_KEY_NOT_CONFIGURED",
             "fixtures_found_in_window": sum(part.get("fixtures_found_in_window", 0) for part in successful),
             "fixtures": fixtures,
             "historical_results_loaded": sum(part.get("historical_results_loaded", 0) for part in successful),
@@ -228,9 +238,11 @@ async def fetch_open_matchday_scan(
             "model_home_form": model_home, "model_away_form": model_away,
             "opponent_strengths": opponent_strengths,
             "opponent_strengths_as_of": kickoff,
+            "source": SOURCE,
+            "fallback_reason": "SPORTRADAR_API_KEY_NOT_CONFIGURED",
         })
     return {
-        "success": True, "source": SOURCE, "league": league_name,
+        "success": True, "source": SOURCE, "fallback_reason": "SPORTRADAR_API_KEY_NOT_CONFIGURED", "league": league_name,
         "fixtures_found_in_window": len([
             row for row in fixtures_rows
             if row.get("date") and start <= date.fromisoformat(row["date"]) <= end
