@@ -18,7 +18,7 @@ This document is the repository's operational source-of-truth policy. Provider s
 - It reports x-requests-remaining, x-requests-used, and x-requests-last when the provider supplies them.
 - The latest verified Render diagnostic (2026-12-04 19:11 UTC) reported 489 credits remaining / 11 used. This is historical, not a current balance. Before credit-consuming requests, the adapter refreshes quota through the free /sports catalogue; requests are blocked if the current balance cannot be verified or is below estimated cost.
 - The 15-minute freshness gate is deployed. Stale prices remain visible for audit but are not actionable; missing or unverifiable update timestamps cannot support LEAN/VALUE_BET.
-- API-Football odds are only a labelled fallback. No PARI integration is permitted.
+- API-Football odds are only a labelled fallback. The scanner may query API-Football fixtures solely to resolve an exact numeric ID for the odds endpoint; it must not use scores, results, standings, or statistics from that response. The fallback runs only when The Odds API has no usable quotes and an explicit `API_FOOTBALL_ALLOWED_BOOKMAKERS` allowlist is configured. No excluded bookmaker/source integration is permitted.
 
 ### Results and basic statistics
 
