@@ -10,8 +10,9 @@ async def run_startup_diagnostics() -> dict[str, Any]:
     """Run provider and isolated journal checks only when explicitly enabled.
 
     The Odds API check makes at most one EU h2h + totals request (normally two credits).
-    Open-Matchday is checked for current fixtures/results; PitchAPI status does not
-    expose its secret. The journal check writes only a TEST row in journal_test_records.
+    Open-Matchday is checked for current fixtures/results. StatZ raw xG/xGA is
+    reported unavailable until a verified raw-observation interface is implemented.
+    The journal check writes only a TEST row in journal_test_records.
     """
     results: dict[str, Any] = {}
 
@@ -111,24 +112,15 @@ async def run_startup_diagnostics() -> dict[str, Any]:
             "error": f"{type(exc).__name__}: {exc}",
         }
 
-    try:
-        from tools.pitchapi_provider import get_pitchapi_xg_provider_status
-
-        pitch_status = await get_pitchapi_xg_provider_status()
-        results["pitchapi_xg"] = {
-            "enabled": pitch_status.get("enabled", False),
-            "status": pitch_status.get("status"),
-            "key_configured": pitch_status.get("key_configured", False),
-            "available_leagues": pitch_status.get("available_leagues"),
-            "error": pitch_status.get("error"),
-            "secret_values_returned": pitch_status.get("secret_values_returned", False),
-        }
-    except Exception as exc:  # diagnostics must never prevent service startup
-        results["pitchapi_xg"] = {
-            "enabled": False,
-            "stage": "diagnostics_exception",
-            "error": f"{type(exc).__name__}: {exc}",
-        }
+    results["statz_xg"] = {
+        "source": "StatZ",
+        "status": "UNAVAILABLE",
+        "raw_observations_verified": False,
+        "reason": (
+            "No verified raw team-match xG/xGA feed is configured. "
+            "Forecasts must use goals-only inputs and must not substitute another provider."
+        ),
+    }
 
     try:
         from tools.prediction_journal_test import run_prediction_journal_storage_test
