@@ -103,7 +103,7 @@ async def test_match_report_exposes_probabilities_and_separates_most_likely_1x2(
     monkeypatch.setattr(recommendation, "analyze_match", fake_analysis)
     monkeypatch.setattr(recommendation, "_load_fixture_odds", fake_load_odds)
 
-    result = await recommendation._predict_match_bet(123, record_to_journal=False)
+    result = await recommendation._predict_match_bet('sr:sport_event:123', record_to_journal=False)
 
     assert result["forecast_diagnostics"]["market_probabilities"]["away_win"] == 0.39
     assert result["forecast_diagnostics"]["goal_rates"]["lambda_home"] == 1.2
