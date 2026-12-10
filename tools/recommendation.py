@@ -593,6 +593,13 @@ async def _load_fixture_odds(analysis: dict[str, Any]) -> dict[str, Any]:
         if isinstance(row, dict) and row.get("key") and row.get("active") is not False
     } if catalogue.get("success") else set()
 
+    if sport_key and not catalogue.get("success"):
+        provider_error = catalogue.get("error", "The Odds API sports catalogue is unavailable.")
+        provider_match = {"status": "CATALOGUE_ERROR", "reason": provider_error}
+    elif sport_key and sport_key not in active_keys:
+        provider_error = "The mapped sport key is not active in the current The Odds API catalogue."
+        provider_match = {"status": "SPORT_NOT_ACTIVE", "reason": provider_error}
+
     if sport_key and sport_key in active_keys:
         provider_response = await get_the_odds_api_soccer_odds(
             sport_key, regions="eu", markets="h2h,totals"
@@ -657,14 +664,21 @@ async def _load_fixture_odds(analysis: dict[str, Any]) -> dict[str, Any]:
         }
         fallback_prices = {}
         fallback_used = False
-    return {
-        "best_prices": fallback_prices,
-        "response": fallback_response,
-        "source": (
+    if is_numeric_api_football_id:
+        fallback_source = (
             "API-Football fallback (best available bookmaker; explicitly labelled)"
             if fallback_used else
             "API-Football odds (best available bookmaker; explicitly labelled)"
-        ),
+        )
+    else:
+        fallback_source = "No odds available for this Sportradar event"
+        if provider_error is None:
+            provider_error = "The Odds API did not return usable prices and no numeric API-Football fixture ID is available."
+        fallback_response["error"] = provider_error
+    return {
+        "best_prices": fallback_prices,
+        "response": fallback_response,
+        "source": fallback_source,
         "fallback_reason": provider_error,
         "provider_match": provider_match,
         "provider_quota": provider_quota,
@@ -1178,7 +1192,7 @@ async def _predict_match_bet(
         try:
             journal_result = record_scan_reports(
                 [report],
-                data_source=analysis.get("data_source") or "api-football",
+                data_source=analysis.get("data_source") or "sportradar",
                 mode="PREMATCH",
             )
         except Exception as exc:
