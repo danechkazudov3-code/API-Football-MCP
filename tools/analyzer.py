@@ -1,305 +1,193 @@
-"""Aggregated matchup-first analysis for a single football fixture."""
+"""Pre-match analysis using the approved Sportradar results source."""
 from __future__ import annotations
 
-import asyncio
-from datetime import datetime
+import re
+from datetime import date
 from typing import Any
 
-from api_client import api_request, _error_response
 from server import mcp
-from tools.poisson_model import (
-    extract_team_rates,
-    extract_league_goal_baseline,
-    extract_standings_team_strengths,
-    adjust_recent_form_for_opponents,
-    forecast_from_recent_form,
+from tools.poisson_model import forecast_from_recent_form
+from tools.sportradar_provider import (
+    LEAGUE_NAME_MAP,
+    fetch_sportradar_scan,
+    get_sportradar_match_summary,
 )
 
 
-FINISHED = {"FT", "AET", "PEN"}
+def _mapped_league_id(competition_name: str) -> int | None:
+    target = competition_name.casefold()
+    return next(
+        (league_id for league_id, names in LEAGUE_NAME_MAP.items()
+         if target in {name.casefold() for name in names}),
+        None,
+    )
 
 
-def _summarize_team_form(team_id: int, team_name: str, result: dict[str, Any]) -> dict[str, Any]:
-    """Summarize up to ten recent finished matches, including home/away splits."""
-    if not result.get("success"):
-        return {"available": False, "team": team_name, "error": result.get("error", "Could not load team form.")}
-
-    matches = result.get("data") or []
-    finished = [
-        item for item in matches
-        if item.get("fixture", {}).get("status", {}).get("short") in FINISHED
-    ]
-    finished.sort(key=lambda item: item.get("fixture", {}).get("date") or "")
-
-    summary: list[dict[str, Any]] = []
-    splits: dict[str, list[dict[str, Any]]] = {"home": [], "away": []}
-    wins = draws = losses = goals_for = goals_against = 0
-
-    for item in finished:
-        teams = item.get("teams") or {}
-        home, away = teams.get("home") or {}, teams.get("away") or {}
-        goals = item.get("goals") or {}
-        hg, ag = goals.get("home"), goals.get("away")
-        if hg is None or ag is None:
+def _head_to_head(home_name: str, away_name: str, rows: list[dict[str, Any]]) -> dict[str, Any]:
+    unique: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        home, away = str(row.get("home") or ""), str(row.get("away") or "")
+        if {home.casefold(), away.casefold()} != {home_name.casefold(), away_name.casefold()}:
             continue
-
-        if home.get("id") == team_id:
-            scored, conceded, opponent, opponent_id, venue = hg, ag, away.get("name"), away.get("id"), "home"
-        elif away.get("id") == team_id:
-            scored, conceded, opponent, opponent_id, venue = ag, hg, home.get("name"), home.get("id"), "away"
-        else:
-            continue
-
-        if scored > conceded:
-            outcome = "W"
-            wins += 1
-        elif scored == conceded:
-            outcome = "D"
-            draws += 1
-        else:
-            outcome = "L"
-            losses += 1
-
-        goals_for += scored
-        goals_against += conceded
-        match_row = {
-            "date": item.get("fixture", {}).get("date"),
-            "opponent": opponent, "opponent_id": opponent_id,
-            "venue": venue, "score": f"{scored}-{conceded}",
-            "result": outcome, "scored": scored, "conceded": conceded,
-        }
-        splits[venue].append(match_row)
-        summary.append(match_row)
-
-    def split_summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
-        count = len(rows)
-        return {
-            "available": count > 0,
-            "matches_played": count,
-            "wins": sum(row["result"] == "W" for row in rows),
-            "draws": sum(row["result"] == "D" for row in rows),
-            "losses": sum(row["result"] == "L" for row in rows),
-            "average_goals_scored": round(sum(row["scored"] for row in rows) / count, 2) if count else None,
-            "average_goals_conceded": round(sum(row["conceded"] for row in rows) / count, 2) if count else None,
-            "form": "".join(row["result"] for row in rows),
-            "matches": rows,
-        }
-
-    count = len(summary)
-    return {
-        "available": count > 0,
-        "team": team_name,
-        "matches_played": count,
-        "form": "".join(item["result"] for item in summary),
-        "wins": wins,
-        "draws": draws,
-        "losses": losses,
-        "goals_scored": goals_for,
-        "goals_conceded": goals_against,
-        "average_goals_scored": round(goals_for / count, 2) if count else None,
-        "average_goals_conceded": round(goals_against / count, 2) if count else None,
-        "venue_splits": {
-            "home": split_summary(splits["home"]),
-            "away": split_summary(splits["away"]),
-        },
-        "matches": summary,
-    }
-
-
-def _summarize_head_to_head(result: dict[str, Any], home_team_id: int, away_team_id: int) -> dict[str, Any]:
-    if not result.get("success"):
-        return {"available": False, "error": result.get("error", "Head-to-head data unavailable.")}
-    rows = [
-        item for item in (result.get("data") or [])
-        if item.get("fixture", {}).get("status", {}).get("short") in FINISHED
-    ]
-    rows.sort(key=lambda item: item.get("fixture", {}).get("date") or "", reverse=True)
-    matches = []
+        if row.get("event_id"):
+            unique[str(row["event_id"])] = row
+    matches = sorted(unique.values(), key=lambda row: str(row.get("date") or ""), reverse=True)
     home_wins = draws = away_wins = 0
-    for item in rows[:5]:
-        teams, goals = item.get("teams") or {}, item.get("goals") or {}
-        home, away = teams.get("home") or {}, teams.get("away") or {}
-        hg, ag = goals.get("home"), goals.get("away")
-        if hg is None or ag is None:
+    for row in matches:
+        try:
+            hg, ag = int(row["ft_home"]), int(row["ft_away"])
+        except (KeyError, TypeError, ValueError):
             continue
-        current_home_goals = hg if home.get("id") == home_team_id else ag
-        current_away_goals = ag if away.get("id") == away_team_id else hg
+        home_is_current_home = str(row.get("home") or "").casefold() == home_name.casefold()
+        current_home_goals, current_away_goals = (hg, ag) if home_is_current_home else (ag, hg)
         if current_home_goals > current_away_goals:
             home_wins += 1
-        elif current_home_goals == current_away_goals:
-            draws += 1
-        else:
+        elif current_home_goals < current_away_goals:
             away_wins += 1
-        matches.append({
-            "date": (item.get("fixture") or {}).get("date"),
-            "home": home.get("name"), "away": away.get("name"),
-            "score": f"{hg}-{ag}",
-        })
+        else:
+            draws += 1
     return {
         "available": bool(matches),
         "matches_played": len(matches),
-        "current_home_team_wins": home_wins,
+        "home_team_wins": home_wins,
         "draws": draws,
-        "current_away_team_wins": away_wins,
-        "matches": matches,
-        "note": "Historical H2H is contextual evidence, not the primary form signal.",
+        "away_team_wins": away_wins,
+        "matches": matches[:10],
+        "source": "Sportradar Competitor Summaries",
     }
 
 
-def _summarize_injuries(result: dict[str, Any]) -> dict[str, Any]:
-    if not result.get("success"):
-        return {"available": False, "error": result.get("error", "Injury data unavailable.")}
-    rows = result.get("data") or []
-    items = []
-    for row in rows:
-        player = row.get("player") or {}
-        team = row.get("team") or {}
-        items.append({
-            "player": player.get("name"),
-            "team": team.get("name"),
-            "type": row.get("type"),
-            "reason": row.get("reason"),
-        })
-    return {"available": True, "count": len(items), "items": items}
-
-
-def _season_for_fixture(date_value: str | None) -> int | None:
-    """API-Football season year: season starts in July."""
-    if not date_value:
-        return None
-    try:
-        kickoff = datetime.fromisoformat(date_value.replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    return kickoff.year if kickoff.month >= 7 else kickoff.year - 1
-
-
 @mcp.tool()
-async def analyze_match(fixture_id: int) -> dict[str, Any]:
-    """Analyze each team's recent form, venue splits, season rates, H2H and injuries."""
-    if not fixture_id or fixture_id <= 0:
-        return _error_response("A valid fixture_id is required.")
+async def analyze_match(fixture_id: str) -> dict[str, Any]:
+    """Analyze an upcoming match by Sportradar event ID (sr:sport_event:<id>).
 
-    match_result = await api_request("/fixtures", {"ids": str(fixture_id)})
-    if not match_result.get("success"):
-        return {"success": False, "stage": "data_collection", "error": match_result.get("error", "Could not load match data.")}
-    matches = match_result.get("data") or []
-    if not matches:
-        return _error_response("Fixture not found.")
+    API-Football numeric fixture IDs are intentionally rejected. Results and
+    recent form are sourced from Sportradar; no substitute results provider is used.
+    """
+    if not isinstance(fixture_id, str) or not re.fullmatch(r"sr:sport_event:\d+", fixture_id):
+        return {
+            "success": False,
+            "status": "SOURCE_MIGRATION_REQUIRED",
+            "stage": "input_validation",
+            "error": (
+                "Use a Sportradar event ID in the form sr:sport_event:<id>. "
+                "API-Football numeric fixture IDs are no longer accepted for match analysis."
+            ),
+            "data_source": "Sportradar",
+        }
 
-    match = matches[0]
-    teams = match.get("teams") or {}
-    home, away = teams.get("home") or {}, teams.get("away") or {}
-    home_id, away_id = home.get("id"), away.get("id")
-    if not home_id or not away_id:
-        return _error_response("Could not identify both teams in the fixture.")
+    summary = await get_sportradar_match_summary(fixture_id)
+    if not summary.get("success"):
+        return {
+            "success": False,
+            "status": summary.get("status", "PROVIDER_ERROR"),
+            "stage": "match_lookup",
+            "error": summary.get("error", "Sportradar match summary is unavailable."),
+            "data_source": "Sportradar",
+        }
 
-    league = match.get("league") or {}
-    league_id = league.get("id")
-    season = league.get("season") or _season_for_fixture(match.get("fixture", {}).get("date"))
+    data = summary.get("data") or {}
+    event = data.get("event") or {}
+    competition = data.get("competition") or {}
+    kickoff = str(event.get("start_time") or "")
+    try:
+        match_day = date.fromisoformat(kickoff[:10])
+    except ValueError:
+        return {
+            "success": False,
+            "status": "INVALID_PROVIDER_DATA",
+            "stage": "match_lookup",
+            "error": "Sportradar event has no valid kickoff date.",
+            "data_source": "Sportradar",
+        }
+    league_name = str(competition.get("name") or "")
+    league_id = _mapped_league_id(league_name)
+    if league_id is None:
+        return {
+            "success": False,
+            "status": "UNSUPPORTED_LEAGUE",
+            "stage": "match_lookup",
+            "error": f"No approved Sportradar competition mapping for {league_name or 'unknown competition'}.",
+            "data_source": "Sportradar",
+        }
 
-    requests = [
-        api_request("/fixtures", {"team": home_id, "last": 10, "status": "FT-AET-PEN"}),
-        api_request("/fixtures", {"team": away_id, "last": 10, "status": "FT-AET-PEN"}),
-        api_request("/fixtures/headtohead", {"h2h": f"{home_id}-{away_id}", "last": 5, "status": "FT-AET-PEN"}),
-        api_request("/injuries", {"fixture": fixture_id}),
-    ]
-    if league_id and season:
-        requests.extend([
-            api_request("/teams/statistics", {"team": home_id, "league": league_id, "season": season}),
-            api_request("/teams/statistics", {"team": away_id, "league": league_id, "season": season}),
-            api_request("/standings", {"league": league_id, "season": season}),
-        ])
-
-    collected = await asyncio.gather(*requests)
-    home_form = _summarize_team_form(home_id, home.get("name", "Home team"), collected[0])
-    away_form = _summarize_team_form(away_id, away.get("name", "Away team"), collected[1])
-    h2h = _summarize_head_to_head(collected[2], home_id, away_id)
-    injuries = _summarize_injuries(collected[3])
-
-    offset = 4
-    if len(collected) >= 7:
-        home_team_rates = extract_team_rates(collected[offset])
-        away_team_rates = extract_team_rates(collected[offset + 1])
-        league_rates = extract_league_goal_baseline(collected[offset + 2])
-        standings_strengths = extract_standings_team_strengths(collected[offset + 2])
-    else:
-        home_team_rates = away_team_rates = {"available": False}
-        league_rates = {"available": False}
-        standings_strengths = {"available": False, "teams": {}}
-
-    league_baseline = league_rates.get("goals_per_team_match") if league_rates.get("available") else None
-
-    # Use venue-specific recent form when there is a minimally useful sample;
-    # otherwise retain the larger all-venue sample rather than overfitting 1-2 games.
-    home_venue = (home_form.get("venue_splits") or {}).get("home") or {}
-    away_venue = (away_form.get("venue_splits") or {}).get("away") or {}
-    home_uses_venue = home_venue.get("matches_played", 0) >= 3
-    away_uses_venue = away_venue.get("matches_played", 0) >= 3
-    model_home_form = home_venue if home_uses_venue else home_form
-    model_away_form = away_venue if away_uses_venue else away_form
-    opponent_strength_map = standings_strengths.get("teams") or {}
-    model_home_form = adjust_recent_form_for_opponents(model_home_form, opponent_strength_map)
-    model_away_form = adjust_recent_form_for_opponents(model_away_form, opponent_strength_map)
-
-    forecast = forecast_from_recent_form(
-        model_home_form,
-        model_away_form,
-        home_team_rates=home_team_rates,
-        away_team_rates=away_team_rates,
-        league_baseline=league_baseline,
+    scan = await fetch_sportradar_scan(
+        league_id, match_day.isoformat(), match_day.isoformat(), 100
     )
-    full_data = bool(
-        home_team_rates.get("available")
-        and away_team_rates.get("available")
-        and league_baseline
+    if not scan.get("success"):
+        return {
+            "success": False,
+            "status": scan.get("status", "PROVIDER_ERROR"),
+            "stage": "recent_form",
+            "error": scan.get("error", "Sportradar competitor summaries are unavailable."),
+            "data_source": "Sportradar",
+        }
+    entries = (scan.get("data") or {}).get("fixtures") or []
+    entry = next(
+        (item for item in entries
+         if str((item.get("fixture") or {}).get("id") or "") == fixture_id),
+        None,
     )
+    if entry is None:
+        return {
+            "success": False,
+            "status": "NOT_FOUND_OR_NOT_UPCOMING",
+            "stage": "recent_form",
+            "error": "The event is not in the upcoming Sportradar schedule for its kickoff date.",
+            "data_source": "Sportradar",
+        }
+
+    home_form = entry.get("home_form") or {}
+    away_form = entry.get("away_form") or {}
+    model_home = entry.get("model_home_form") or home_form
+    model_away = entry.get("model_away_form") or away_form
+    forecast = forecast_from_recent_form(model_home, model_away)
+    fixture = entry.get("fixture") or {}
+    teams = fixture.get("teams") or {}
+    home_name = str((teams.get("home") or {}).get("name") or "")
+    away_name = str((teams.get("away") or {}).get("name") or "")
+    h2h_rows = (home_form.get("matches") or []) + (away_form.get("matches") or [])
+    h2h = _head_to_head(home_name, away_name, h2h_rows)
+    xg_status = "UNAVAILABLE"
 
     return {
         "success": True,
-        "analysis_status": "LEAGUE_ADJUSTED" if full_data else (
-            "DATA_COLLECTION_WITH_FORM" if home_form.get("available") and away_form.get("available")
-            else "PARTIAL_DATA_COLLECTION"
-        ),
-        "message": (
-            "Matchup analysis combines each team's last ten matches, home/away recent-form splits, "
-            "season venue rates, H2H context and fixture injury information where available."
-        ),
-        "fixture": {
-            "id": fixture_id,
-            "date": match.get("fixture", {}).get("date"),
-            "status": match.get("fixture", {}).get("status"),
-            "venue": match.get("fixture", {}).get("venue"),
-            "league": league,
-            "teams": teams,
-            "goals": match.get("goals"),
-            "score": match.get("score"),
+        "status": "ANALYZED" if forecast.get("available") else "INSUFFICIENT_DATA",
+        "analysis_status": "COMPLETE" if forecast.get("available") else "PARTIAL",
+        "data_source": "sportradar",
+        "fixture": fixture,
+        "match_resolution": {
+            "source": "Sportradar Soccer API v4",
+            "fixture_id": fixture_id,
+            "kickoff": kickoff,
+            "competition": league_name,
+            "team_match_policy": "Sportradar event ID exact match",
         },
         "recent_form": {
             "home": home_form,
             "away": away_form,
-            "model_inputs": {
-                "home": "recent_home_matches" if home_uses_venue else "all_recent_matches",
-                "away": "recent_away_matches" if away_uses_venue else "all_recent_matches",
-                "opponent_adjustment": standings_strengths.get("available", False),
-                "home_opponent_adjusted_matches": model_home_form.get("opponent_adjusted_matches", 0),
-                "away_opponent_adjusted_matches": model_away_form.get("opponent_adjusted_matches", 0),
-            },
+            "venue_home": entry.get("home_venue_form"),
+            "venue_away": entry.get("away_venue_form"),
         },
         "head_to_head": h2h,
-        "injuries": injuries,
+        "injuries": {"available": False, "reason": "Not requested by this Sportradar integration."},
         "season_statistics": {
-            "home": home_team_rates,
-            "away": away_team_rates,
-            "league_baseline": league_rates,
+            "available": False,
+            "reason": "Season-wide standings and team aggregates are not part of this current scan adapter.",
         },
+        "match_statistics": data.get("team_statistics") or {
+            "available": False, "reason": "No match statistics were supplied by the summary endpoint."
+        },
+        "xg_provider": {
+            "provider": "StatZ",
+            "status": xg_status,
+            "available": False,
+            "used_for_model": False,
+            "reason": "No verified raw StatZ xG/xGA feed is currently available; no substitute provider is used.",
+        },
+        "model_inputs": {"home": model_home, "away": model_away},
         "forecast": forecast,
-        "data_limitations": [
-            "H2H and injury information remain contextual; they are not numerical goal-rate adjustments.",
-            "Opponent adjustment uses current league standings as a proxy, not a full historical strength model; unknown opponents receive neutral adjustment.",
-            "The current standings snapshot is not suitable for historical walk-forward validation because it may contain future information relative to past fixtures.",
-            "Lineups are not confirmed until the provider publishes them.",
-            "Season statistics may be unavailable on the current API plan; recent-form fallback is used instead.",
-        ],
-        "rate_limit_remaining": collected[-1].get("rate_limit_remaining") if collected else None,
+        "model_validated": False,
+        "history_data_quality": entry.get("history_data_quality"),
+        "data_limitations": (scan.get("data") or {}).get("data_limitations", []),
     }
