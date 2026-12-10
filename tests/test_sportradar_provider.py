@@ -99,10 +99,10 @@ async def test_sportradar_scan_builds_recent_form_and_statistics(monkeypatch):
                 {"id": "sr:competitor:1", "name": "Home FC", "qualifier": "home"},
                 {"id": "sr:competitor:2", "name": "Away FC", "qualifier": "away"},
             ],
-        },
-        "sport_event_context": {
-            "competition": {"id": "sr:competition:17", "name": "Premier League"},
-            "season": {"year": "26/27"},
+            "sport_event_context": {
+                "competition": {"id": "sr:competition:17", "name": "Premier League"},
+                "season": {"year": "26/27"},
+            },
         },
         "sport_event_status": {"status": "not_started"},
     }]}
@@ -116,6 +116,7 @@ async def test_sportradar_scan_builds_recent_form_and_statistics(monkeypatch):
                     {"id": home_id, "name": home_name, "qualifier": "home"},
                     {"id": away_id, "name": away_name, "qualifier": "away"},
                 ],
+                "sport_event_context": {"competition": {"name": "Premier League"}},
             },
             "sport_event_status": {"status": "ended", "home_score": home_score, "away_score": away_score},
             "statistics": {"competitors": [
