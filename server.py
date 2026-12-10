@@ -15,7 +15,7 @@ mcp = FastMCP(
         "it returns candidates instead of guessing. Do not use legacy API-Football fixture/analyzer tools: they return SOURCE_NOT_APPROVED and make no provider request. "
         "Use search_team, search_player, search_league, search_coach, or search_venue "
         "to find IDs by name before calling other tools. "
-        "Most tools require numeric IDs (team, player, league, fixture). "
+        "Some entity-search tools require numeric team, player, or league IDs. Match forecasts use source-native fixture identities; API-Football numeric fixture IDs are not accepted. "
         "Season is typically a 4-digit year (e.g., 2024 for the 2024/25 season). "
         "Common league IDs: 39=Premier League, 140=La Liga, 135=Serie A, 78=Bundesliga, 61=Ligue 1, "
         "2=Champions League, 3=Europa League. "
