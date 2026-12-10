@@ -167,6 +167,9 @@ async def collect_daily_predictions(
             "fixtures": len(entries),
             "recordable_forecasts": saved_for_league,
             "odds_provider_status": "SUCCESS" if provider_response.get("success") else "UNAVAILABLE",
+            "odds_provider_error": (
+                None if provider_response.get("success") else provider_response.get("error")
+            ),
         })
 
     if not reports:
@@ -174,8 +177,11 @@ async def collect_daily_predictions(
             item.get("status") != "FIXTURE_SOURCE_ERROR" for item in league_summaries
         )
         return {
-            "success": any_fixture_source_success,
-            "status": "NO_RECORDABLE_FORECASTS",
+            "success": any_fixture_source_success and provider_errors == 0,
+            "status": (
+                "NO_RECORDABLE_FORECASTS_WITH_PROVIDER_ERRORS"
+                if provider_errors else "NO_RECORDABLE_FORECASTS"
+            ),
             "scan_window": {"from": start.isoformat(), "to": end.isoformat()},
             "fixtures_seen": fixture_count,
             "forecasts_ready": 0,
@@ -208,9 +214,20 @@ async def collect_daily_predictions(
             "leagues": league_summaries,
         }
 
+    collection_status = (
+        "DUPLICATE_RUN_SKIPPED" if journal.get("duplicate") else "COLLECTION_RECORDED"
+    )
+    if provider_errors:
+        collection_status = (
+            "DUPLICATE_RUN_SKIPPED_WITH_PROVIDER_ERRORS"
+            if journal.get("duplicate") else "COLLECTION_RECORDED_WITH_PROVIDER_ERRORS"
+        )
+
     return {
-        "success": True,
-        "status": "DUPLICATE_RUN_SKIPPED" if journal.get("duplicate") else "COLLECTION_RECORDED",
+        # Forecasts are still journaled when odds fail, but CI must surface the
+        # provider outage instead of reporting a fully successful collection.
+        "success": provider_errors == 0,
+        "status": collection_status,
         "scan_window": {"from": start.isoformat(), "to": end.isoformat()},
         "fixtures_seen": fixture_count,
         "forecasts_ready": len(reports),
