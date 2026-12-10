@@ -1,8 +1,7 @@
-"""Evaluate a historical xG-driven Poisson model using the openplay CC-BY dataset.
+"""Archived xG research helpers. Production xG/xGA must come from StatZ only.
 
-This is an offline research pipeline only. It does not feed live predictions or
-write to the prediction journal. Data is downloaded by the pinned openplay
-package, which verifies the release checksums.
+The executable evaluation path is disabled. Pure transformation and metric
+helpers remain for isolated tests; they must not be fed unapproved OpenPlay data.
 """
 from __future__ import annotations
 
@@ -299,33 +298,10 @@ def build_xg_fixtures(
 
 
 async def _fetch_market_fixtures() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    requests = [
-        (league_id, season, dates)
-        for season, dates in SEASONS.items()
-        if season in TARGET_SEASONS
-        for league_id in sorted(COMPETITIONS)
-    ]
-    results = await asyncio.gather(*(
-        fetch_football_data_fixtures(
-            league_id=league_id,
-            season=season,
-            from_date=dates[0],
-            to_date=dates[1],
-        )
-        for league_id, season, dates in requests
-    ))
-    fixtures: list[dict[str, Any]] = []
-    failures = []
-    for (league_id, season, _dates), result in zip(requests, results):
-        if not result.get("success"):
-            failures.append({
-                "league_id": league_id,
-                "season": season,
-                "error": result.get("error"),
-            })
-            continue
-        fixtures.extend(result.get("data") or [])
-    return fixtures, failures
+    """Disabled: historical odds/results must not be downloaded from Football-Data."""
+    return [], [{
+        "error": "SOURCE_NOT_APPROVED: historical results and odds require verified Sportradar coverage."
+    }]
 
 
 def _model_pair_differences(
