@@ -81,27 +81,33 @@ fixture. That test did not create a prediction-journal entry.
 - The model remains experimental. VALUE_BET stays disabled until
   chronological out-of-sample calibration and validation pass.
 
-## Current-season fixture/form fallback
+## Current-season fixture/form source hierarchy
 
-When API-Football cannot provide current-season fixtures, the recommendation
-workflow can use the existing Open-Matchday daily snapshot for five major
-European leagues. It uses exact normalized team names and a date filter to
-resolve the fixture, then matches it to a The Odds API event by exact teams
-and calendar date within one day. The Odds API event kickoff is then used for
-strict 15-minute matching before market extraction.
+The automatic name-based and batch forecast paths use Sportradar Soccer API v4
+for current-season fixtures, results and recent form whenever
+SPORTRADAR_API_KEY is configured. Open-Matchday is a temporary, explicitly
+labelled fallback only when the Sportradar key is absent. If Sportradar is
+configured but its feed fails, the error is propagated; the application does
+not silently switch to another results provider.
 
-Open-Matchday is informational/non-commercial, refreshed daily, and does not
-supply xG, injuries, lineups, or live data. This fallback does not write
-prediction-journal records unless explicitly requested by a caller, and it
-remains experimental.
+The Odds API event is matched to the selected results-provider fixture using
+exact normalized home/away names and kickoff date. Open-Matchday is an
+informational/non-commercial daily snapshot and does not supply xG, injuries,
+lineups or live data. Full scan reports are appended to the prediction journal
+with the normalized source identity.
 
 
 ## Quota guard
 
-Credit-consuming odds endpoints are blocked when the most recently observed
-remaining balance is below the request cost (number of requested markets times
-number of regions). The free `/sports` catalogue endpoint is still available
-and refreshes the latest quota headers without spending monthly odds credits.
-The service starts with `THE_ODDS_API_CREDITS_REMAINING=0` as an operator seed
-because the last recorded balance was exhausted. A fresh catalogue response
-with a renewed balance supersedes that seed for the running process.
+Before the first credit-consuming odds request in each process, the adapter
+refreshes quota headers through the free `/sports` catalogue endpoint. The
+official provider documentation confirms that this endpoint does not consume
+monthly usage credits. If the current balance cannot be verified, or is below
+the estimated request cost, the odds request is blocked and returned as
+unavailable rather than sent. The adapter tracks `x-requests-remaining`,
+`x-requests-used` and `x-requests-last` from provider responses.
+
+No static quota seed is shipped in configuration. The last Render diagnostic
+available in logs (2026-12-04 19:11 UTC) was a historical observation of 489
+remaining / 11 used; the live balance must be refreshed from the free catalogue
+before the next odds request.
