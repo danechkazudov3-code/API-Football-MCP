@@ -718,6 +718,11 @@ async def predict_open_matchday_entry(
     """Build an experimental current-season forecast from Open-Matchday plus live odds."""
 
     fixture = entry.get("fixture") or {}
+    source_name = str(entry.get("source") or "open-matchday")
+    source_is_sportradar = "sportradar" in source_name.casefold()
+    source_label = "Sportradar Soccer API v4" if source_is_sportradar else "Open-Matchday daily fixture CSV"
+    journal_data_source = "sportradar" if source_is_sportradar else "open-matchday"
+    source_fallback_reason = entry.get("fallback_reason")
     teams = fixture.get("teams") or {}
     home_team = teams.get("home") or {}
     away_team = teams.get("away") or {}
@@ -882,7 +887,8 @@ async def predict_open_matchday_entry(
         "mode": "PREMATCH",
         "fixture": fixture,
         "match_resolution": {
-            "source": "Open-Matchday daily fixture CSV",
+            "source": source_label,
+            "fallback_reason": source_fallback_reason,
             "fixture_id": fixture.get("id"),
             "kickoff_from_source": fixture.get("date"),
             "league": league,
@@ -918,9 +924,9 @@ async def predict_open_matchday_entry(
                 "away": entry.get("away_venue_form"),
             },
             "model_inputs": {"home": home_input, "away": away_input},
-            "head_to_head": {"available": False, "reason": "Not supplied by Open-Matchday."},
-            "injuries": {"available": False, "reason": "Not supplied by Open-Matchday."},
-            "lineups": {"available": False, "reason": "Not supplied by Open-Matchday."},
+            "head_to_head": {"available": False, "reason": f"Not supplied by {source_label} integration."},
+            "injuries": {"available": False, "reason": f"Not requested by the {source_label} integration."},
+            "lineups": {"available": False, "reason": f"Not requested by the {source_label} integration."},
             "xg": {
                 "available": bool(xg_provider_result.get("success")),
                 "provider": "StatZ",
@@ -937,14 +943,21 @@ async def predict_open_matchday_entry(
                 ),
             },
         },
-        "data_source": "open-matchday",
-        "data_limitations": [
-            "Open-Matchday is a daily snapshot, not a live feed.",
-            "Recent form is based on actual goals and partial match statistics; StatZ xG/xGA is unavailable through a verified feed.",
-            "No injuries, confirmed lineups or live match data are supplied.",
-            "The Open-Matchday source is informational and non-commercial; attribution is required.",
-            "The Odds API prices are live provider observations and may differ by bookmaker and update time.",
-        ],
+        "data_source": journal_data_source,
+        "data_limitations": (
+            [
+                "Sportradar coverage and available team statistics vary by competition and access package.",
+                "Recent form uses completed competitor summaries filtered strictly before kickoff.",
+                "Missing match statistics remain unavailable and are never filled with zero.",
+                "No injuries, confirmed lineups or live statistics are requested by this integration.",
+                "StatZ raw xG/xGA is unavailable through a verified feed; no substitute provider is used.",
+            ] if source_is_sportradar else [
+                "Open-Matchday is a daily snapshot and a temporary fallback used only because SPORTRADAR_API_KEY is not configured.",
+                "Recent form is based on actual goals and partial match statistics; StatZ xG/xGA is unavailable through a verified feed.",
+                "No injuries, confirmed lineups or live match data are supplied.",
+                "The Open-Matchday source is informational and non-commercial; attribution is required.",
+            ]
+        ) + ["The Odds API prices are live provider observations and may differ by bookmaker and update time."],
         "model_validated": False,
         "journal_recorded": False,
         "warning": (
@@ -959,7 +972,7 @@ async def predict_open_matchday_entry(
     if record_to_journal:
         try:
             journal_result = record_scan_reports(
-                [report], data_source="open-matchday", mode="PREMATCH"
+                [report], data_source=journal_data_source, mode="PREMATCH"
             )
         except Exception as exc:
             journal_result = {
