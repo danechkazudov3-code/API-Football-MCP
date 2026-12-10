@@ -212,8 +212,10 @@ def _result_row_from_summary(row: dict[str, Any]) -> dict[str, Any] | None:
         else "provider_total"
     )
     try:
-        home_score = int(status.get("home_normaltime_score", status.get("home_score")))
-        away_score = int(status.get("away_normaltime_score", status.get("away_score")))
+        home_raw = status.get("home_normaltime_score")
+        away_raw = status.get("away_normaltime_score")
+        home_score = int(home_raw if home_raw is not None else status.get("home_score"))
+        away_score = int(away_raw if away_raw is not None else status.get("away_score"))
     except (TypeError, ValueError):
         return None
     if home_score < 0 or away_score < 0:
