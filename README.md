@@ -352,3 +352,7 @@ Free cannot access 2026/27. Successful user-requested forecasts are now
 automatically appended to the Neon journal. The model remains experimental:
 historical holdout results show it underperforms the no-vig closing market,
 so `VALUE_BET` is disabled and no profitability claim is made.
+
+## Data-source policy
+
+The approved provider hierarchy, current integration status, quote-integrity requirements and excluded sources are documented in [docs/DATA_SOURCE_POLICY.md](docs/DATA_SOURCE_POLICY.md).
