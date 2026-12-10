@@ -31,6 +31,6 @@ Sportradar IDs use the `sr:sport_event:<id>` namespace and are not interchangeab
 
 ## Forecast scan integration
 
-The scan wrapper uses Sportradar when SPORTRADAR_API_KEY is configured. It loads Daily Schedules for the requested date range, then fetches each distinct participating team's Competitor Summaries once and builds the recent-form contract from completed results strictly before kickoff. The Competitor Summaries feed documents the 30 most recent completed matches.
+The scan wrapper uses Sportradar when SPORTRADAR_API_KEY is configured. It loads Daily Schedules for the requested date range, then fetches each distinct participating team's Competitor Summaries once and builds the recent-form contract from completed results strictly before kickoff. Duplicate schedule rows are de-duplicated by exact Sportradar event ID, and each fixture applies its own kickoff cutoff. The Competitor Summaries feed documents the 30 most recent completed matches.
 
 If the key is absent, Open-Matchday remains a temporary fallback and every affected forecast is labelled with fallback_reason=SPORTRADAR_API_KEY_NOT_CONFIGURED. If the key is configured but a Sportradar feed fails, the failure is propagated; the application does not silently switch to another provider.
