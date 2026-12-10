@@ -177,3 +177,8 @@ per fixture. Unmatched or unpriced candidates remain visible as
 `INSUFFICIENT_DATA`; `best_opportunity` is populated only when bookmaker odds
 are available. Full fallback reports are saved to the prediction journal when
 PostgreSQL is configured.
+
+
+## Batch scan source hierarchy
+
+The scan_best_bets batch tool uses the same fixture-source policy as the name-based forecast path: Sportradar Soccer API v4 when SPORTRADAR_API_KEY is configured, and the explicitly labelled Open-Matchday fallback only when the key is absent. A configured Sportradar failure is returned directly; API-Football is not used for current-season fixture discovery. The Odds API remains the primary bookmaker-odds source, with one request per mapped competition reused across its fixtures.
