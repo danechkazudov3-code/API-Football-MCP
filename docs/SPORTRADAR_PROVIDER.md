@@ -28,3 +28,12 @@ Sportradar IDs use the `sr:sport_event:<id>` namespace and are not interchangeab
 - Soccer API basics: https://developer.sportradar.com/soccer/docs/soccer-ig-api-basics
 - Daily Schedules: https://developer.sportradar.com/soccer/reference/soccer-daily-schedules
 - Sport Event Summary: https://developer.sportradar.com/soccer/reference/soccer-sport-event-summary
+
+
+## Forecast scan integration
+
+The Open-Matchday scan wrapper delegates to Sportradar whenever `SPORTRADAR_API_KEY` is configured. It loads daily schedules for the requested date range, then fetches each distinct participating team's Competitor Summaries once and builds the recent-form contract from completed results before kickoff.
+
+When the key is absent, Open-Matchday remains a temporary, explicitly labelled fallback with `fallback_reason=SPORTRADAR_API_KEY_NOT_CONFIGURED`. If a Sportradar key is configured but a feed fails, that failure is returned; the system does not silently mix providers.
+
+The current Render service has no `SPORTRADAR_API_KEY`. The new primary scan path is therefore implemented but not yet live-verified in production.
