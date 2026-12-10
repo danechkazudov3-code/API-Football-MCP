@@ -13,6 +13,7 @@ from server import mcp
 from tools.analyzer import analyze_match
 from tools.prediction import evaluate_candidate, select_primary_candidate
 from tools.the_odds_api_provider import (
+    get_the_odds_api_soccer_sports,
     get_the_odds_api_soccer_odds,
     get_the_odds_api_soccer_event_odds,
 )
@@ -574,7 +575,7 @@ def _merge_the_odds_api_event_responses(
 
 
 async def _load_fixture_odds(analysis: dict[str, Any]) -> dict[str, Any]:
-    """Use The Odds API first for mapped leagues; fall back explicitly to API-Football."""
+    """Use The Odds API first; API-Football odds fallback is numeric-ID-only and explicitly labelled."""
     fixture = analysis.get("fixture") or {}
     league = fixture.get("league") or {}
     try:
@@ -586,7 +587,13 @@ async def _load_fixture_odds(analysis: dict[str, Any]) -> dict[str, Any]:
     provider_match = {"status": "NOT_REQUESTED", "reason": "League is not mapped to The Odds API."}
     provider_quota = None
 
-    if sport_key:
+    catalogue = await get_the_odds_api_soccer_sports()
+    active_keys = {
+        str(row.get("key")) for row in (catalogue.get("data") or [])
+        if isinstance(row, dict) and row.get("key") and row.get("active") is not False
+    } if catalogue.get("success") else set()
+
+    if sport_key and sport_key in active_keys:
         provider_response = await get_the_odds_api_soccer_odds(
             sport_key, regions="eu", markets="h2h,totals"
         )
@@ -633,9 +640,23 @@ async def _load_fixture_odds(analysis: dict[str, Any]) -> dict[str, Any]:
             provider_error = provider_response.get("error", "The Odds API request failed.")
             provider_match = {"status": "PROVIDER_ERROR", "reason": provider_error}
 
-    fallback_response = await api_request("/odds", {"fixture": fixture.get("id")})
-    fallback_prices = extract_best_prices(fallback_response)
-    fallback_used = bool(sport_key)
+    fixture_id = fixture.get("id")
+    is_numeric_api_football_id = (
+        isinstance(fixture_id, int)
+        or (isinstance(fixture_id, str) and fixture_id.isdigit())
+    )
+    if is_numeric_api_football_id:
+        fallback_response = await api_request("/odds", {"fixture": fixture_id})
+        fallback_prices = extract_best_prices(fallback_response)
+        fallback_used = bool(sport_key)
+    else:
+        fallback_response = {
+            "success": False,
+            "error": "API-Football odds fallback requires a numeric API-Football fixture ID; none is available for this Sportradar event.",
+            "rate_limit_remaining": None,
+        }
+        fallback_prices = {}
+        fallback_used = False
     return {
         "best_prices": fallback_prices,
         "response": fallback_response,
@@ -994,7 +1015,7 @@ async def predict_open_matchday_entry(
 
 
 async def _predict_match_bet(
-    fixture_id: int, *, record_to_journal: bool = True
+    fixture_id: str, *, record_to_journal: bool = True
 ) -> dict[str, Any]:
     """Generate a primary pre-match pick and keep all supported candidates visible."""
     analysis = await analyze_match(fixture_id)
@@ -1072,7 +1093,7 @@ async def _predict_match_bet(
             try:
                 journal_result = record_scan_reports(
                     [report],
-                    data_source=analysis.get("data_source") or "api-football",
+                    data_source=analysis.get("data_source") or "sportradar",
                     mode="PREMATCH",
                 )
             except Exception as exc:
@@ -1180,6 +1201,6 @@ async def _predict_match_bet(
 
 
 @mcp.tool()
-async def predict_match_bet(fixture_id: int) -> dict[str, Any]:
-    """Generate a primary pre-match pick and append one immutable journal snapshot."""
+async def predict_match_bet(fixture_id: str) -> dict[str, Any]:
+    """Generate a pre-match pick from a Sportradar event ID and append one immutable snapshot."""
     return await _predict_match_bet(fixture_id, record_to_journal=True)
