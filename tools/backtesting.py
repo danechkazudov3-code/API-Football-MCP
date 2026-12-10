@@ -7,7 +7,6 @@ from __future__ import annotations
 import math
 from typing import Any
 from tools.poisson_model import forecast_from_recent_form, adjust_recent_form_for_opponents
-from tools.football_data_provider import fetch_football_data_fixtures
 
 
 FINISHED = {"FT", "AET", "PEN"}
@@ -477,7 +476,6 @@ def run_walk_forward_backtest(
     }
 
 
-from api_client import api_request, _error_response
 from server import mcp
 
 
@@ -490,43 +488,19 @@ async def backtest_league(
     min_history: int = 5,
     source: str = "football_data",
 ) -> dict[str, Any]:
-    """Run a chronological probability backtest on finished fixtures in a date range.
-
-    Historical bookmaker odds are not included by API-Football's ordinary fixtures
-    endpoint, so this tool reports probability metrics, not ROI.
-    """
-    if not league_id or not season or not from_date or not to_date:
-        return _error_response("league_id, season, from_date and to_date are required.")
-    if source not in {"football_data", "api_football"}:
-        return _error_response("source must be football_data or api_football.")
-    max_span_days = 370 if source == "football_data" else 180
-    try:
-        from datetime import date
-        start, end = date.fromisoformat(from_date), date.fromisoformat(to_date)
-        span = (end - start).days
-        if span < 0 or span > max_span_days:
-            return _error_response(
-                f"Date range must be chronological and no longer than {max_span_days} days for {source}."
-            )
-    except ValueError:
-        return _error_response("Dates must use YYYY-MM-DD format.")
-    if source == "football_data":
-        result = await fetch_football_data_fixtures(
-            league_id=league_id, season=season, from_date=from_date, to_date=to_date
-        )
-    elif source == "api_football":
-        result = await api_request("/fixtures", {
-            "league": league_id, "season": season,
-            "from": from_date, "to": to_date, "status": "FT-AET-PEN",
-        })
-    if not result.get("success"):
-        return result
-    report = run_walk_forward_backtest(result.get("data") or [], min_history=min_history)
-    report["data_source"] = result.get("source", "api-football")
-    report["source_url"] = result.get("url")
-    report["league_id"] = league_id
-    report["season"] = season
-    report["date_range"] = {"from": from_date, "to": to_date}
-    report["rate_limit_remaining"] = result.get("rate_limit_remaining")
-    report["historical_odds_available"] = result.get("odds_available", 0)
-    return report
+    """Deprecated: historical evaluation must use verified Sportradar results."""
+    return {
+        "success": False,
+        "status": "SOURCE_NOT_APPROVED",
+        "stage": "source_policy",
+        "historical_results_source": "UNAVAILABLE",
+        "error": (
+            "This backtest implementation used Football-Data or API-Football results, "
+            "neither of which is approved for project backtesting. Historical Sportradar "
+            "coverage has not yet been configured and verified. No provider request was sent."
+        ),
+        "requested_range": {"from": from_date, "to": to_date},
+        "requested_league_id": league_id,
+        "requested_season": season,
+        "requested_min_history": min_history,
+    }

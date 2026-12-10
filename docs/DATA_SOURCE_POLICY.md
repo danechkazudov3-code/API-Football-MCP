@@ -28,6 +28,13 @@ This document is the repository's operational source-of-truth policy. Provider s
 - The automatic `scan_best_bets` and name-resolved `predict_match_by_names` paths use the approved results-source selector: Sportradar when configured, explicitly labelled Open-Matchday only when the key is absent. These paths do not query API-Football fixtures or results.
 - Legacy API-Football fixture/analyzer MCP tools are disabled and return `SOURCE_NOT_APPROVED` without making a provider request. Use `scan_best_bets`, `predict_match_by_names`, `get_sportradar_daily_schedule`, and `get_sportradar_match_summary` instead. API-Football remains eligible only as an explicitly labelled odds fallback.
 
+### Live data and historical validation
+
+- The legacy `predict_live_match_bet` tool is disabled. Its implementation queried API-Football for live statistics, events and in-play odds, which is outside the approved source policy.
+- Live prediction remains a required project capability, but it is not production-ready until Sportradar live match-state/statistics coverage and The Odds API in-play market availability are verified. Until then, return `SOURCE_NOT_APPROVED`; do not fall back to API-Football.
+- The legacy `backtest_league` tool is disabled because it queried Football-Data or API-Football results. Historical evaluation remains unavailable until a verified Sportradar historical-results feed is configured.
+- Do not claim model validation or profitability while historical outcomes and chronological out-of-sample evaluation are unavailable.
+
 ### xG/xGA
 
 - StatZ is the designated provider, but its currently documented public connector exposes model projections and general statistics, not a verified raw team-match xG/xGA feed.

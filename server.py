@@ -29,8 +29,8 @@ mcp = FastMCP(
         "Sportradar IDs such as sr:sport_event:... are not numeric API-Football fixture IDs. "
         "Use search_team, search_player, search_league, search_coach or search_venue to find IDs by name. "
         "For a known Sportradar event ID, use get_sportradar_match_summary. "
-        "For an in-progress fixture, use predict_live_match_bet; the live model is separate from pre-match. "
-        "For historical probability-quality evaluation, use backtest_league. "
+        "Do not use predict_live_match_bet: the legacy live path returns SOURCE_NOT_APPROVED until Sportradar live coverage and The Odds API in-play markets are verified. "
+        "Do not use backtest_league: historical evaluation remains unavailable until verified Sportradar historical results are integrated. "
         "All betting probabilities are experimental and unvalidated: never describe a pick as a proven "
         "profitable bet or imply VALUE_BET is enabled. Explain missing odds/data and uncertainty."
     ),
