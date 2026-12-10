@@ -39,8 +39,7 @@ async def test_analyze_match_uses_sportradar_summary_and_competitor_form(monkeyp
         return {
             "success": True,
             "data": {
-                "event": {"id": event_id, "start_time": "2026-12-12T20:00:00+00:00"},
-                "competition": {"name": "Premier League"},
+                "event": {"id": event_id, "start_time": "2026-12-12T20:00:00+00:00", "competition": {"name": "Premier League"}},
                 "team_statistics": {"available": False, "reason": "pre-match"},
             },
         }
@@ -71,8 +70,7 @@ async def test_analyze_match_fails_closed_when_event_is_not_in_upcoming_schedule
         return {
             "success": True,
             "data": {
-                "event": {"id": event_id, "start_time": "2026-12-12T20:00:00+00:00"},
-                "competition": {"name": "Premier League"},
+                "event": {"id": event_id, "start_time": "2026-12-12T20:00:00+00:00", "competition": {"name": "Premier League"}},
             },
         }
 
