@@ -1,229 +1,104 @@
-"""Fixture tools: matches, rounds, H2H, stats, events, lineups, player stats."""
+"""Legacy API-Football fixture tools are disabled by the project source policy.
 
+Use the Sportradar schedule and match-summary tools for approved results and
+basic statistics. These wrappers remain registered to return a clear migration
+message to clients that still call the old tool names.
+"""
 from __future__ import annotations
 
-from api_client import api_request, require_params, _error_response
+from typing import Any
 
-import sys
-sys.path.insert(0, ".")
 from server import mcp
+
+
+def _source_policy_error(tool_name: str, replacement_tools: list[str], detail: str | None = None) -> dict[str, Any]:
+    return {
+        "success": False,
+        "status": "SOURCE_NOT_APPROVED",
+        "source": "API-Football legacy fixture endpoint (disabled)",
+        "tool": tool_name,
+        "error": detail or (
+            "API-Football is not an approved source for fixtures, results, or match statistics "
+            "in MyAnalytics Football. No request was sent."
+        ),
+        "replacement_tools": replacement_tools,
+    }
 
 
 @mcp.tool()
 async def get_fixtures(
-    id: int | None = None,
-    ids: str | None = None,
-    live: str | None = None,
-    date: str | None = None,
-    league: int | None = None,
-    season: int | None = None,
-    team: int | None = None,
-    last: int | None = None,
-    next: int | None = None,
-    from_date: str | None = None,
-    to_date: str | None = None,
-    round: str | None = None,
-    status: str | None = None,
-    venue: int | None = None,
-    timezone: str | None = None,
-) -> dict:
-    """Get fixtures (matches).
-
-    Args:
-        id: Fixture ID for a specific match
-        ids: Multiple fixture IDs separated by dashes (e.g., '123-456-789', max 20)
-        live: Get live matches — 'all' or league IDs separated by dashes
-        date: Matches on a specific date (YYYY-MM-DD)
-        league: League ID (requires season)
-        season: Season year (requires league)
-        team: Team ID
-        last: Last N finished matches for a team/league
-        next: Next N upcoming matches for a team/league
-        from_date: Start date range (YYYY-MM-DD, requires league+season)
-        to_date: End date range (YYYY-MM-DD, requires league+season)
-        round: Round name (e.g., 'Regular Season - 1', requires league+season)
-        status: Match status codes separated by dashes (e.g., 'NS-1H-HT-2H-FT')
-        venue: Venue ID of the fixture (combine with another filter, e.g. season+team)
-        timezone: Timezone for match times (e.g., 'Europe/London')
-
-    Using 'ids' returns events, lineups, statistics and player stats for each
-    fixture in one call. Responses include 'extra' (added time per half) and
-    'standings' (whether the competition covers standings).
-
-    Returns fixture details: teams, scores, venue, date, status, and more.
-    """
-    params = {
-        "id": id, "ids": ids, "live": live, "date": date,
-        "league": league, "season": season, "team": team,
-        "last": last, "next": next, "from": from_date, "to": to_date,
-        "round": round, "status": status, "venue": venue, "timezone": timezone,
-    }
-    return await api_request("/fixtures", params)
+    id: int | None = None, ids: str | None = None, live: str | None = None,
+    date: str | None = None, league: int | None = None, season: int | None = None,
+    team: int | None = None, last: int | None = None, next: int | None = None,
+    from_date: str | None = None, to_date: str | None = None, round: str | None = None,
+    status: str | None = None, venue: int | None = None, timezone: str | None = None,
+) -> dict[str, Any]:
+    """Deprecated. Use get_sportradar_daily_schedule or scan_best_bets."""
+    return _source_policy_error("get_fixtures", ["get_sportradar_daily_schedule", "scan_best_bets"])
 
 
 @mcp.tool()
 async def get_rounds(
-    league: int,
-    season: int,
-    current: str | None = None,
-    dates: str | None = None,
-    timezone: str | None = None,
-) -> dict:
-    """Get available rounds for a league and season.
-
-    Args:
-        league: League ID (required)
-        season: Season year (required)
-        current: 'true' to get only the current round
-        dates: 'true' to include the dates of each round in the response
-        timezone: Timezone used for the round dates (e.g., 'Europe/London')
-
-    Returns list of round names (e.g., 'Regular Season - 1', 'Quarter-finals').
-    With dates='true', each item is {"round": ..., "dates": ["YYYY-MM-DD", ...]}.
-    """
-    err = require_params(["league", "season"], {"league": league, "season": season})
-    if err:
-        return _error_response(err)
-    return await api_request("/fixtures/rounds", {
-        "league": league, "season": season, "current": current,
-        "dates": dates, "timezone": timezone,
-    })
+    league: int, season: int, current: str | None = None,
+    dates: str | None = None, timezone: str | None = None,
+) -> dict[str, Any]:
+    """Deprecated. Competition rounds are not currently exposed by the approved feed."""
+    return _source_policy_error(
+        "get_rounds", ["get_sportradar_daily_schedule"],
+        "API-Football rounds are disabled. The approved Sportradar integration does not currently expose an equivalent rounds tool.",
+    )
 
 
 @mcp.tool()
 async def get_head_to_head(
-    h2h: str,
-    date: str | None = None,
-    league: int | None = None,
-    season: int | None = None,
-    last: int | None = None,
-    next: int | None = None,
-    from_date: str | None = None,
-    to_date: str | None = None,
-    status: str | None = None,
-    venue: int | None = None,
-    timezone: str | None = None,
-) -> dict:
-    """Get head-to-head fixtures between two teams.
-
-    Args:
-        h2h: Two team IDs separated by a dash (e.g., '33-34' for Man Utd vs Man City). Required.
-        date: Filter by date (YYYY-MM-DD)
-        league: Filter by league ID
-        season: Filter by season year
-        last: Last N matches
-        next: Next N matches
-        from_date: Start date (YYYY-MM-DD)
-        to_date: End date (YYYY-MM-DD)
-        status: Match status codes separated by dashes (e.g., 'FT-AET-PEN')
-        venue: Filter by venue ID
-        timezone: Timezone for match times
-
-    Returns all historical and upcoming matches between the two teams.
-    """
-    err = require_params(["h2h"], {"h2h": h2h})
-    if err:
-        return _error_response(err)
-    return await api_request("/fixtures/headtohead", {
-        "h2h": h2h, "date": date, "league": league, "season": season,
-        "last": last, "next": next, "from": from_date, "to": to_date,
-        "status": status, "venue": venue, "timezone": timezone,
-    })
+    h2h: str, date: str | None = None, league: int | None = None,
+    season: int | None = None, last: int | None = None, next: int | None = None,
+    from_date: str | None = None, to_date: str | None = None,
+    status: str | None = None, venue: int | None = None, timezone: str | None = None,
+) -> dict[str, Any]:
+    """Deprecated. H2H is unavailable from the currently configured approved workflow."""
+    return _source_policy_error(
+        "get_head_to_head", ["predict_match_by_names"],
+        "API-Football H2H is disabled. No equivalent verified H2H feed is currently configured.",
+    )
 
 
 @mcp.tool()
 async def get_fixture_statistics(
-    fixture: int,
-    team: int | None = None,
-    type: str | None = None,
-    half: str | None = None,
-) -> dict:
-    """Get match statistics for a fixture.
-
-    Args:
-        fixture: Fixture ID (required)
-        team: Team ID to filter stats for one team
-        type: Stat type filter (e.g., 'Shots on Goal', 'Ball Possession')
-        half: 'true' to also return first/second half stats
-              (adds 'statistics_1h' and 'statistics_2h' per team)
-
-    Returns stats like shots, possession, passes, fouls, corners, offsides, expected goals, etc.
-    """
-    err = require_params(["fixture"], {"fixture": fixture})
-    if err:
-        return _error_response(err)
-    return await api_request("/fixtures/statistics", {
-        "fixture": fixture, "team": team, "type": type, "half": half,
-    })
+    fixture: int, team: int | None = None, type: str | None = None, half: str | None = None,
+) -> dict[str, Any]:
+    """Deprecated. Use get_sportradar_match_summary with a Sportradar event ID."""
+    return _source_policy_error("get_fixture_statistics", ["get_sportradar_match_summary"])
 
 
 @mcp.tool()
 async def get_fixture_events(
-    fixture: int,
-    team: int | None = None,
-    player: int | None = None,
-    type: str | None = None,
-) -> dict:
-    """Get match events (goals, cards, substitutions) for a fixture.
-
-    Args:
-        fixture: Fixture ID (required)
-        team: Filter events by team ID
-        player: Filter events by player ID
-        type: Event type filter ('Goal', 'Card', 'subst', 'Var')
-
-    Returns chronological list of match events with time, team, player, and details.
-    """
-    err = require_params(["fixture"], {"fixture": fixture})
-    if err:
-        return _error_response(err)
-    return await api_request("/fixtures/events", {
-        "fixture": fixture, "team": team, "player": player, "type": type,
-    })
+    fixture: int, team: int | None = None, player: int | None = None, type: str | None = None,
+) -> dict[str, Any]:
+    """Deprecated. API-Football fixture events are not an approved project source."""
+    return _source_policy_error(
+        "get_fixture_events", ["get_sportradar_match_summary"],
+        "API-Football fixture events are disabled. Sportradar event-level coverage must be checked separately.",
+    )
 
 
 @mcp.tool()
 async def get_fixture_lineups(
-    fixture: int,
-    team: int | None = None,
-    player: int | None = None,
-    type: str | None = None,
-) -> dict:
-    """Get team lineups for a fixture.
-
-    Args:
-        fixture: Fixture ID (required)
-        team: Filter by team ID
-        player: Filter by player ID
-        type: Filter type
-
-    Returns starting XI, substitutes, coach, and formation for each team.
-    """
-    err = require_params(["fixture"], {"fixture": fixture})
-    if err:
-        return _error_response(err)
-    return await api_request("/fixtures/lineups", {
-        "fixture": fixture, "team": team, "player": player, "type": type,
-    })
+    fixture: int, team: int | None = None, player: int | None = None, type: str | None = None,
+) -> dict[str, Any]:
+    """Deprecated. Confirmed lineups are not currently available through the approved workflow."""
+    return _source_policy_error(
+        "get_fixture_lineups", ["get_sportradar_match_summary"],
+        "API-Football lineups are disabled. No verified replacement lineup feed is currently configured.",
+    )
 
 
 @mcp.tool()
 async def get_fixture_player_stats(
-    fixture: int,
-    team: int | None = None,
-) -> dict:
-    """Get detailed player statistics for a fixture.
-
-    Args:
-        fixture: Fixture ID (required)
-        team: Filter by team ID
-
-    Returns per-player stats: minutes played, rating, shots, goals, passes,
-    tackles, duels, dribbles, fouls, cards, and more.
-    """
-    err = require_params(["fixture"], {"fixture": fixture})
-    if err:
-        return _error_response(err)
-    return await api_request("/fixtures/players", {
-        "fixture": fixture, "team": team,
-    })
+    fixture: int, team: int | None = None,
+) -> dict[str, Any]:
+    """Deprecated. Player statistics are not currently available through the approved workflow."""
+    return _source_policy_error(
+        "get_fixture_player_stats", ["get_sportradar_match_summary"],
+        "API-Football player statistics are disabled. Sportradar player-stat coverage is not yet validated.",
+    )

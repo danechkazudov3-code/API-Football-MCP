@@ -1,4 +1,4 @@
-"""API-Football MCP Server — comprehensive MCP server for API-Football v3."""
+"""MyAnalytics Football MCP Server with policy-controlled data providers."""
 
 import argparse
 import os
@@ -25,10 +25,10 @@ mcp = FastMCP(
         "ambiguous teams or fixtures return candidates instead of guessing. For batch upcoming opportunities, "
         "call scan_best_bets; it follows the same Sportradar/Open-Matchday fixture hierarchy and keeps "
         "NO_BET/insufficient-data matches visible. "
-        "For a known legacy API-Football fixture ID, use analyze_match or predict_match_bet. "
+        "Do not use legacy API-Football fixture/analyzer tools: they return SOURCE_NOT_APPROVED and make no provider request. "
         "Sportradar IDs such as sr:sport_event:... are not numeric API-Football fixture IDs. "
         "Use search_team, search_player, search_league, search_coach or search_venue to find IDs by name. "
-        "Legacy tools may still require numeric IDs; they are not the approved current-season results source. "
+        "For a known Sportradar event ID, use get_sportradar_match_summary. "
         "For an in-progress fixture, use predict_live_match_bet; the live model is separate from pre-match. "
         "For historical probability-quality evaluation, use backtest_league. "
         "All betting probabilities are experimental and unvalidated: never describe a pick as a proven "

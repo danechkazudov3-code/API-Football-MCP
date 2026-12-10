@@ -30,39 +30,17 @@ def sent(mock_api):
 # --- New parameters on existing tools ---
 
 @pytest.mark.asyncio
-async def test_fixtures_venue(mock_api):
-    mock_api.return_value = mock_httpx_response(data=[])
-    await get_fixtures(team=42, season=2026, venue=494)
-    assert sent(mock_api) == ("/fixtures", {"team": 42, "season": 2026, "venue": 494})
-
-
-@pytest.mark.asyncio
-async def test_head_to_head_venue(mock_api):
-    mock_api.return_value = mock_httpx_response(data=[])
-    await get_head_to_head("33-34", venue=556)
-    assert sent(mock_api) == ("/fixtures/headtohead", {"h2h": "33-34", "venue": 556})
-
-
-@pytest.mark.asyncio
-async def test_rounds_dates_and_timezone(mock_api):
-    mock_api.return_value = mock_httpx_response(data=[
-        {"round": "Regular Season - 1", "dates": ["2026-08-21", "2026-08-22"]},
-    ])
-    result = await get_rounds(39, 2026, dates="true", timezone="Europe/London")
-    assert result["data"][0]["dates"] == ["2026-08-21", "2026-08-22"]
-    assert sent(mock_api) == ("/fixtures/rounds", {
-        "league": 39, "season": 2026, "dates": "true", "timezone": "Europe/London",
-    })
-
-
-@pytest.mark.asyncio
-async def test_fixture_statistics_half(mock_api):
-    mock_api.return_value = mock_httpx_response(data=[
-        {"team": {"id": 42}, "statistics": [], "statistics_1h": [], "statistics_2h": []},
-    ])
-    result = await get_fixture_statistics(1557455, half="true")
-    assert "statistics_1h" in result["data"][0]
-    assert sent(mock_api) == ("/fixtures/statistics", {"fixture": 1557455, "half": "true"})
+@pytest.mark.parametrize("call", [
+    lambda: get_fixtures(team=42, season=2026, venue=494),
+    lambda: get_head_to_head("33-34", venue=556),
+    lambda: get_rounds(39, 2026, dates="true", timezone="Europe/London"),
+    lambda: get_fixture_statistics(1557455, half="true"),
+])
+async def test_legacy_fixture_endpoints_fail_closed(call, mock_api):
+    result = await call()
+    assert result["success"] is False
+    assert result["status"] == "SOURCE_NOT_APPROVED"
+    mock_api.assert_not_called()
 
 
 @pytest.mark.asyncio
