@@ -309,40 +309,32 @@ The prediction engine requirements and implementation roadmap are documented in 
 A small password-protected browser interface is available at `/tester` on the deployed service. Set the Render environment variable `ANALYTICS_DASHBOARD_TOKEN` to a private access code. The page sends it only as a Bearer token to the same service; the API-Football key remains server-side. The `/api/backtest` endpoint runs the same chronological walk-forward evaluator as `backtest_league`. Keep the access code private. Each run consumes API-Football request quota and reports probability metrics only, not ROI.
 
 
-## Optional odds source: The Odds API
+## Odds and results providers
 
-A separate read-only adapter is available through `get_the_odds_api_soccer_sports`
-and `get_the_odds_api_soccer_odds`. Configure `THE_ODDS_API_KEY` to use it.
-The provider publishes a free tier with 500 credits/month; a default h2h + totals
-request in one region costs two credits. Historical odds are not included in the
-free tier. For mapped pre-match leagues, the recommendation tool tries The Odds API first.
-If API-Football cannot resolve current fixtures, it can use Open-Matchday's
-daily current-season fixture/results snapshot for the five major European
-leagues, paired with The Odds API prices. Event matching is exact and
-fail-closed. Open-Matchday is informational/non-commercial and supplies no xG,
-injuries or lineups. The model remains experimental.
-See [`docs/THE_ODDS_API_PROVIDER.md`](docs/THE_ODDS_API_PROVIDER.md).
+The Odds API is the primary bookmaker-odds source. Configure THE_ODDS_API_KEY
+to use its read-only MCP tools. API-Football odds are a labelled fallback only
+when their data is actually available; bookmaker quotes are never silently
+substituted or combined.
 
-## Optional xG source: PitchAPI
+For fixtures, completed results and basic statistics, the forecast scan now
+prefers Sportradar Soccer v4 when SPORTRADAR_API_KEY is configured. Until a
+Sportradar key is available in Render, Open-Matchday remains a temporary,
+explicitly labelled fallback for the currently mapped competitions. Sportradar
+event IDs are preserved and matched to odds by exact normalized team names
+and kickoff date, not treated as API-Football numeric fixture IDs.
 
-Configure `PITCHAPI_API_KEY` to enable the optional PitchAPI shot-level xG
-provider. Its published Free plan advertises 15,000 requests/day and access to
-the current and previous season. The initial integration is limited to UEFA
-Champions League forecasts: it aggregates each shot's xG into team xG/xGA
-for the five most recent covered matches. When both teams meet the minimum
-coverage, the experimental recent-form component blends xG/xGA (70%) with recent
-actual goals (30%) before any available season-rate blend. If coverage is missing or the key is not configured, the
-forecast falls back to the existing goals-only path; missing xG is never
-replaced with zero or goals. PitchAPI is an alternative provider, not StatZ,
-and its xG data/model blend has not been independently validated.
+See docs/THE_ODDS_API_PROVIDER.md, docs/SPORTRADAR_PROVIDER.md, and
+docs/DATA_SOURCE_POLICY.md.
 
-For a read-only live check of the Champions League xG feed, call the MCP tool
-`test_pitchapi_xg_connection(home_team, away_team, history_matches=5)` with
-two club names. It reports the provider response, per-team xG/xGA coverage and
-data-quality counts. It does not generate a forecast, evaluate odds, or write
-to the prediction journal. The diagnostic is limited to 5–10 recent matches
-per team to bound provider requests.
+## xG/xGA provider status: StatZ
 
+StatZ is the designated xG/xGA source in the project architecture. Its
+currently documented public connector does not expose a verified raw
+team-match xG/xGA history feed. The production forecast therefore uses
+goals-only inputs and reports xG/xGA as unavailable. Do not substitute
+PitchAPI, SStats.net, or model projections for raw StatZ observations.
+
+See docs/DATA_SOURCE_POLICY.md and docs/STATZ_XG_PROVIDER.md.
 
 ### Production status (4 Dec 2026)
 
