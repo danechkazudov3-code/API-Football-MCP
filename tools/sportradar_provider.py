@@ -227,7 +227,7 @@ def _result_row_from_summary(row: dict[str, Any]) -> dict[str, Any] | None:
         for item in stats_items if isinstance(item, dict)
     }
     hs, aws = stats_by_side.get("home", {}), stats_by_side.get("away", {})
-    context = row.get("sport_event_context") or {}
+    context = event.get("sport_event_context") or row.get("sport_event_context") or {}
     competition = context.get("competition") or {}
     return {
         "event_id": event.get("id"),
@@ -295,19 +295,18 @@ async def fetch_sportradar_scan(
     for result in successful_days:
         for item in _schedule_rows(result.get("data") or {}):
             event = item.get("sport_event") or {}
-            context = item.get("sport_event_context") or {}
+            context = event.get("sport_event_context") or item.get("sport_event_context") or {}
             status = item.get("sport_event_status") or {}
-            competition = (context.get("competition") or {}).get("name") or ""
-            if accepted_names is not None and competition.casefold() not in accepted_names:
+            competition_data = context.get("competition") or {}
+            competition_names = {str(competition_data.get("name") or "").casefold(), str(competition_data.get("alternative_name") or "").casefold()}
+            if not (competition_names & accepted_names):
                 continue
             kickoff = str(event.get("start_time") or "")
             if not kickoff or not (start.isoformat() <= kickoff[:10] <= end.isoformat()):
                 continue
             try:
-                kickoff_dt = datetime.fromisoformat(kickoff.replace("Z", "+00:00"))
-                if kickoff_dt.tzinfo is None:
-                    kickoff_dt = kickoff_dt.replace(tzinfo=timezone.utc)
-                if kickoff_dt <= datetime.now(timezone.utc):
+                kickoff_dt = _parse_provider_datetime(kickoff)
+                if kickoff_dt is None or kickoff_dt <= datetime.now(timezone.utc):
                     continue
             except ValueError:
                 continue
@@ -348,11 +347,14 @@ async def fetch_sportradar_scan(
     fixtures: list[dict[str, Any]] = []
     for item in upcoming:
         event = item.get("sport_event") or {}
-        context = item.get("sport_event_context") or {}
+        context = event.get("sport_event_context") or item.get("sport_event_context") or {}
         home, away = _competitors(event)
         home_id, away_id = str(home["id"]), str(away["id"])
         home_name, away_name = str(home.get("name") or ""), str(away.get("name") or "")
         kickoff = str(event.get("start_time") or "")
+        kickoff_dt = _parse_provider_datetime(kickoff)
+        if kickoff_dt is None:
+            continue
         unique_rows: dict[str, dict[str, Any]] = {}
         for row in histories.get(home_id, []) + histories.get(away_id, []):
             row_date = str(row.get("date") or "")
@@ -366,10 +368,10 @@ async def fetch_sportradar_scan(
         model_away = away_venue if away_venue["matches_played"] >= 3 else away_form
         competition = context.get("competition") or {}
         season = context.get("season") or {}
-        competition_name = str(competition.get("name") or "Unknown competition")
+        competition_name = str(competition.get("name") or competition.get("alternative_name") or "Unknown competition")
         mapped_id = next((
             key for key, names in LEAGUE_NAME_MAP.items()
-            if competition_name.casefold() in {name.casefold() for name in names}
+            if ({competition_name.casefold(), str(competition.get("alternative_name") or "").casefold()} & {name.casefold() for name in names})
         ), None)
         fixtures.append({
             "fixture": {
@@ -381,7 +383,7 @@ async def fetch_sportradar_scan(
                     "away": {"id": away_id, "name": away_name},
                     "home_name": home_name, "away_name": away_name,
                 },
-                "round": (context.get("round") or {}).get("name"),
+                "round": (context.get("round") or {}).get("name") or (context.get("round") or {}).get("number"),
             },
             "home_form": home_form, "away_form": away_form,
             "home_venue_form": home_venue, "away_venue_form": away_venue,
