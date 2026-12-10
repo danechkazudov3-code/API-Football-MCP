@@ -25,7 +25,8 @@ This document is the repository's operational source-of-truth policy. Provider s
 - A read-only Sportradar Soccer v4 adapter is implemented and deployed for daily schedules and match summaries.
 - Render does not currently have SPORTRADAR_API_KEY; the scan uses the explicitly labelled temporary Open-Matchday fallback. The adapter returns NOT_CONFIGURED and makes no request without the key.
 - Sportradar event IDs (sr:sport_event:<id>) are not API-Football numeric fixture IDs. A verified event-mapping and coverage layer is still required before the existing analyzer/fixture workflows can be switched.
-- The current-season forecast scan now routes through Sportradar when the key is present, and uses Open-Matchday only when the key is absent. Other legacy API-Football fixture/analyzer tools remain to be migrated; do not describe the entire source migration as complete.
+- The automatic `scan_best_bets` path now uses the approved results-source selector directly: Sportradar when the key is present, and explicitly labelled Open-Matchday only when the key is absent. It no longer queries API-Football fixtures or results.
+- Other legacy API-Football fixture/analyzer MCP tools remain to be migrated or deprecated; they are not used by the automatic scanner. Do not describe the entire source migration as complete.
 
 ### xG/xGA
 
