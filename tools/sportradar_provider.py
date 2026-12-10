@@ -251,11 +251,11 @@ async def fetch_sportradar_scan(
     """Build the existing forecast-input contract from Sportradar feeds only."""
     try:
         start, end = date.fromisoformat(start_date), date.fromisoformat(end_date)
-        if end < start or not 1 <= int(max_fixtures) <= 100:
+        if end < start or (end - start).days > 31 or not 1 <= int(max_fixtures) <= 100:
             raise ValueError
     except (TypeError, ValueError):
         return _result(success=False, status="INVALID_INPUT",
-                       error="Use YYYY-MM-DD dates, an ordered range, and max_fixtures from 1 to 100.")
+                       error="Use YYYY-MM-DD dates, a range of at most 31 days, and max_fixtures from 1 to 100.")
     if league_id is not None and league_id not in LEAGUE_NAME_MAP:
         return _result(success=False, status="UNSUPPORTED_LEAGUE",
                        error=f"No Sportradar competition mapping for league_id={league_id}.")
@@ -265,8 +265,14 @@ async def fetch_sportradar_scan(
 
     day_values = [(start + timedelta(days=offset)).isoformat()
                   for offset in range((end - start).days + 1)]
+    semaphore = asyncio.Semaphore(5)
+
+    async def bounded_get(path: str) -> dict[str, Any]:
+        async with semaphore:
+            return await _get_json(path)
+
     daily_results = await asyncio.gather(*(
-        _get_json(f"schedules/{day}/schedules.json") for day in day_values
+        bounded_get(f"schedules/{day}/schedules.json") for day in day_values
     ))
     successful_days = [item for item in daily_results if item.get("success")]
     if not successful_days:
@@ -313,7 +319,7 @@ async def fetch_sportradar_scan(
         if team and team.get("id")
     })
     history_results = await asyncio.gather(*(
-        _get_json(f"competitors/{competitor_id}/summaries.json")
+        bounded_get(f"competitors/{competitor_id}/summaries.json")
         for competitor_id in competitor_ids
     ))
     histories: dict[str, list[dict[str, Any]]] = {}
