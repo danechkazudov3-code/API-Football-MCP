@@ -697,7 +697,7 @@ def match_odds_api_event_to_open_matchday_fixture(
     if day_delta > date_tolerance_days:
         return {
             "status": "DATE_MISMATCH",
-            "reason": "Exact teams match, but provider and Open-Matchday dates differ.",
+            "reason": "Exact teams match, but provider and source-fixture dates differ.",
             "date_delta_days": day_delta,
         }
     return {
@@ -715,7 +715,7 @@ async def predict_open_matchday_entry(
     odds_response: dict[str, Any] | None = None,
     record_to_journal: bool = False,
 ) -> dict[str, Any]:
-    """Build an experimental current-season forecast from Open-Matchday plus live odds."""
+    """Build an experimental current-season forecast from the configured results source plus live odds."""
 
     fixture = entry.get("fixture") or {}
     source_name = str(entry.get("source") or "open-matchday")
@@ -819,7 +819,7 @@ async def predict_open_matchday_entry(
             elif len(matched) > 1:
                 provider_match = {
                     "status": "AMBIGUOUS",
-                    "reason": "More than one Odds API event matched this Open-Matchday fixture.",
+                    "reason": "More than one Odds API event matched this source fixture.",
                 }
                 odds_error = provider_match["reason"]
             else:
@@ -831,7 +831,7 @@ async def predict_open_matchday_entry(
                     "reason": (
                         "Teams match but dates differ by more than one day."
                         if date_mismatch else
-                        "No exact Odds API event matched the Open-Matchday fixture."
+                        "No exact Odds API event matched the source fixture."
                     ),
                     "events_checked": len(events),
                     "event_candidates": _summarize_odds_provider_events(events, matches),
