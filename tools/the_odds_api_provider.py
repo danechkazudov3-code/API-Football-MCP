@@ -6,9 +6,10 @@ verified. Credentials are sent in the x-api-key header and never returned.
 """
 from __future__ import annotations
 
+import math
 import os
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import httpx
@@ -19,6 +20,9 @@ BASE_URL = "https://api.the-odds-api.com/v4"
 TIMEOUT = 20.0
 SOURCE = "The Odds API"
 _LAST_KNOWN_QUOTA_REMAINING: int | None = None
+_LAST_QUOTA_REFRESHED_AT: datetime | None = None
+_LAST_KNOWN_QUOTA_USED: int | None = None
+_LAST_KNOWN_QUOTA_LAST_COST: int | None = None
 _ALLOWED_REGIONS = {"au", "eu", "uk", "us", "us2"}
 _ALLOWED_MARKETS = {"h2h", "spreads", "totals"}
 _ALLOWED_EVENT_MARKETS = {
@@ -84,24 +88,62 @@ async def _get(path: str, params: dict[str, Any] | None = None) -> dict[str, Any
     clean_params = {
         key: value for key, value in (params or {}).items() if value is not None
     }
-    global _LAST_KNOWN_QUOTA_REMAINING
+    global _LAST_KNOWN_QUOTA_REMAINING, _LAST_QUOTA_REFRESHED_AT
+    global _LAST_KNOWN_QUOTA_USED, _LAST_KNOWN_QUOTA_LAST_COST
     is_odds_request = path.rstrip("/").endswith("/odds")
     if is_odds_request:
+        now = datetime.now(timezone.utc)
+        quota_is_fresh = (
+            _LAST_QUOTA_REFRESHED_AT is not None
+            and (now - _LAST_QUOTA_REFRESHED_AT) <= timedelta(seconds=60)
+        )
+        if not quota_is_fresh:
+            # The /sports catalogue is free and returns current quota headers.
+            # Refresh at least once per minute and before a process's first odds request.
+            refresh = await _get("/sports")
+            refreshed_remaining = (refresh.get("quota") or {}).get("remaining")
+            if not refresh.get("success") or refreshed_remaining is None:
+                return _result(
+                    success=False,
+                    error=(
+                        "Odds request skipped: current quota could not be verified "
+                        "from the free sports catalogue."
+                    ),
+                    quota={
+                        "remaining": _LAST_KNOWN_QUOTA_REMAINING,
+                        "used": _LAST_KNOWN_QUOTA_USED,
+                        "last_cost": _LAST_KNOWN_QUOTA_LAST_COST,
+                    },
+                    request_sent=False,
+                    quota_guarded=True,
+                )
         remaining = _LAST_KNOWN_QUOTA_REMAINING
-        if remaining is None:
-            raw_remaining = os.getenv("THE_ODDS_API_CREDITS_REMAINING")
-            try:
-                remaining = int(raw_remaining) if raw_remaining is not None else None
-            except (TypeError, ValueError):
-                remaining = None
         markets = [x for x in str(clean_params.get("markets") or "").split(",") if x]
+        bookmakers = [x for x in str(clean_params.get("bookmakers") or "").split(",") if x]
         regions = [x for x in str(clean_params.get("regions") or "").split(",") if x]
-        required_credits = max(1, len(markets)) * max(1, len(regions))
-        if remaining is not None and remaining < required_credits:
+        region_units = math.ceil(len(bookmakers) / 10) if bookmakers else max(1, len(regions))
+        required_credits = max(1, len(markets)) * region_units
+        if remaining is None:
+            return _result(
+                success=False,
+                error="Odds request skipped: current quota is unknown.",
+                quota={
+                    "remaining": None,
+                    "used": _LAST_KNOWN_QUOTA_USED,
+                    "last_cost": _LAST_KNOWN_QUOTA_LAST_COST,
+                },
+                request_sent=False,
+                quota_guarded=True,
+            )
+        if remaining < required_credits:
             return _result(
                 success=False,
                 error=f"Odds request skipped: only {remaining} credits remain; {required_credits} required.",
-                quota={"remaining": remaining, "used": None, "last_cost": 0},
+                quota={
+                    "remaining": remaining,
+                    "used": _LAST_KNOWN_QUOTA_USED,
+                    "last_cost": _LAST_KNOWN_QUOTA_LAST_COST,
+                },
                 request_sent=False,
                 quota_guarded=True,
             )
@@ -119,8 +161,14 @@ async def _get(path: str, params: dict[str, Any] | None = None) -> dict[str, Any
 
     retrieved_at = datetime.now(timezone.utc).isoformat()
     quota = _quota_headers(response.headers)
+    if any(value is not None for value in quota.values()):
+        _LAST_QUOTA_REFRESHED_AT = datetime.now(timezone.utc)
     if quota.get("remaining") is not None:
         _LAST_KNOWN_QUOTA_REMAINING = quota["remaining"]
+    if quota.get("used") is not None:
+        _LAST_KNOWN_QUOTA_USED = quota["used"]
+    if quota.get("last_cost") is not None:
+        _LAST_KNOWN_QUOTA_LAST_COST = quota["last_cost"]
     if response.status_code == 401:
         return _result(
             success=False, error="The Odds API rejected the configured key (HTTP 401).",
