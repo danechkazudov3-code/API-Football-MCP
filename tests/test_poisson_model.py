@@ -249,3 +249,21 @@ def test_european_handicap_three_way_probabilities_sum_to_one():
         for sign in ("plus", "minus"):
             prefix = f"european_{side}_{sign}_1_0_"
             assert sum(markets[prefix + outcome] for outcome in ("win", "draw", "lose")) == pytest.approx(1.0)
+
+
+def test_forecast_exposes_lambda_sensitivity_for_every_market_without_claiming_confidence_intervals():
+    result = forecast_from_recent_form(_form(1.7, 1.0), _form(1.1, 1.4))
+    sensitivity = result["lambda_sensitivity"]
+
+    assert sensitivity["method"] == "deterministic_lambda_corner_stress_test"
+    assert sensitivity["scenario_count"] == 5
+    assert sensitivity["relative_perturbation"] == pytest.approx(0.10)
+    assert "not a statistical confidence interval" in sensitivity["interpretation"]
+    assert set(sensitivity["markets"]) == set(result["market_probabilities"])
+    assert len(result["candidates"]) == len(result["market_probabilities"])
+
+    for candidate in result["candidates"]:
+        diagnostic = candidate["lambda_sensitivity"]
+        assert diagnostic["probability_min"] <= candidate["model_probability"]
+        assert diagnostic["probability_max"] >= candidate["model_probability"]
+        assert diagnostic["probability_range"] >= 0

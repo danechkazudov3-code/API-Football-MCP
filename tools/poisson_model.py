@@ -445,6 +445,63 @@ def derive_market_probabilities(matrix: dict[str, Any]) -> dict[str, float]:
     return markets
 
 
+def _lambda_sensitivity_ranges(
+    lambda_home: float,
+    lambda_away: float,
+    *,
+    dixon_coles_rho: float = 0.0,
+    relative_perturbation: float = 0.10,
+) -> dict[str, Any]:
+    """Return deterministic market-probability ranges under lambda stress scenarios.
+
+    These ranges are sensitivity diagnostics, not confidence intervals. The
+    scenarios include the central estimate and all four +/- perturbation corners.
+    """
+    if not 0 < relative_perturbation <= 0.50:
+        raise ValueError("relative_perturbation must be in (0, 0.50].")
+
+    scenario_lambdas = {
+        "central": (lambda_home, lambda_away),
+        "home_low_away_low": (lambda_home * (1 - relative_perturbation), lambda_away * (1 - relative_perturbation)),
+        "home_low_away_high": (lambda_home * (1 - relative_perturbation), lambda_away * (1 + relative_perturbation)),
+        "home_high_away_low": (lambda_home * (1 + relative_perturbation), lambda_away * (1 - relative_perturbation)),
+        "home_high_away_high": (lambda_home * (1 + relative_perturbation), lambda_away * (1 + relative_perturbation)),
+    }
+    scenario_probabilities: dict[str, dict[str, float]] = {}
+    actual_lambdas: dict[str, dict[str, float]] = {}
+    for name, (raw_home, raw_away) in scenario_lambdas.items():
+        stressed_home = max(0.05, min(4.5, raw_home))
+        stressed_away = max(0.05, min(4.5, raw_away))
+        actual_lambdas[name] = {
+            "lambda_home": round(stressed_home, 4),
+            "lambda_away": round(stressed_away, 4),
+        }
+        matrix = build_score_matrix(
+            stressed_home, stressed_away, dixon_coles_rho=dixon_coles_rho
+        )
+        scenario_probabilities[name] = derive_market_probabilities(matrix)
+
+    market_keys = scenario_probabilities["central"].keys()
+    ranges = {}
+    for key in market_keys:
+        values = [scenario_probabilities[name][key] for name in scenario_probabilities]
+        ranges[key] = {
+            "probability_min": round(min(values), 6),
+            "probability_max": round(max(values), 6),
+            "probability_range": round(max(values) - min(values), 6),
+        }
+    return {
+        "method": "deterministic_lambda_corner_stress_test",
+        "relative_perturbation": relative_perturbation,
+        "scenario_count": len(scenario_probabilities),
+        "scenarios": actual_lambdas,
+        "markets": ranges,
+        "interpretation": (
+            "Scenario sensitivity only; not a statistical confidence interval, "
+            "parameter posterior, or calibrated uncertainty estimate."
+        ),
+    }
+
 def forecast_from_recent_form(
     home_form: dict[str, Any],
     away_form: dict[str, Any],
@@ -466,6 +523,10 @@ def forecast_from_recent_form(
         rates["lambda_home"], rates["lambda_away"], dixon_coles_rho=dixon_coles_rho
     )
     markets = derive_market_probabilities(score_matrix)
+    lambda_sensitivity = _lambda_sensitivity_ranges(
+        rates["lambda_home"], rates["lambda_away"],
+        dixon_coles_rho=dixon_coles_rho,
+    )
     labels = {
         "home_win": ("1X2", "Home win"), "draw": ("1X2", "Draw"),
         "away_win": ("1X2", "Away win"),
@@ -507,6 +568,7 @@ def forecast_from_recent_form(
             "market": market, "selection": selection,
             "model_probability": round(probability, 6),
             "fair_odds": round(1.0 / probability, 3) if probability > 0 else None,
+            "lambda_sensitivity": lambda_sensitivity["markets"][key],
             "odds": None, "status": "INSUFFICIENT_DATA",
             "reason": (
                 f"Opponent-adjusted, time-weighted {model_family} forecast; "
@@ -522,6 +584,7 @@ def forecast_from_recent_form(
         ),
         "validated": False, "goal_rates": rates, "score_matrix": score_matrix,
         "market_probabilities": {k: round(v, 6) for k, v in markets.items()},
+        "lambda_sensitivity": lambda_sensitivity,
         "primary_forecast": candidates[0], "candidates": candidates,
         "warning": "Experimental probabilities; not calibrated or validated on time-safe out-of-sample data.",
     }
