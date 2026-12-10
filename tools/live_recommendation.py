@@ -26,5 +26,4 @@ async def predict_live_match_bet(fixture_id: int) -> dict[str, Any]:
             "The Odds API in-play market availability have not yet been verified. No provider request was sent."
         ),
         "received_fixture_id": fixture_id,
-        "replacement_tools": ["get_sportradar_match_summary"],
     }
