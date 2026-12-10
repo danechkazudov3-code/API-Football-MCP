@@ -61,6 +61,8 @@ def _prediction(entry, status, odds_available):
 @pytest.mark.asyncio
 async def test_scan_uses_approved_results_source_and_keeps_no_bet_visible(monkeypatch):
     import tools.scanner as scanner
+    monkeypatch.delenv("API_FOOTBALL_KEY", raising=False)
+    monkeypatch.delenv("API_FOOTBALL_ALLOWED_BOOKMAKERS", raising=False)
 
     source_calls = []
 
@@ -123,6 +125,8 @@ async def test_scan_uses_approved_results_source_and_keeps_no_bet_visible(monkey
 @pytest.mark.asyncio
 async def test_scan_uses_open_matchday_only_as_explicit_temporary_fallback(monkeypatch):
     import tools.scanner as scanner
+    monkeypatch.delenv("API_FOOTBALL_KEY", raising=False)
+    monkeypatch.delenv("API_FOOTBALL_ALLOWED_BOOKMAKERS", raising=False)
 
     async def fake_source(*_args, **_kwargs):
         return {
@@ -195,6 +199,8 @@ async def test_scan_validates_limits_before_source_call(monkeypatch):
 @pytest.mark.asyncio
 async def test_scan_reuses_one_odds_request_per_league(monkeypatch):
     import tools.scanner as scanner
+    monkeypatch.delenv("API_FOOTBALL_KEY", raising=False)
+    monkeypatch.delenv("API_FOOTBALL_ALLOWED_BOOKMAKERS", raising=False)
     entries = [_entry("sr:sport_event:11", "Arsenal", "Chelsea"),
                _entry("sr:sport_event:12", "Liverpool", "Everton")]
     async def fake_source(*_args, **_kwargs):
@@ -245,6 +251,7 @@ async def test_scan_persists_sportradar_snapshot_and_odds_to_isolated_sqlite_jou
     monkeypatch.delenv("PREDICTION_JOURNAL_DATABASE_URL", raising=False)
     monkeypatch.delenv("DATABASE_URL", raising=False)
 
+    from datetime import datetime, timedelta, timezone
     entry = _entry("sr:sport_event:901", "Arsenal", "Chelsea")
 
     async def fake_source(*_args, **_kwargs):
@@ -312,9 +319,9 @@ async def test_api_football_odds_fallback_is_used_only_after_primary_has_no_quot
                 "teams": {"home": {"name": "Arsenal"}, "away": {"name": "Chelsea"}},
             }]}
         if endpoint == "/odds":
-            return {"success": True, "retrieved_at": "2026-12-12T19:50:00+00:00",
+            return {"success": True, "retrieved_at": (datetime.now(timezone.utc) - timedelta(minutes=2)).isoformat(),
                     "rate_limit_remaining": 89, "data": [{
-                "update": "2026-12-12T19:49:00+00:00",
+                "update": (datetime.now(timezone.utc) - timedelta(minutes=3)).isoformat(),
                 "bookmakers": [{"name": "Book A", "bets": [{"name": "Match Winner", "values": [
                     {"value": "Home", "odd": "2.10"}, {"value": "Draw", "odd": "3.20"},
                     {"value": "Away", "odd": "3.60"},
