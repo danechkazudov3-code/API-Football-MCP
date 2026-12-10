@@ -57,7 +57,7 @@ async def test_predict_match_by_names_uses_approved_source_and_exact_resolution(
         raising=False,
     )
 
-    result = await match_prediction.predict_match_by_names("Alaves", "Espanyol", "2026-12-12")
+    result = await match_prediction.predict_match_by_names("Deportivo Alaves", "Espanyol", "2026-12-12")
     assert result["success"] is True
     assert result["status"] == "NO_BET"
     assert result["match_resolution"]["fixture_id"] == "sr:sport_event:1"
