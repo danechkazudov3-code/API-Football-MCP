@@ -51,6 +51,27 @@ def test_value_requires_validated_model_and_conservative_edge():
     assert result["status"] == "VALUE_BET"
 
 
+def test_validated_candidate_with_positive_point_ev_but_low_conservative_ev_is_no_bet():
+    result = evaluate_candidate({
+        "market": "1X2", "selection": "Home", "odds": 2.0,
+        "model_probability": 0.52, "probability_lower_bound": 0.50,
+        "no_vig_probability": 0.45,
+    }, model_validated=True, min_expected_value=0.03)
+    assert result["expected_value"] == 0.04
+    assert result["conservative_expected_value"] == 0.0
+    assert result["status"] == "NO_BET"
+
+
+def test_validated_candidate_with_insufficient_conservative_edge_is_no_bet():
+    result = evaluate_candidate({
+        "market": "1X2", "selection": "Home", "odds": 2.2,
+        "model_probability": 0.60, "probability_lower_bound": 0.50,
+        "no_vig_probability": 0.50,
+    }, model_validated=True)
+    assert result["conservative_edge"] == 0.0
+    assert result["status"] == "NO_BET"
+
+
 def test_unvalidated_or_missing_uncertainty_never_becomes_value():
     candidate = {
         "market": "BTTS", "selection": "Yes", "odds": 2.0,
@@ -64,7 +85,7 @@ def test_selector_does_not_hide_no_bet_candidates():
     candidates = [
         {"status": "NO_BET", "selection": "Home"},
         {"status": "LEAN", "selection": "Over 2.5"},
-        {"status": "WATCHLIST", "selection": "BTTS"},
+        {"status": "NO_BET", "selection": "BTTS"},
     ]
     assert select_primary_candidate(candidates)["selection"] == "Over 2.5"
 
