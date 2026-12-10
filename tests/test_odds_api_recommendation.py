@@ -190,74 +190,11 @@ async def test_fixture_odds_loader_labels_api_football_fallback(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_api_football_recommendation_is_saved_to_journal(monkeypatch):
-    fixture = {
-        "id": 123456,
-        "date": "2026-12-06T16:30:00Z",
-        "league": {"id": 39, "name": "Premier League", "season": 2026},
-        "teams": {
-            "home": {"name": "Arsenal"},
-            "away": {"name": "Chelsea"},
-        },
-    }
-    analysis = {
-        "success": True,
-        "fixture": fixture,
-        "analysis_status": "AVAILABLE",
-        "forecast": {
-            "available": True,
-            "model": "test-poisson",
-            "candidates": [{
-                "market": "1X2",
-                "selection": "Home win",
-                "model_probability": 0.55,
-                "fair_odds": 1.818,
-                "status": "WATCHLIST",
-            }],
-        },
-    }
-    calls = []
-
-    async def fake_analyze(fixture_id):
-        assert fixture_id == 123456
-        return analysis
-
-    async def fake_load_odds(_analysis):
-        return {
-            "response": {"success": True, "retrieved_at": "2026-12-06T15:55:00Z"},
-            "best_prices": {
-                "home_win": {
-                    "odds": 2.1,
-                    "bookmaker": "Book A",
-                    "odds_source": "The Odds API",
-                    "provider_updated_at": "2026-12-06T15:50:00Z",
-                    "no_vig_probability": 0.5,
-                    "market_complete": True,
-                }
-            },
-            "source": "The Odds API",
-            "fallback_reason": None,
-            "provider_match": {"status": "MATCHED"},
-            "provider_quota": {"remaining": 490},
-            "rate_limit_remaining": 80,
-        }
-
-    def fake_record(reports, *, data_source, mode):
-        calls.append((reports, data_source, mode))
-        return {"enabled": True, "recorded": 1}
-
-    monkeypatch.setattr(recommendation, "analyze_match", fake_analyze)
-    monkeypatch.setattr(recommendation, "_load_fixture_odds", fake_load_odds)
-    monkeypatch.setattr(recommendation, "record_scan_reports", fake_record)
-
+async def test_api_football_fixture_recommendation_is_disabled():
     result = await recommendation.predict_match_bet(123456)
-
-    assert result["journal_recorded"] is True
-    assert result["journal_write_status"]["recorded"] == 1
-    assert len(calls) == 1
-    assert calls[0][1:] == ("api-football", "PREMATCH")
-    assert calls[0][0][0]["model_validated"] is False
-    assert calls[0][0][0]["candidates"][0]["odds_source"] == "The Odds API"
+    assert result["success"] is False
+    assert result["status"] == "SOURCE_NOT_APPROVED"
+    assert "predict_match_by_names" in result["replacement_tools"]
 
 
 def test_flags_best_price_outlier_without_hiding_the_quote():
